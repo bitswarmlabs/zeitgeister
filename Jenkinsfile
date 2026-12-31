@@ -28,7 +28,7 @@ pipeline {
         stage("Buildx Build") {
           steps {
             script {
-              docker.withRegistry('https://docker.io', 'DOCKERHUB_BITSWARM_TOKEN') {
+              docker.withRegistry('https://docker.io', 'DOCKERHUB_BITSWARM_USER') {
                 sourceImages = dockerBuilder.dockerBuildMultiarchBuild(dockerImage, ndstep.gitCommitHash())
               }
             }
@@ -37,7 +37,7 @@ pipeline {
         stage("Buildx Manifest") {
           steps {
             script {
-              docker.withRegistry('https://docker.io', 'DOCKERHUB_BITSWARM_TOKEN') {
+              docker.withRegistry('https://docker.io', 'DOCKERHUB_BITSWARM_USER') {
                 def tags = dockerBuilder.getBuildImageTags(imageTag).collect { "${dockerImage}:${it}" }
                 dockerBuilder.dockerBuildxImagetoolsCreate(tags, sourceImages)
               }
