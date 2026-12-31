@@ -2,7 +2,7 @@
 
 @Library('cloudbees-shared-lib') _
 
-def dockerImage = "bitswarm/zeitgeister"
+def dockerImage = "docker.io/bitswarm/zeitgeister"
 def imageTagDefault = env.TAG_NAME ?: 'latest'
 def imageTag = params.IMAGE_TAG ?: imageTagDefault
 def sourceImages = [] // set in docker build stage
