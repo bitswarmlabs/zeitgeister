@@ -1,12 +1,18 @@
-# Copy to config.yaml and edit.
-host: 127.0.0.1
-port: 8000
-# SQLite database and thumbnail cache live here.
-data_dir: ./data
-roots:
-  - name: Photos
-    path: ~/Pictures
-  # - name: Wallpapers
-  #   path: /Volumes/External/wallpapers
+name: "My Galleries"
+webserver:
+  host: localhost
+  port: 8080
+sqlite:
+  type: sqlite
+  data_dir: ./data
+galleries:
+  - name: "My Pictures 1"
+    path: "/home/user/Pictures/foo"
+    recursive: false
+    default: true
+  - name: "My Pictures 2"
+    path: "/home/user/Pictures/bar"
+    recursive: true
 slideshow:
-  seconds_per_image: 8
+  seconds_per_slide: 5
+  pan_speed: 1.0

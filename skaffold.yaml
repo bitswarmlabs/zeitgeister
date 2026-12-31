@@ -1,0 +1,19 @@
+apiVersion: skaffold/v4beta11
+kind: Config
+metadata:
+  name: zeitgeister
+
+build:
+  artifacts:
+    - image: zeitgeister
+      docker:
+        dockerfile: Dockerfile
+
+manifests:
+  helm:
+    releases:
+      - name: zeitgeister
+        chartPath: charts/zeitgeister
+        setValueTemplates:
+          image.repository: "{{.IMAGE_REPO_zeitgeister}}"
+          image.tag: "{{.IMAGE_TAG_zeitgeister}}"

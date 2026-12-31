@@ -1,10 +1,54 @@
-# Zeitgeist
+# Copilot Instructions — Zeitgeister Image Gallery Maker
 
-Python 3 Flask app, SQLite (stdlib), Pillow, PyYAML; vanilla JS frontend (no build step) in `src/zeitgeist/static/`.
+`README.md` is the source of truth for requirements and documentation. Read it before making changes, and update it (Markdown, in that file only) whenever behavior, CLI commands, or configuration change.
 
-- Setup: `python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'`
-- Test: `.venv/bin/pytest` — Lint: `.venv/bin/ruff check .`
-- Always run both before committing; add tests for new behavior.
-- Never write to the user's image directories; images are served by DB id (no path from the client).
-- Ratings/favorites/added_at must survive rescans; missing files are flagged, not deleted.
-- `.env` and `config.yaml` are local and git-ignored; never commit secrets.
+## Project
+
+A fast, lightweight local image/video gallery maker in Python 3. It runs as a `zeitgeister` CLI and as a web server.
+
+- `zeitgeister run` — start the web server (host/port from config).
+- `zeitgeister build` — build static galleries and generate the SQLite metadata database.
+- More subcommands may be added; keep the CLI extensible.
+
+## Stack
+
+- Python 3 (virtualenv at `.venv/`, project is an editable install: `zeitgeister` 0.1.0).
+- Flask (web), Click (CLI), Pillow (image processing), PyYAML (config), pytest (tests), ruff (lint/format).
+- SQLite via the stdlib `sqlite3`; no ORM. No external database yet, but keep the storage layer behind an interface so one can be added later.
+
+## Architecture rules
+
+- Use a `src/zeitgeister/` package layout with a `pyproject.toml` (console script `zeitgeister`).
+- Pluggable design: features (scanners, media handlers, storage backends, UI views) register through small interfaces/registries rather than hard-coded conditionals.
+- Keep layers separate: config → scanning → storage → web/CLI. No Flask imports in core/scanning/storage modules.
+- Config is YAML (`config.yaml`, git-ignored; see README example): `name`, `webserver.host/port`, `sqlite.type/data_dir`, `galleries[]` (`name`, `path`, `recursive`, `default`), plus slideshow settings. Validate on load with clear error messages.
+- Supported media: JPEG, PNG, GIF, WebP, `.mp4`, `.webm`. Match extensions case-insensitively.
+- Per-image rating (0–5) and flagged state persist in SQLite. Filter/sort choices (rating, flagged, filename) are sticky across sessions.
+- Use a sha256 hash of each file's contents as an index key in the SQLite DB. If a file is renamed or moved, it should be recognized as the same image/video.
+- Slideshow: Ken Burns effect, configurable seconds-per-slide and pan speed, full screen with all other UI hidden, starts at the current image, honors current filter/sort, arrow-key navigation, loops.
+- Never write to or modify the user's image roots; only read from them. Generated data (DB, thumbnails) goes in `data_dir`.
+- Guard against path traversal when serving files; only serve files inside configured gallery roots.
+
+## Conventions
+
+- Type hints on all public functions; small, single-purpose modules; `pathlib.Path` over `os.path`.
+- Format and lint with `ruff` (`ruff format`, `ruff check`).
+- Tests in `tests/` using pytest; use `tmp_path` for filesystem/SQLite fixtures. Add tests for new behavior.
+- Secrets live in `.env` (git-ignored); never commit them or `config.yaml`/`data/`.
+- Comment only where code isn't self-explanatory.
+
+## Commands
+
+```sh
+source .venv/bin/activate
+pip install -e .
+pytest
+ruff check . && ruff format .
+zeitgeister run
+```
+
+## IntelliJ IDEA
+
+- Project SDK: the interpreter at `.venv/bin/python`. Mark `src/` as Sources Root and `tests/` as Test Sources Root.
+- `.idea/`, `*.iml`, `.venv/` are git-ignored; do not commit IDE files.
+- Use `.github/prompts/00-bootstrap.md` to initialize the project scaffold.
