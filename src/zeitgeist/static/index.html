@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>zeitgeist</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header id="toolbar">
+    <strong class="brand">zeitgeist</strong>
+    <select id="root" title="Root"></select>
+    <select id="dir" title="Directory"></select>
+    <select id="sort" title="Sort by">
+      <option value="added">Date added</option>
+      <option value="modified">Date modified</option>
+    </select>
+    <select id="order" title="Order">
+      <option value="desc">Newest first</option>
+      <option value="asc">Oldest first</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="favorites"> ♥ Favorites</label>
+    <label>Min ★
+      <select id="min-rating">
+        <option value="0">any</option><option value="1">1+</option><option value="2">2+</option>
+        <option value="3">3+</option><option value="4">4+</option><option value="5">5</option>
+      </select>
+    </label>
+    <span id="count"></span>
+    <button id="rescan" title="Rescan folders">⟳</button>
+    <button id="play" title="Slideshow">▶ Slideshow</button>
+  </header>
+
+  <main id="gallery"></main>
+  <p id="empty" hidden>No images match.</p>
+
+  <div id="show" hidden>
+    <div class="layer" id="layer-a"></div>
+    <div class="layer" id="layer-b"></div>
+    <div id="show-info"></div>
+    <div id="show-help">↑ prev · ↓ next · space pause · 0–5 rate · F favorite · Esc exit</div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

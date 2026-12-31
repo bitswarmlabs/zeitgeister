@@ -1,0 +1,12 @@
+# Copy to config.yaml and edit.
+host: 127.0.0.1
+port: 8000
+# SQLite database and thumbnail cache live here.
+data_dir: ./data
+roots:
+  - name: Photos
+    path: ~/Pictures
+  # - name: Wallpapers
+  #   path: /Volumes/External/wallpapers
+slideshow:
+  seconds_per_image: 8

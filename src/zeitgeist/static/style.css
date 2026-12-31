@@ -1,0 +1,44 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #111; color: #eee; font: 14px system-ui, sans-serif; }
+#toolbar {
+  position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 10px;
+  align-items: center; padding: 8px 12px; background: #1c1c1cee; backdrop-filter: blur(6px);
+}
+#toolbar select, #toolbar button {
+  background: #2a2a2a; color: #eee; border: 1px solid #444; border-radius: 4px; padding: 4px 8px;
+}
+#toolbar button { cursor: pointer; }
+.brand { margin-right: 8px; }
+#count { margin-left: auto; opacity: .6; }
+#empty { text-align: center; opacity: .6; padding: 4rem; }
+
+#gallery { width: 100%; }
+.row { display: flex; width: 100%; }
+.tile { position: relative; overflow: hidden; flex: none; background: #222; cursor: zoom-in; }
+.tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tile .ctl {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center;
+  gap: 2px; padding: 4px 6px; background: linear-gradient(transparent, #000b);
+  opacity: 0; transition: opacity .15s;
+}
+.tile:hover .ctl, .tile.flagged .ctl { opacity: 1; }
+.tile .heart, .tile .star { cursor: pointer; font-size: 18px; line-height: 1; user-select: none; color: #aaa; }
+.tile .heart { margin-right: auto; }
+.tile .heart.on { color: #ff4d6d; }
+.tile .star.on { color: #ffc83d; }
+
+#show { position: fixed; inset: 0; z-index: 100; background: #000; overflow: hidden; }
+#show .layer {
+  position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0;
+  transition: opacity 1.2s ease; will-change: transform, opacity;
+}
+#show .layer.visible { opacity: 1; }
+#show .layer.contain { background-size: contain; }
+#show-info, #show-help {
+  position: absolute; left: 16px; padding: 6px 10px; border-radius: 4px;
+  background: #0008; font-size: 13px; transition: opacity .5s;
+}
+#show-info { bottom: 16px; font-size: 18px; }
+#show-help { top: 16px; opacity: .8; }
+#show.idle #show-help { opacity: 0; }
+#show.idle { cursor: none; }
