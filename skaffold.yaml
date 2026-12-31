@@ -5,7 +5,7 @@ metadata:
 
 build:
   artifacts:
-    - image: zeitgeister
+    - image: bitswarm/zeitgeister
       docker:
         dockerfile: Dockerfile
 
