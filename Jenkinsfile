@@ -13,7 +13,7 @@ pipeline {
     string name: 'IMAGE_TAG', defaultValue: imageTagDefault, description: 'Tag for the built Docker image, leave empty to use UPSTREAM_TAG'
   }
   options {
-    buildDiscarder logRotator(daysToKeepStr: '15')
+    buildDiscarder logRotator(daysToKeepStr: '5', numToKeepStr: '5', removeLastBuild: true)
     durabilityHint 'PERFORMANCE_OPTIMIZED'
     disableConcurrentBuilds()
   }
