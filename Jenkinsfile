@@ -2,7 +2,7 @@
 
 @Library('cloudbees-shared-lib') _
 
-def dockerImage = "docker.io/bitswarm/zeitgeister"
+def dockerImage = "bitswarm/zeitgeister"
 def imageTagDefault = env.TAG_NAME ?: 'latest'
 def imageTag = params.IMAGE_TAG ?: imageTagDefault
 def sourceImages = [] // set in docker build stage
@@ -28,7 +28,7 @@ pipeline {
         stage("Buildx Build") {
           steps {
             script {
-              docker.withRegistry('https://docker.io', 'DOCKERHUB_BITSWARM_USER') {
+              docker.withRegistry('https://index.docker.io/v1/', 'DOCKERHUB_BITSWARM_USER') {
                 sourceImages = dockerBuilder.dockerBuildMultiarchBuild(dockerImage, ndstep.gitCommitHash())
               }
             }
@@ -37,7 +37,7 @@ pipeline {
         stage("Buildx Manifest") {
           steps {
             script {
-              docker.withRegistry('https://docker.io', 'DOCKERHUB_BITSWARM_USER') {
+              docker.withRegistry('https://index.docker.io/v1/', 'DOCKERHUB_BITSWARM_USER') {
                 def tags = dockerBuilder.getBuildImageTags(imageTag).collect { "${dockerImage}:${it}" }
                 dockerBuilder.dockerBuildxImagetoolsCreate(tags, sourceImages)
               }
