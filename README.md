@@ -405,6 +405,25 @@ cp -n config.example.yaml config.yaml   # then edit the gallery paths
 zeitgeister run
 ```
 
+### Git hooks
+
+Enable the hooks in `.githooks/` once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+- `pre-commit` sets `version` in `pyproject.toml` and `version` and `appVersion` in the chart's
+  `Chart.yaml` to `<latest>+<hash>.dirty`, and stages the change. `<latest>` is the highest `vX.Y.Z`
+  tag reachable from `HEAD`, without the `v` (`0.0.0` if there is none). `<hash>` is the parent
+  commit's, because the new commit has no hash yet. So a commit tagged `v1.2.3` still contains the
+  previous release's number.
+- `reference-transaction` refuses to create tags such as `1.2.3`, including ones fetched from a
+  remote. Use `v1.2.3`. It can't stop tags created on GitHub or in clones without the hooks.
+
+The chart turns `+` into `_` for its default image tag and version label. No published image has
+that tag, so set `image.tag` when installing the chart without Skaffold.
+
 ### Automatic activation (optional)
 
 Install [direnv](https://direnv.net/), hook it into your shell, and add these lines to `.env`:

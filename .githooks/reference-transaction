@@ -1,0 +1,16 @@
+#!/bin/sh
+# Refuse to create release tags without the "v" prefix. Git has no pre-tag hook.
+[ "$1" = prepared ] || exit 0
+
+while read -r _old new ref; do
+  case $new in
+    *[!0]*) ;;
+    *) continue ;; # deletion
+  esac
+  if printf '%s\n' "$ref" |
+    grep -Eq '^refs/tags/[0-9]+\.[0-9]+\.[0-9]+([-+].*)?$'; then
+    tag=${ref#refs/tags/}
+    echo "error: tag '$tag' is missing the 'v' prefix; use 'v$tag'" >&2
+    exit 1
+  fi
+done
