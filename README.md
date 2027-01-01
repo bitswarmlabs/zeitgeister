@@ -415,7 +415,7 @@ git config core.hooksPath .githooks
 
 - `pre-commit` sets `version` in `pyproject.toml` and `version` and `appVersion` in the chart's
   `Chart.yaml` to `<latest>+<hash>.dirty`, and stages the change. `<latest>` is the highest `vX.Y.Z`
-  tag reachable from `HEAD`, without the `v` (`0.0.0` if there is none). `<hash>` is the parent
+  tag reachable from `HEAD`, without the `v` (`0.1.0` if there is none). `<hash>` is the parent
   commit's, because the new commit has no hash yet. So a commit tagged `v1.2.3` still contains the
   previous release's number.
 - `reference-transaction` refuses to create tags such as `1.2.3`, including ones fetched from a

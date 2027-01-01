@@ -55,6 +55,14 @@ def test_versions_follow_latest_release_tag_and_parent(repo) -> None:
     assert git("status", "--porcelain", "-uno").stdout == ""
 
 
+def test_untagged_history_falls_back_to_0_1_0(repo) -> None:
+    root, git = repo
+    parent = git("rev-parse", "--short=7", "HEAD").stdout.strip()
+    git("commit", "-qm", "second", "--allow-empty")
+
+    assert f'"0.1.0+{parent}.dirty"' in (root / "pyproject.toml").read_text()
+
+
 def test_unstaged_edits_are_not_committed(repo) -> None:
     root, git = repo
     with (root / "pyproject.toml").open("a") as file:
