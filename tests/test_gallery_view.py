@@ -52,6 +52,15 @@ def test_front_page_lists_galleries_with_covers(client, photos):
     assert len(thumbnails(page.text)) == 1
     assert "<strong>Best</strong>" in page.text
     assert "<script>" not in page.text
+    assert '<span class="count">(1)</span>' in page.text
+
+
+def test_front_page_count_is_files_the_gallery_page_lists(client, photos):
+    for name in ("a.png", "b.png", "trip/c.png"):
+        picture(photos / name)
+    client.get("/Photos/")
+
+    assert '<span class="count">(3)</span>' in client.get("/").text
 
 
 def test_gallery_shows_own_files_subgalleries_and_pages(client, photos):

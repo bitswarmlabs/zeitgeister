@@ -7,9 +7,11 @@ from typing import Any
 from urllib.parse import urlencode
 
 from zeitgeister.models import (
+    ADMIN_USER_ID,
     Gallery,
     Mark,
     MediaItem,
+    ScanScope,
     Section,
     ViewSettings,
     is_under,
@@ -19,12 +21,26 @@ from zeitgeister.web.listing import ordered_files, paginate, split_directory
 from zeitgeister.web.navigation import ancestors, directory_url
 
 
+def item_count(storage: Storage, gallery: Gallery) -> int:
+    """Files the gallery page lists: everything if recursive, else its top directory."""
+    scope = ScanScope("", recursive=True)
+    marks = storage.marks(gallery.name, scope, ADMIN_USER_ID)
+    show_hidden = storage.get_view_settings(gallery.name, ADMIN_USER_ID).show_hidden
+    return sum(
+        1
+        for item in storage.list_media(gallery.name, scope)
+        if (gallery.recursive or "/" not in item.path)
+        and (show_hidden or not marks.get(item.sha256, Mark()).hidden)
+    )
+
+
 def front_page_sections(
     storage: Storage, galleries: Mapping[str, Gallery]
-) -> list[tuple[Section, list[tuple[Gallery, MediaItem | None]]]]:
+) -> list[tuple[Section, list[tuple[Gallery, MediaItem | None, int]]]]:
     """Sections by weight then name, each with its galleries and their covers.
 
     `galleries` are the active ones by name. Sections with none are left out.
+    Each gallery comes with the number of items its own page lists.
     """
     grouped = []
     for section, names in storage.list_sections():
@@ -36,7 +52,14 @@ def front_page_sections(
             grouped.append(
                 (
                     section,
-                    [(gallery, storage.get_cover(gallery.name)) for gallery in members],
+                    [
+                        (
+                            gallery,
+                            storage.get_cover(gallery.name),
+                            item_count(storage, gallery),
+                        )
+                        for gallery in members
+                    ],
                 )
             )
     return grouped

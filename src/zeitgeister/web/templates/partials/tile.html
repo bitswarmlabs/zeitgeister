@@ -1,4 +1,4 @@
-{% macro tile(url, label, cover, badge=none, full=none, kind=none) %}
+{% macro tile(url, label, cover, badge=none, full=none, kind=none, count=none) %}
 <li class="tile">
   <a href="{{ url }}"{% if full %} data-full="{{ full }}" data-kind="{{ kind }}"{% endif %}>
     {% if cover %}
@@ -7,7 +7,7 @@
     <img class="thumb" alt="" src="{{ url_for('static', filename='img/placeholder.svg') }}">
     {% endif %}
     {% if badge %}<span class="badge">{{ badge }}</span>{% endif %}
-    <span class="label">{{ label }}</span>
+    <span class="label">{{ label }}{% if count is not none %} <span class="count">({{ count }})</span>{% endif %}</span>
   </a>
   {{ caller() if caller }}
 </li>

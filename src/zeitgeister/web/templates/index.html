@@ -7,8 +7,8 @@
 <section class="section">
   {% if sections|length > 1 %}<h2>{{ section.name }}</h2>{% endif %}
   <ul class="grid">
-    {% for gallery, cover in galleries %}
-    {% call tile(url_for('gallery', gallery=gallery.name), gallery.title, cover) %}
+    {% for gallery, cover, count in galleries %}
+    {% call tile(url_for('gallery', gallery=gallery.name), gallery.title, cover, count=count) %}
       {% if gallery.teaser %}<div class="teaser">{{ gallery.teaser|markdown }}</div>{% endif %}
     {% endcall %}
     {% endfor %}
