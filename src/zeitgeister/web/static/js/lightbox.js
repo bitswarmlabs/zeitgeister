@@ -38,9 +38,19 @@
     media.src = link.dataset.full;
     if (media.tagName === "VIDEO") media.controls = true;
     else media.alt = link.querySelector(".label")?.textContent ?? "";
-    holder.replaceChildren(media);
-    // Fade in once loaded; the class is added a frame later so the transition runs.
-    const ready = () => requestAnimationFrame(() => media.classList.add("ready"));
+    // Crossfade: the old media stays until the new one has loaded, then they swap.
+    const outgoing = [...holder.children];
+    holder.append(media);
+    const ready = () =>
+      requestAnimationFrame(() => {
+        if (!media.isConnected) return;
+        media.classList.add("ready");
+        outgoing.forEach((old) => {
+          old.classList.remove("ready");
+          if (old.pause) old.pause();
+          setTimeout(() => old.remove(), 250);
+        });
+      });
     media.addEventListener("load", ready, { once: true });
     media.addEventListener("loadeddata", ready, { once: true });
     media.addEventListener("error", ready, { once: true });
