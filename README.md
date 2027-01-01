@@ -3,20 +3,6 @@
 A simple, fast, and lightweight image gallery maker for your local images.  Built in Python 3 with best in-class libraries for web serving and image processing.  Use Github Copilot and Claude Sonnet to assist with code generation and documentation.  Maintain project documentation in Markdown format within this README.md file.
 
 
-## Current Status
-
-The project is at the scaffold stage. The feature sections below are requirements, not all implemented.
-
-- **Working:** config loading and validation, the database schema and migrations, the `run`, `build`
-  and `db` commands, a placeholder home page, health endpoints, Docker image, Helm chart and
-  Skaffold config.
-- **`build` today:** migrates the database, records the configured galleries and lists them.
-- **Not yet implemented:** media scanning, gallery views, ratings, flags, filtering, sorting and the slideshow.
-
-Next steps are written as Copilot prompts in `.github/prompts/`:
-`00-bootstrap.md` (done, except IntelliJ setup), `01-datamodel.md` (done) and `02-media-scanning.md`
-(not yet run; its schema section predates the data model below).
-
 ## Application Architecture
 
 - Simple, fast, and lightweight image gallery maker for your local images.
