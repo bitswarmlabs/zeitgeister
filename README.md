@@ -421,6 +421,18 @@ git config core.hooksPath .githooks
   tag reachable from `HEAD`, without the `v` (`0.1.0` if there is none). `<hash>` is the parent
   commit's, because the new commit has no hash yet. So a commit tagged `v1.2.3` still contains the
   previous release's number.
+- `commit-msg` requires [Conventional Commits](https://www.conventionalcommits.org/) messages:
+
+  ```
+  <type>(<optional scope>): <description>
+
+  [optional body]
+
+  [optional footer(s)]
+  ```
+
+  `<type>` is `feat`, `fix`, `docs`, `style`, `refactor`, `test` or `chore`. Add `!` before the
+  colon for a breaking change. Git's own merge, revert, fixup and squash messages are accepted.
 - `reference-transaction` refuses to create tags such as `1.2.3`, including ones fetched from a
   remote. Use `v1.2.3`. It can't stop tags created on GitHub or in clones without the hooks.
 

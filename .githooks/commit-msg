@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Require Conventional Commits messages."""
+
+import re
+import sys
+from pathlib import Path
+
+TYPES = ("feat", "fix", "docs", "style", "refactor", "test", "chore")
+HEADER = re.compile(rf"(?:{'|'.join(TYPES)})(?:\([^()\s][^()]*\))?!?: \S.*")
+# Messages git writes itself.
+GENERATED = ("Merge ", 'Revert "', "Reapply ", "fixup! ", "squash! ", "amend! ")
+SCISSORS = "# ------------------------ >8 ------------------------"
+
+
+def check(message: str) -> str | None:
+    """Return what is wrong with a commit message, or None."""
+    lines = [
+        line.rstrip()
+        for line in message.split(SCISSORS)[0].splitlines()
+        if not line.startswith("#")
+    ]
+    while lines and not lines[0]:
+        del lines[0]
+    if not lines:
+        return None  # git aborts empty messages itself
+    if lines[0].startswith(GENERATED):
+        return None
+    if not HEADER.fullmatch(lines[0]):
+        return f"invalid first line: {lines[0]!r}"
+    if len(lines) > 1 and lines[1]:
+        return "leave a blank line after the first line"
+    return None
+
+
+def main() -> int:
+    error = check(Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace"))
+    if error is None:
+        return 0
+    print(
+        f"commit-msg: {error}\n\n"
+        "Expected:\n"
+        "  <type>(<optional scope>): <description>\n\n"
+        "  [optional body]\n\n"
+        "  [optional footer(s)]\n\n"
+        f"Types: {', '.join(TYPES)}",
+        file=sys.stderr,
+    )
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

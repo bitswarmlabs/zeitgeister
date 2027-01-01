@@ -57,6 +57,14 @@ skaffold run -p dev
 
 `-p dev` is required: the `dev` profile only auto-activates for `skaffold dev`, and without it the image may be pushed to the registry. Check that the pod becomes ready and its logs show no errors before reporting the task done. If `skaffold dev` is already running, it redeploys on each change: check that pod instead of running `skaffold run`.
 
+## Commits
+
+When a prompt run (including any `.github/prompts/` step) modifies files, commit the changes yourself once the checks below pass:
+
+- Stage only the files that run changed. Leave the user's other work alone.
+- Write a short, concise Conventional Commits message: `<type>(<optional scope>): <description>`, with `<type>` one of `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`. Add a body or footers only when needed.
+- Never bypass the hooks (`--no-verify`), and don't push unless asked.
+
 ## IntelliJ IDEA
 
 - Project SDK: the interpreter at `.venv/bin/python`. Mark `src/` as Sources Root and `tests/` as Test Sources Root.
