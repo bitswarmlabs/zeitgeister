@@ -7,6 +7,9 @@ __pycache__/
 .ruff_cache/
 /config.yaml
 /data/
+/output/
 .idea/
 *.iml
 .DS_Store
+# Jenkins workspace temp dirs
+*@tmp/
