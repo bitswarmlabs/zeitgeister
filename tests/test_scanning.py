@@ -104,8 +104,8 @@ def test_page_records_media_once(site, monkeypatch):
 
     page = site.get()
 
-    assert "cat.png (image, image/png)" in page
-    assert "trip/clip.mp4 (video, video/mp4)" in page
+    assert 'href="/_media/Photos/cat.png"' in page
+    assert 'href="/Photos/trip/"' in page
     assert "added 2, updated 0" in page
     rows = site.media()
     with Session(site.storage.engine) as session:
@@ -202,8 +202,9 @@ def test_unreadable_directory_keeps_its_rows(site):
 def test_directory_urls_and_unknown_pages(site):
     write(site.root / "sub/a.jpg")
 
-    for url in ("/Photos/", "/Photos/sub/", "/Photos/sub/index.html"):
-        assert "sub/a.jpg" in site.get(url)
+    assert 'href="/Photos/sub/"' in site.get("/Photos/")
+    for url in ("/Photos/sub/", "/Photos/sub/index.html"):
+        assert 'href="/_media/Photos/sub/a.jpg"' in site.get(url)
     for url in ("/Nope/index.html", "/Photos/nope/", "/Photos/.git/index.html"):
         assert site.client.get(url).status_code == 404
 

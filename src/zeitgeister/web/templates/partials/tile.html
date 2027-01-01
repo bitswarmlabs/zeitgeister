@@ -1,0 +1,14 @@
+{% macro tile(url, label, cover, badge=none) %}
+<li class="tile">
+  <a href="{{ url }}">
+    {% if cover %}
+    <img class="thumb" loading="lazy" alt="{{ label }}" src="{{ url_for('media.thumbnail', sha256=cover.sha256, v=thumbnail_version) }}">
+    {% else %}
+    <img class="thumb" alt="" src="{{ url_for('static', filename='img/placeholder.svg') }}">
+    {% endif %}
+    {% if badge %}<span class="badge">{{ badge }}</span>{% endif %}
+    <span class="label">{{ label }}</span>
+  </a>
+  {{ caller() if caller }}
+</li>
+{% endmacro %}

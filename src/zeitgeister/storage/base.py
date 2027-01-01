@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 
 from zeitgeister.models import (
     ContentInfo,
@@ -74,6 +75,18 @@ class Storage(ABC):
     @abstractmethod
     def list_media(self, gallery: str, scope: ScanScope) -> list[MediaItem]:
         """Present media in scope, ordered by filename."""
+
+    @abstractmethod
+    def first_image(self, gallery: str) -> MediaItem | None:
+        """The present image with the smallest path in an active gallery."""
+
+    @abstractmethod
+    def find_media(self, gallery: str, path: str) -> MediaItem | None:
+        """A present media row of an active gallery."""
+
+    @abstractmethod
+    def find_image_source(self, sha256: str) -> tuple[Path, str] | None:
+        """Gallery root and relative path of a present image with this hash."""
 
     @abstractmethod
     def close(self) -> None: ...

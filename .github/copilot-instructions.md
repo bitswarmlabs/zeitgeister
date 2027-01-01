@@ -21,7 +21,7 @@ A fast, lightweight local image/video gallery maker in Python 3. It runs as a `z
 - Use a `src/zeitgeister/` package layout with a `pyproject.toml` (console script `zeitgeister`).
 - Pluggable design: features (scanners, media handlers, storage backends, UI views) register through small interfaces/registries rather than hard-coded conditionals.
 - Keep layers separate: config → scanning → storage → web/CLI. No Flask imports in core/scanning/storage modules.
-- Config is YAML (`config.yaml`, git-ignored; see README example): `name`, `webserver.host/port`, `database_url`, `galleries[]` (`name`, `display_name`, `path`, `recursive`, `default`), plus slideshow settings. Validate on load with clear error messages.
+- Config is YAML (`config.yaml`, git-ignored; see README example): `name`, `webserver.host/port`, `database_url`, `galleries[]` (`name`, `display_name`, `path`, `recursive`, `default`, `teaser`, `body`, `max_per_page`), `data_dir`, plus `thumbnails` and `slideshow` settings. Validate on load with clear error messages.
 - Supported media: JPEG, PNG, GIF, WebP, `.mp4`, `.webm`. Match extensions case-insensitively.
 - Per-image rating (0–5) and flagged state persist in SQLite. Filter/sort choices (rating, flagged, filename) are sticky across sessions.
 - Use a sha256 hash of each file's contents as an index key in the SQLite DB. If a file is renamed or moved, it should be recognized as the same image/video.
@@ -55,10 +55,10 @@ After `pytest` and `ruff` pass, finish by deploying to the local cluster:
 skaffold run -p dev
 ```
 
-`-p dev` is required: the `dev` profile only auto-activates for `skaffold dev`, and without it the image may be pushed to the registry. Check that the pod becomes ready and its logs show no errors before reporting the task done.
+`-p dev` is required: the `dev` profile only auto-activates for `skaffold dev`, and without it the image may be pushed to the registry. Check that the pod becomes ready and its logs show no errors before reporting the task done. If `skaffold dev` is already running, it redeploys on each change: check that pod instead of running `skaffold run`.
 
 ## IntelliJ IDEA
 
 - Project SDK: the interpreter at `.venv/bin/python`. Mark `src/` as Sources Root and `tests/` as Test Sources Root.
 - `.idea/`, `*.iml`, `.venv/` are git-ignored; do not commit IDE files.
-- Prompts in `.github/prompts/` are numbered build steps; `00`–`02` are already implemented.
+- Prompts in `.github/prompts/` are numbered build steps; `00`–`03` are already implemented.

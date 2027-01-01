@@ -34,6 +34,7 @@ webserver:
   host: 127.0.0.1
   port: 8081
 database_url: sqlite:///{tmp_path}/db/test.db
+data_dir: {tmp_path}/data
 galleries:
   - name: Photos
     path: {photos}

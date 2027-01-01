@@ -3,12 +3,16 @@ webserver:
   host: localhost
   port: 8080
 database_url: sqlite:///./data/db/zeitgeister.db
+data_dir: ./data  # generated files, such as thumbnails
 galleries:
   - name: "my-pictures-1"
     display_name: "My Pictures 1"
     path: "/home/user/Pictures/foo"
     recursive: false
     default: true
+    teaser: "Short **Markdown** blurb for the front page."
+    body: "Longer Markdown shown at the top of the gallery."
+    max_per_page: 60  # 0 (the default) shows everything
   - name: "my-pictures-2"
     display_name: "My Pictures 2"
     path: "/home/user/Pictures/bar"
@@ -16,3 +20,7 @@ galleries:
 slideshow:
   seconds_per_slide: 5
   pan_speed: 1.0
+thumbnails:  # will move into the theme once themes exist
+  max_width: 320
+  max_height: 320
+  quality: 80

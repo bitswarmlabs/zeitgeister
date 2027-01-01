@@ -1,17 +1,40 @@
-{% macro counts_line(counts) -%}
-added {{ counts.added }}, updated {{ counts.updated }}, moved {{ counts.moved }}, restored {{ counts.restored }}, missing {{ counts.missing }}, total {{ counts.total }}
-{%- endmacro %}
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ gallery }}{% if subdir %} / {{ subdir }}{% endif %} - {{ name }}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-  <h1>{{ gallery }}{% if subdir %} / {{ subdir }}{% endif %}</h1>
-  <p>{{ counts_line(report.counts) }}</p>
+{% extends "base.html" %}
+{% from "partials/tile.html" import tile %}
+
+{% block title %}{{ gallery.title }}{% if subdir %} / {{ subdir }}{% endif %} - {{ site_name }}{% endblock %}
+
+{% block content %}
+{% include "partials/breadcrumb.html" %}
+<h1>{{ heading }}</h1>
+{% if not subdir and gallery.body %}<div class="body">{{ gallery.body|markdown }}</div>{% endif %}
+
+{% if subgalleries %}
+<ul class="grid subgalleries">
+  {% for child in subgalleries %}
+  {{ tile(url_for('subgallery', gallery=gallery.name, subdir=child.path), child.name, child.cover) }}
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if page.items %}
+<ul class="grid media">
+  {% for item in page.items %}
+  {{ tile(
+    url_for('media.original', gallery=gallery.name, file=item.path),
+    item.path.rsplit('/', 1)[-1],
+    item if item.kind == 'image' else none,
+    'video' if item.kind == 'video' else none,
+  ) }}
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if empty %}<p>No media found</p>{% endif %}
+{% include "partials/pagination.html" %}
+
+<footer>
+  {% set counts = report.counts %}
+  <p>added {{ counts.added }}, updated {{ counts.updated }}, moved {{ counts.moved }}, restored {{ counts.restored }}, missing {{ counts.missing }}, total {{ counts.total }}</p>
   {% if report.warnings %}
   <h2>Warnings</h2>
   <ul>
@@ -20,10 +43,5 @@ added {{ counts.added }}, updated {{ counts.updated }}, moved {{ counts.moved }}
     {% endfor %}
   </ul>
   {% endif %}
-  <ul>
-    {% for item in media %}
-    <li>{{ item.path }} ({{ item.kind }}, {{ item.mime_type }})</li>
-    {% endfor %}
-  </ul>
-</body>
-</html>
+</footer>
+{% endblock %}

@@ -1,20 +1,41 @@
-from flask import Flask, abort, render_template
+from flask import Flask, abort, render_template, request
 
 from zeitgeister.config import Config
+from zeitgeister.models import Gallery, ScanScope
 from zeitgeister.scanning import InvalidSubdirError, ScanService
 from zeitgeister.storage import Storage
+from zeitgeister.thumbnails import ThumbnailService
+from zeitgeister.web.listing import paginate, split_directory
+from zeitgeister.web.markdown import render_markdown
+from zeitgeister.web.media import media_blueprint
 
 
 def create_app(config: Config, storage: Storage) -> Flask:
     app = Flask(__name__)
     app.config["ZEITGEISTER_CONFIG"] = config
     scans = ScanService(storage)
-    # Display names are presentation only, so they come from config, not storage.
-    titles = {gallery.name: gallery.title for gallery in config.galleries}
+    thumbnails = ThumbnailService(config.data_dir, **config.thumbnails.model_dump())
+    app.register_blueprint(media_blueprint(storage, thumbnails))
+    app.jinja_env.filters["markdown"] = render_markdown
+    app.jinja_env.globals.update(
+        site_name=config.name,
+        thumbnail_version=thumbnails.version,
+    )
 
+    def active_galleries() -> dict[str, Gallery]:
+        # Titles, Markdown and paging are only in the config, not in storage.
+        active = {gallery.name for gallery in storage.list_galleries()}
+        return {g.name: g for g in config.galleries if g.name in active}
+
+    # The lowest decorator registers first, so url_for() builds "/".
+    @app.get("/index.html")
     @app.get("/")
     def index() -> str:
-        return render_template("index.html", name=config.name)
+        galleries = [
+            (gallery, storage.first_image(name))
+            for name, gallery in active_galleries().items()
+        ]
+        return render_template("index.html", galleries=galleries)
 
     @app.get("/healthz")
     @app.get("/livez")
@@ -22,27 +43,38 @@ def create_app(config: Config, storage: Storage) -> Flask:
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
-    @app.get("/<gallery>/")
-    @app.get("/<gallery>/index.html")
-    @app.get("/<gallery>/<path:subdir>/")
-    @app.get("/<gallery>/<path:subdir>/index.html")
-    def gallery_index(gallery: str, subdir: str = "") -> str:
-        active = {item.name: item for item in storage.list_galleries()}
-        if gallery not in active:
+    @app.get("/<gallery>/", endpoint="gallery")
+    @app.get("/<gallery>/index.html", endpoint="gallery_html")
+    @app.get("/<gallery>/<path:subdir>/", endpoint="subgallery")
+    @app.get("/<gallery>/<path:subdir>/index.html", endpoint="subgallery_html")
+    def gallery_page(gallery: str, subdir: str = "") -> str:
+        current = active_galleries().get(gallery)
+        if current is None:
             abort(404)
         try:
-            report = scans.scan(active[gallery], subdir)
+            report = scans.scan(current, subdir)
         except InvalidSubdirError:
             abort(404)
         if not report.found:
             abort(404)
+        subdir = report.scope.subdir
+        subgalleries, files = split_directory(
+            storage.list_media(gallery, ScanScope(subdir, current.recursive)), subdir
+        )
+        page = paginate(files, request.args.get("page", "1"), current.max_per_page)
+        parts = subdir.split("/") if subdir else []
         return render_template(
             "gallery.html",
-            name=config.name,
-            gallery=titles.get(gallery, gallery),
-            subdir=report.scope.subdir,
+            gallery=current,
+            subdir=subdir,
+            heading=parts[-1] if parts else current.title,
+            crumbs=[
+                (part, "/".join(parts[: index + 1])) for index, part in enumerate(parts)
+            ],
+            subgalleries=subgalleries if page.number == 1 else [],
+            empty=not files and not subgalleries,
+            page=page,
             report=report,
-            media=storage.list_media(gallery, report.scope),
         )
 
     return app

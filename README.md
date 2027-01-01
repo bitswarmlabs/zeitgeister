@@ -10,18 +10,18 @@ This README describes the target application. Not all of it exists yet.
 | Area | State |
 |---|---|
 | Config, database, migrations, health endpoints, Docker, Skaffold | done |
-| Media scanning and a plain gallery listing page, `display_name` | done |
-| Media file serving, thumbnails, front-page gallery selection, image view | not started |
-| Breadcrumbs, pagination, `teaser`, `body`, `max_per_page` | not started |
+| Media scanning, `display_name` | done |
+| Front-page gallery selection, gallery and subgallery views, thumbnails, serving original files | done |
+| Breadcrumbs, pagination, `teaser`, `body`, `max_per_page` | done |
+| Image view, "Make Cover", video poster frames, floating toolbar | not started |
 | Ratings, flags, filtering and sorting | tables only |
 | Slideshow | config only |
 | Theming, static generation and caching, Prometheus | not started |
 
+Suggested next steps: `04-image-view`, then `05-ratings-filter-sort`.
+
 Known gaps in what exists:
 
-- `/index.html` does not work; the front page is served at `/` only.
-- Gallery names are not validated as URL segments. Avoid `/` and the reserved names `index.html`,
-  `static`, `livez`, `readyz`, `healthz` and `prometheus`.
 - CI builds and publishes the image without running tests or lint.
 
 ## Open Questions
@@ -29,11 +29,9 @@ Known gaps in what exists:
 Decide these before building the features that depend on them:
 
 - **Default gallery:** what does `default: true` change?
-- **Serving media:** what URLs serve original files and thumbnails, and how is `/<gallery>/<image>`
-  told apart from `/<gallery>/<subdir>`?
-- **Thumbnails:** sizes, format, which image represents a gallery, and how videos get a poster frame
-  and duration (Pillow reads neither).
-- **Data directory:** thumbnails and cached HTML need a location; there is no config key for it.
+- **Image view:** what URL shows `/<gallery>/<image>`, and how is it told apart from
+  `/<gallery>/<subdir>`?
+- **Videos:** how they get a poster frame and duration (Pillow reads neither).
 - **Caching:** pages are scanned on every request, so cached HTML should be served only after a scan
   reports no change. Rating and flag changes must also invalidate it.
 - **Static pages:** are rating and flag controls read-only without the server?
@@ -88,6 +86,8 @@ Decide these before building the features that depend on them:
 - `/livez` - returns 200 while the server is running
 - `/readyz` - returns 200 while the server is running
 - `/healthz` - returns 200 while the server is running (used by the Docker healthcheck)
+- `/_media/<gallery>/<path>` - an original image or video
+- `/_thumb/<sha256>.webp` - a thumbnail
 
 (Note `index.html` should be an assumed default for each directory, so that the user can navigate to a gallery or subgallery by simply entering the path in the browser address bar.)
 
@@ -118,7 +118,7 @@ They relate as `galleries.id = media.gid`, and `media.mid = images.mid` when `me
   are skipped.
 - `/<gallery>/` and `/<gallery>/<subdir>/` work as well as the `index.html` forms. Unknown galleries and
   invalid or nonexistent subdirectories return 404; a non-recursive gallery has no subdirectories.
-- The page currently lists filenames, types, counts and warnings only.
+- The page's footer shows the scan counts and any warnings.
 - `zeitgeister build` runs the same scan for every gallery and prints, per gallery:
 
   ```
@@ -128,6 +128,25 @@ They relate as `galleries.id = media.gid`, and `media.mid = images.mid` when `me
 
   `total` counts the files present in the scanned directory. `build` exits non-zero, after processing
   the other galleries, if a gallery root can't be read.
+
+
+## Gallery View
+
+- The front page lists each gallery with its cover, title and `teaser`. The cover is the first
+  indexed image by path, so a gallery shows a placeholder until it has been opened or
+  `zeitgeister build` has run.
+- A gallery page shows a breadcrumb, the `body` (root page only), its subdirectories (first page only,
+  for `recursive` galleries) and the directory's own files, sorted by filename ignoring case.
+  Directories containing no media are not shown.
+- `?page=N` selects a page when `max_per_page` is set. Values out of range show the nearest page.
+- Clicking a file opens the original. Videos have a placeholder tile with a "video" badge.
+- `teaser` and `body` are Markdown (CommonMark); raw HTML is escaped.
+- Only indexed files inside a gallery root are served. Originals support range requests and are
+  revalidated by the browser.
+- Thumbnails are WebP, made on first request in `<data_dir>/thumbnails/` and named by content hash and
+  size. They keep the aspect ratio, are never upscaled, follow EXIF orientation and use the first frame
+  of animations. Damaged or excessively large images get no thumbnail (a warning is logged).
+  Old thumbnail files are not yet cleaned up.
 
 
 ## Theming and Styling
@@ -176,7 +195,8 @@ src/zeitgeister/
   media/          media type registry
   scanning/       filesystem scanner and scan service
   storage/        storage interface, SQLite backend, ORM schema, migrations/
-  web/            Flask app, access-log handler, templates/, static/
+  thumbnails/     thumbnail generation and cache
+  web/            Flask app, media routes, page listing, access-log handler, templates/, static/
 tests/            pytest suite
 charts/zeitgeister/  Helm chart
 run/              container default config and Skaffold Helm values
@@ -196,12 +216,16 @@ webserver:
   host: localhost
   port: 8080
 database_url: sqlite:///./data/db/zeitgeister.db
+data_dir: ./data
 galleries:
   - name: 'my-pictures-1'
     display_name: 'My Pictures 1'
     path: '/home/user/Pictures/foo'
     recursive: false
     default: true
+    teaser: 'Short **Markdown** blurb for the front page.'
+    body: 'Longer Markdown shown at the top of the gallery.'
+    max_per_page: 60
   - name: 'my-pictures-2'
     display_name: 'My Pictures 2'
     path: '/home/user/Pictures/bar'
@@ -209,10 +233,17 @@ galleries:
 slideshow:
   seconds_per_slide: 5
   pan_speed: 1.0
+thumbnails:
+  max_width: 320
+  max_height: 320
+  quality: 80
 ```
 
 - Only `name` is required. `webserver` defaults to `localhost:8080`, `galleries` to an empty list,
-  and `slideshow` to the values above. Unknown keys are rejected.
+  and `slideshow` and `thumbnails` to the values above. Unknown keys are rejected.
+- `data_dir` holds generated files and defaults to `/data`. Set it when running outside a container.
+- `thumbnails` sets the maximum size in pixels and the WebP quality (1–100). These settings will move
+  into the theme once themes exist.
 - `database_url` must be a SQLite file URL and defaults to `sqlite:////data/db/zeitgeister.db`
   (four slashes for an absolute path, three for a relative one). Set it when running outside a container.
 - The older `sqlite.type` / `sqlite.data_dir` keys were removed. Replace them with `database_url`.
@@ -220,8 +251,10 @@ slideshow:
 - `display_name` is optional and shown as the gallery title; it defaults to `name` and must be unique.
 - Each gallery needs a unique `name` and a `path` that is an existing directory;
   `recursive` and `default` default to `false`. At most one gallery can be the default.
-  The name is the URL path segment, so a name containing `/` can't be browsed.
-- The database file must not be inside any gallery root.
+  The name is the URL path segment: letters, digits, `-` and `_`, starting with a letter or digit.
+  `static`, `livez`, `readyz`, `healthz` and `prometheus` are reserved.
+- `teaser` and `body` are optional Markdown. `max_per_page` defaults to 0 (unlimited).
+- Neither the database file nor `data_dir` may be inside a gallery root.
 - Relative paths resolve against the current working directory, and `~` is not expanded.
 - The default file is `./config.yaml`. To use another, put `--config` before the command:
   `zeitgeister --config other.yaml run`.
@@ -304,7 +337,7 @@ direnv allow
 
 Jinja templates live in `src/zeitgeister/web/templates/` and static files in
 `src/zeitgeister/web/static/`. Both are installed with the package.
-Generated files such as thumbnails belong under `data/`, never in an image root.
+Generated files such as thumbnails belong under `data_dir`, never in an image root.
 
 ## Health Endpoints
 
@@ -327,7 +360,7 @@ The image is a two-stage Alpine build with the app installed in `/app`. Its defa
 `run/config.yaml`, and its healthcheck calls `/healthz`.
 
 In the mounted `config.yaml`, set `webserver.host: 0.0.0.0`, `webserver.port: 8080`,
-`database_url: sqlite:////data/db/zeitgeister.db`, and use container paths such as `/galleries/pictures`.
+`database_url: sqlite:////data/db/zeitgeister.db`, leave `data_dir` at `/data`, and use container paths such as `/galleries/pictures`.
 Without a mounted config, the image serves no galleries.
 
 The container runs as UID 10001, which needs read access to galleries and write access to `/data`.

@@ -7,7 +7,7 @@ from alembic import command
 from alembic.config import Config as AlembicConfig
 from alembic.script import ScriptDirectory
 from alembic.util import CommandError
-from sqlalchemy import Engine, create_engine, event, inspect, select, text
+from sqlalchemy import Engine, Select, create_engine, event, inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
@@ -199,19 +199,10 @@ class SqliteStorage(Storage):
             )
 
     def list_media(self, gallery: str, scope: ScanScope) -> list[MediaItem]:
-        query = (
-            select(Media)
-            .join(GalleryRecord, GalleryRecord.id == Media.gid)
-            .where(GalleryRecord.name == gallery, GalleryRecord.active, ~Media.missing)
-        )
+        query = self._present_media(gallery)
         with Session(self.engine) as session:
             items = [
-                MediaItem(
-                    path=row.file_path,
-                    kind=MediaKind(row.type),
-                    mime_type=row.mime_type,
-                    sha256=row.sha256,
-                )
+                _item(row)
                 for row in session.scalars(query)
                 if scope.contains(row.file_path)
             ]
@@ -220,5 +211,55 @@ class SqliteStorage(Storage):
             key=lambda item: (item.path.rpartition("/")[2].casefold(), item.path),
         )
 
+    def first_image(self, gallery: str) -> MediaItem | None:
+        query = (
+            self._present_media(gallery)
+            .where(Media.type == MediaKind.IMAGE.value)
+            .order_by(Media.file_path)
+            .limit(1)
+        )
+        with Session(self.engine) as session:
+            row = session.scalar(query)
+            return _item(row) if row else None
+
+    def find_media(self, gallery: str, path: str) -> MediaItem | None:
+        query = self._present_media(gallery).where(Media.file_path == path)
+        with Session(self.engine) as session:
+            row = session.scalar(query)
+            return _item(row) if row else None
+
+    def find_image_source(self, sha256: str) -> tuple[Path, str] | None:
+        query = (
+            select(GalleryRecord.path, Media.file_path)
+            .join(GalleryRecord, GalleryRecord.id == Media.gid)
+            .where(
+                Media.sha256 == sha256,
+                Media.type == MediaKind.IMAGE.value,
+                ~Media.missing,
+                GalleryRecord.active,
+            )
+            .order_by(Media.mid)
+            .limit(1)
+        )
+        with Session(self.engine) as session:
+            row = session.execute(query).first()
+            return (Path(row.path), row.file_path) if row else None
+
+    def _present_media(self, gallery: str) -> Select[tuple[Media]]:
+        return (
+            select(Media)
+            .join(GalleryRecord, GalleryRecord.id == Media.gid)
+            .where(GalleryRecord.name == gallery, GalleryRecord.active, ~Media.missing)
+        )
+
     def close(self) -> None:
         self.engine.dispose()
+
+
+def _item(row: Media) -> MediaItem:
+    return MediaItem(
+        path=row.file_path,
+        kind=MediaKind(row.type),
+        mime_type=row.mime_type,
+        sha256=row.sha256,
+    )

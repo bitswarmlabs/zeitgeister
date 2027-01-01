@@ -1,0 +1,12 @@
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol>
+    <li><a href="{{ url_for('index') }}">Home</a></li>
+    {% if crumbs %}
+    <li><a href="{{ url_for('gallery', gallery=gallery.name) }}">{{ gallery.title }}</a></li>
+    {% for name, path in crumbs[:-1] %}
+    <li><a href="{{ url_for('subgallery', gallery=gallery.name, subdir=path) }}">{{ name }}</a></li>
+    {% endfor %}
+    {% endif %}
+    <li aria-current="page">{{ heading }}</li>
+  </ol>
+</nav>

@@ -9,6 +9,7 @@ from sqlalchemy.exc import ArgumentError
 from zeitgeister.models import Gallery, Model, NonEmptyStr
 
 DEFAULT_DATABASE_URL = "sqlite:////data/db/zeitgeister.db"
+DEFAULT_DATA_DIR = Path("/data")
 
 
 class ConfigError(ValueError):
@@ -25,12 +26,21 @@ class SlideshowConfig(Model):
     pan_speed: float = Field(default=1.0, gt=0, strict=True)
 
 
+# These move into the theme once theming exists.
+class ThumbnailConfig(Model):
+    max_width: int = Field(default=320, gt=0, strict=True)
+    max_height: int = Field(default=320, gt=0, strict=True)
+    quality: int = Field(default=80, ge=1, le=100, strict=True)
+
+
 class Config(Model):
     name: NonEmptyStr
     webserver: WebserverConfig = WebserverConfig()
     database_url: str = DEFAULT_DATABASE_URL
+    data_dir: Path = DEFAULT_DATA_DIR
     galleries: list[Gallery] = Field(default_factory=list)
     slideshow: SlideshowConfig = SlideshowConfig()
+    thumbnails: ThumbnailConfig = ThumbnailConfig()
 
     @field_validator("database_url")
     @classmethod
@@ -66,13 +76,18 @@ class Config(Model):
         return value
 
     @model_validator(mode="after")
-    def _database_outside_galleries(self) -> Self:
-        database = Path(make_url(self.database_url).database).resolve()
+    def _generated_data_outside_galleries(self) -> Self:
+        generated = {
+            "database_url": Path(make_url(self.database_url).database).resolve(),
+            "data_dir": self.data_dir.resolve(),
+        }
         for gallery in self.galleries:
-            if database.is_relative_to(gallery.path.resolve()):
-                raise ValueError(
-                    f"database_url must not be inside gallery {gallery.name!r}"
-                )
+            root = gallery.path.resolve()
+            for key, path in generated.items():
+                if path.is_relative_to(root):
+                    raise ValueError(
+                        f"{key} must not be inside gallery {gallery.name!r}"
+                    )
         return self
 
 

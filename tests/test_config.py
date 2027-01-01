@@ -46,8 +46,22 @@ def test_database_url_defaults_to_data_db(tmp_path):
                 "database_url: sqlite:///{tmp}/data/z.db\n"
                 "galleries: [{name: A, path: {tmp}}]"
             ),
-            "must not be inside gallery 'A'",
+            "database_url must not be inside gallery 'A'",
         ),
+        (
+            (
+                "database_url: sqlite:////elsewhere/z.db\n"
+                "data_dir: {tmp}/data\n"
+                "galleries: [{name: A, path: {tmp}}]"
+            ),
+            "data_dir must not be inside gallery 'A'",
+        ),
+        ("galleries: [{name: a/b, path: /}]", "not a URL segment"),
+        ("galleries: [{name: _media, path: /}]", "not a URL segment"),
+        ("galleries: [{name: static, path: /}]", "reserved gallery name"),
+        ("galleries: [{name: A, path: /, max_per_page: -1}]", "max_per_page"),
+        ("thumbnails: {max_width: 0}", "thumbnails.max_width"),
+        ("thumbnails: {quality: 101}", "thumbnails.quality"),
     ],
 )
 def test_load_invalid_config(tmp_path, body, message):

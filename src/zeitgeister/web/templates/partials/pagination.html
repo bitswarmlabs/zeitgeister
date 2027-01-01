@@ -1,0 +1,20 @@
+{% if page.count > 1 %}
+{% macro href(number) -%}
+{%- if subdir -%}
+{{ url_for('subgallery', gallery=gallery.name, subdir=subdir, page=number) }}
+{%- else -%}
+{{ url_for('gallery', gallery=gallery.name, page=number) }}
+{%- endif -%}
+{%- endmacro %}
+<nav class="pagination" aria-label="Pages">
+  {% if page.number > 1 %}<a href="{{ href(page.number - 1) }}" rel="prev">Previous</a>{% endif %}
+  {% for number in page.links %}
+    {% if number is none %}<span>&hellip;</span>
+    {% elif number == page.number %}<span aria-current="page">{{ number }}</span>
+    {% else %}<a href="{{ href(number) }}">{{ number }}</a>
+    {% endif %}
+  {% endfor %}
+  {% if page.number < page.count %}<a href="{{ href(page.number + 1) }}" rel="next">Next</a>{% endif %}
+  <span class="page-of">Page {{ page.number }} of {{ page.count }}</span>
+</nav>
+{% endif %}

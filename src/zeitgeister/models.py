@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Annotated
@@ -9,9 +10,13 @@ from pydantic import (
     Field,
     StrictBool,
     StringConstraints,
+    field_validator,
 )
 
 NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+GALLERY_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
+RESERVED_NAMES = frozenset({"static", "livez", "readyz", "healthz", "prometheus"})
 
 
 class Model(BaseModel):
@@ -24,6 +29,21 @@ class Gallery(Model):
     path: DirectoryPath = Field(description="Existing directory holding the media")
     recursive: StrictBool = False
     default: StrictBool = False
+    teaser: str | None = None  # Markdown
+    body: str | None = None  # Markdown
+    max_per_page: int = Field(default=0, ge=0, strict=True)  # 0 is unlimited
+
+    @field_validator("name")
+    @classmethod
+    def _url_segment(cls, value: str) -> str:
+        if not GALLERY_NAME.fullmatch(value):
+            raise ValueError(
+                f"{value!r} is not a URL segment: use letters, digits, '-' and '_', "
+                "starting with a letter or digit"
+            )
+        if value in RESERVED_NAMES:
+            raise ValueError(f"{value!r} is a reserved gallery name")
+        return value
 
     @property
     def title(self) -> str:
