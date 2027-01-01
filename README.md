@@ -12,7 +12,7 @@ A simple, fast, and lightweight image gallery maker for your local images.  Buil
 - No database required, just a simple SQLite file to store metadata.  External database support is planned for future releases.
 - can run as a `zeitgeister` command line tool or as a web server with a simple web interface.
     - `zeitgeister run` starts the web server and serves the galleries on the configured host and port.
-    - `zeitgeister build` builds static galleries and generates the SQLite database with metadata.
+    - `zeitgeister build` builds static galleries and generates the SQLite database with metadata. It runs the same scan as a gallery page request, for every gallery.
     - ... etc?? 
 - Application source should be designed in a pluggable fashion to permit easy addition of new features and functionality in the future.
 
@@ -20,7 +20,7 @@ A simple, fast, and lightweight image gallery maker for your local images.  Buil
 ## Gallery Features
 
 - Supports multiple image roots (galleries) with recursive scanning.
-- Image galleries are automatically generated and updated when new images are added to the image roots.
+- Galleries are scanned when they are accessed: each request for a gallery's `index.html` scans its source directory and records every media file in the database (see "Media Scanning"). New, changed, moved and removed files therefore appear on the next page load.
 - Supports multiple image formats including JPEG, PNG, GIF, and WebP in addition to .mp4 and .webm video formats.
 - When viewing a gallery:
     - Each image should be able to be given a 0-5 star rating in addition to a Flag/Unflag option for moderation purposes.  Ratings and flags are stored in the SQLite database.
@@ -41,8 +41,8 @@ A simple, fast, and lightweight image gallery maker for your local images.  Buil
 ## Primary Application Endpoints
 
 - `/index.html` - front page with gallery selection by thumbnail and gallery name
-- `/<gallery>/index.html` - gallery view with filter/sort controls, thumbnails, and rating/flag controls
-- `/<gallery>/<subdir>/index.html` - subgallery view.  each directory within gallery root becomes a subgallery.  Subgalleries inherit the gallery's filter/sort settings and rating/flag controls. 
+- `/<gallery>/index.html` - gallery view with filter/sort controls, thumbnails, and rating/flag controls.  Requesting it scans the gallery's source directory.
+- `/<gallery>/<subdir>/index.html` - subgallery view.  each directory within gallery root becomes a subgallery, and requesting it scans that directory.  Subgalleries inherit the gallery's filter/sort settings and rating/flag controls. 
 - `/<gallery>/<image>` - image view with slideshow controls, rating/flag controls,
 - `/<gallery>/<subdir>/<image>` - subgallery image view with slideshow controls, rating/flag controls
 - `/prometheus` - Prometheus metrics endpoint
@@ -50,6 +50,27 @@ A simple, fast, and lightweight image gallery maker for your local images.  Buil
 - `/readyz` - returns 200 while the server is running
 
 (Note `index.html` should be an assumed default for each directory, so that the user can navigate to a gallery or subgallery by simply entering the path in the browser address bar.)
+
+
+## Media Scanning
+
+Scanning happens on access. Requesting `/<gallery>/index.html` scans the gallery's source directory, and requesting `/<gallery>/<subdir>/index.html` scans that subdirectory (and everything under it when the gallery is `recursive`). Each supported media file found is recorded in the `media` table. Files are only ever read, never written, in a gallery root.
+
+Media is described by three tables:
+
+| Table | Contents |
+|---|---|
+| `media` | one row per file: `mid`, `gid`, `type` (`image` or `video`), relative path, MIME type, size, mtime, SHA-256, `missing` |
+| `images` | image details for a `media` row of type `image`: dimensions, JSON metadata |
+| `videos` | video details for a `media` row of type `video`: dimensions, duration, JSON metadata |
+
+They relate as `galleries.id = media.gid`, and `media.mid = images.mid` when `media.type = 'image'` or `media.mid = videos.mid` when `media.type = 'video'`.
+
+- A file is rehashed only when it is new or its size or modification time changed.
+- Files that disappear are marked `missing`, not deleted. A directory that can't be read is reported as a warning and its files are not marked missing.
+- A file moved or renamed within a gallery is recognized by its SHA-256 hash and keeps its ratings, flags and labels, which are keyed by hash. Identical files share them.
+- Hidden files and directories, and symlinks leading outside the gallery root, are skipped.
+- `zeitgeister build` runs the same scan for every gallery and prints per-gallery counts. It exits non-zero if a gallery root can't be read.
 
 
 ## Theming and Styling
