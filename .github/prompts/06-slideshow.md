@@ -177,5 +177,5 @@ Run the project's lint, type check and tests. Then run the app and check by hand
 ## Next prompt
 
 After this, the best next stage is either `07-video-posters` (poster frames and durations, which
-also improve slide timing) or `07-caching` (static HTML, invalidated by scans and rating changes).
+also improve slide timing) or `07-static-site` (offline static export).
 Theming and Prometheus follow those.

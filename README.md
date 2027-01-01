@@ -18,9 +18,10 @@ This README describes the target application. Not all of it exists yet.
 | Video poster frames | not started |
 | Ratings, flags, filtering and sorting | done |
 | Slideshow (Ken Burns, floating controls, per-gallery settings) | done |
-| Theming, static generation and caching, Prometheus | not started |
+| Static rendering for offline browsing (`07-static-site`) | specified, not started |
+| Theming, Prometheus | not started |
 
-Suggested next step: `07-video-posters` (poster frames and durations) or `07-caching`.
+Suggested next step: `07-video-posters` (poster frames and durations) or `07-static-site` (specified).
 
 Known gaps in what exists:
 
@@ -34,9 +35,8 @@ Decide these before building the features that depend on them:
 
 - **Default gallery:** what does `default: true` change?
 - **Videos:** how they get a poster frame and duration (Pillow reads neither).
-- **Caching:** pages are scanned on every request, so cached HTML should be served only after a scan
-  reports no change. Rating, flag and filter/sort changes must also invalidate it.
-- **Static pages:** are rating and flag controls read-only without the server?
+- **Caching:** speeding up the live server (scan results, ETag/304) is a separate, later prompt,
+  `08-caching`. Offline use is covered by the static site (`07-static-site`).
 - **Themes:** where user themes live and how the chosen theme is remembered.
 
 ## Application Architecture
@@ -232,6 +232,8 @@ This should come shipped with a default theme, but should also allow for easy cu
 
 
 ## Static page generation and caching
+
+Specified in `.github/prompts/07-static-site.md`: `zeitgeister build --static` exports a self-contained site with no rating, flag or filter UI, rendered from user 1's sticky filter, sort and flags. It rebuilds automatically after changes, and a per-gallery lock button freezes the filter, sort, flag and cover controls and the rendering (star rating stays available). Pages use relative links for offline browsing; this is not live-server caching. The original notes follow.
 
 Each time a gallery or image is requested, the rendered HTML should be saved locally to a cache output directory.  This allows for faster subsequent requests to the same gallery or image, as the cached HTML can be served directly without having to re-render the page.  The cache should be invalidated when the gallery is updated (e.g., when new images are added or existing images are removed).  The cache should also be invalidated when the user changes the theme or styling of the gallery.
 
