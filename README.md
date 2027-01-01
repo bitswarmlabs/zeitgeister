@@ -38,7 +38,21 @@ A simple, fast, and lightweight image gallery maker for your local images.  Buil
 - Slideshow mode should be 'full screen' and should hide all other UI elements
 
 
-## Directory Structure
+## Primary Application Endpoints
+
+- `/index.html` - front page with gallery selection by thumbnail and gallery name
+- `/<gallery>/index.html` - gallery view with filter/sort controls, thumbnails, and rating/flag controls
+- `/<gallery>/<subdir>/index.html` - subgallery view.  each directory within gallery root becomes a subgallery.  Subgalleries inherit the gallery's filter/sort settings and rating/flag controls. 
+- `/<gallery>/<image>` - image view with slideshow controls, rating/flag controls,
+- `/<gallery>/<subdir>/<image>` - subgallery image view with slideshow controls, rating/flag controls
+- `/prometheus` - Prometheus metrics endpoint
+- `/livez` - returns 200 while the server is running
+- `/readyz` - returns 200 while the server is running
+
+(Note `index.html` should be an assumed default for each directory, so that the user can navigate to a gallery or subgallery by simply entering the path in the browser address bar.)
+
+
+## Source Directory Structure
 
 ```
 src/zeitgeister/
