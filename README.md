@@ -394,6 +394,9 @@ running them. To change the schema, edit `storage/schema.py` and add the next nu
 
 Requires Python 3.15 or newer.
 
+`flask`, `click`, `pillow` and `pyyaml` are pinned with `~=` in `pyproject.toml`, which allows newer
+minor releases but not a new major version.
+
 ```sh
 pyenv install -s 3.15.3
 PYENV_VERSION=3.15.3 pyenv exec python -m venv .venv

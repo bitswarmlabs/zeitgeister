@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zeitgeister"
-version = "0.1.0+b110aad.dirty"
+version = "0.1.0+7d1ac7e.dirty"
 description = "A lightweight local image and video gallery maker"
 requires-python = ">=3.15"
 dependencies = [
-    "flask",
-    "click",
-    "pillow",
-    "pyyaml",
+    "flask~=3.1",
+    "click~=8.5",
+    "pillow~=13.0",
+    "pyyaml~=6.0",
     "pydantic>=2",
     "sqlalchemy>=2",
     "alembic>=1.13",
