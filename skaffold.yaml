@@ -14,6 +14,3 @@ manifests:
     releases:
       - name: zeitgeister
         chartPath: charts/zeitgeister
-        setValueTemplates:
-          image.repository: "{{.IMAGE_REPO_zeitgeister}}"
-          image.tag: "{{.IMAGE_TAG_zeitgeister}}"

@@ -78,3 +78,22 @@ pytest
 ruff check . && ruff format --check .
 zeitgeister run
 ```
+
+## Docker
+
+```sh
+docker build -t zeitgeister .
+docker run --rm -p 127.0.0.1:8080:8080 \
+  -v "$PWD/config.yaml:/etc/zeitgeister/config.yaml:ro" \
+  -v "$HOME/Pictures:/galleries/pictures:ro" \
+  -v zeitgeister-data:/data \
+  zeitgeister
+```
+
+In the mounted `config.yaml`, set `webserver.host: 0.0.0.0`, `webserver.port: 8080`,
+`sqlite.data_dir: /data`, and use container paths such as `/galleries/pictures`.
+Without a mounted config, the image serves no galleries.
+
+The container runs as UID 10001, which needs read access to galleries and write access to `/data`.
+Replace `run` with `build` by appending it to the `docker run` command.
+The server is currently Flask's development server; do not expose it to untrusted networks.
