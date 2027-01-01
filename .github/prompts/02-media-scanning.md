@@ -25,7 +25,7 @@ Scope: discover media files and record them in SQLite. No gallery UI, thumbnails
 
 ## 3. Storage (`storage/`)
 
-- Extend the `Storage` interface; keep all SQL inside `SqliteStorage`.
+- Extend the `Storage` interface; keep all database access (ORM or SQL) inside the storage layer.
 - `media` table keyed by (gallery name, relative path), with the scanned fields plus `rating` (0–5, default 0, `CHECK` constraint), `flagged` (default false) and `missing` (default false).
 - Track the schema version with `PRAGMA user_version`.
 - Syncing a gallery is one transaction: insert new files, update changed ones, mark absent ones `missing`, and clear `missing` when a file returns.

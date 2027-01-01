@@ -14,7 +14,7 @@ A fast, lightweight local image/video gallery maker in Python 3. It runs as a `z
 
 - Python 3 (virtualenv at `.venv/`, project is an editable install: `zeitgeister` 0.1.0).
 - Flask (web), Click (CLI), Pillow (image processing), PyYAML (config), pytest (tests), ruff (lint/format).
-- SQLite via the stdlib `sqlite3`; no ORM. No external database yet, but keep the storage layer behind an interface so one can be added later.
+- SQLite is the built-in database; an ORM may be used. No external database yet, but keep the storage layer behind an interface so one can be added later.
 
 ## Architecture rules
 
