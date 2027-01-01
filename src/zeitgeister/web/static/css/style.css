@@ -431,6 +431,18 @@ dialog .actions {
   max-height: calc(100vh - 3rem); /* leaves room for the caption */
   max-height: calc(100dvh - 3rem);
   object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+}
+
+.lightbox .stage.ready {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox .stage {
+    transition: none;
+  }
 }
 
 .lightbox figcaption {

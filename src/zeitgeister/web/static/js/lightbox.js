@@ -39,6 +39,11 @@
     if (media.tagName === "VIDEO") media.controls = true;
     else media.alt = link.querySelector(".label")?.textContent ?? "";
     holder.replaceChildren(media);
+    // Fade in once loaded; the class is added a frame later so the transition runs.
+    const ready = () => requestAnimationFrame(() => media.classList.add("ready"));
+    media.addEventListener("load", ready, { once: true });
+    media.addEventListener("loadeddata", ready, { once: true });
+    media.addEventListener("error", ready, { once: true });
 
     page.href = link.href;
     page.textContent = link.querySelector(".label")?.textContent ?? "";
