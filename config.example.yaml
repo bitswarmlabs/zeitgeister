@@ -4,11 +4,13 @@ webserver:
   port: 8080
 database_url: sqlite:///./data/db/zeitgeister.db
 galleries:
-  - name: "My Pictures 1"
+  - name: "my-pictures-1"
+    display_name: "My Pictures 1"
     path: "/home/user/Pictures/foo"
     recursive: false
     default: true
-  - name: "My Pictures 2"
+  - name: "my-pictures-2"
+    display_name: "My Pictures 2"
     path: "/home/user/Pictures/bar"
     recursive: true
 slideshow:

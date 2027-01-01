@@ -3,17 +3,56 @@
 A simple, fast, and lightweight image gallery maker for your local images.  Built in Python 3 with best in-class libraries for web serving and image processing.  Use Github Copilot and Claude Sonnet to assist with code generation and documentation.  Maintain project documentation in Markdown format within this README.md file.
 
 
+## Status
+
+This README describes the target application. Not all of it exists yet.
+
+| Area | State |
+|---|---|
+| Config, database, migrations, health endpoints, Docker, Skaffold | done |
+| Media scanning and a plain gallery listing page, `display_name` | done |
+| Media file serving, thumbnails, front-page gallery selection, image view | not started |
+| Breadcrumbs, pagination, `teaser`, `body`, `max_per_page` | not started |
+| Ratings, flags, filtering and sorting | tables only |
+| Slideshow | config only |
+| Theming, static generation and caching, Prometheus | not started |
+
+Known gaps in what exists:
+
+- `/index.html` does not work; the front page is served at `/` only.
+- Gallery names are not validated as URL segments. Avoid `/` and the reserved names `index.html`,
+  `static`, `livez`, `readyz`, `healthz` and `prometheus`.
+- CI builds and publishes the image without running tests or lint.
+
+## Open Questions
+
+Decide these before building the features that depend on them:
+
+- **Default gallery:** what does `default: true` change?
+- **Serving media:** what URLs serve original files and thumbnails, and how is `/<gallery>/<image>`
+  told apart from `/<gallery>/<subdir>`?
+- **Thumbnails:** sizes, format, which image represents a gallery, and how videos get a poster frame
+  and duration (Pillow reads neither).
+- **Data directory:** thumbnails and cached HTML need a location; there is no config key for it.
+- **Caching:** pages are scanned on every request, so cached HTML should be served only after a scan
+  reports no change. Rating and flag changes must also invalidate it.
+- **Static pages:** are rating and flag controls read-only without the server?
+- **Users:** without login, are edits made as `admin` or `anonymous`, and who may make them?
+- **Sticky settings:** stored in the browser or the database, per gallery or global?
+- **Videos in slideshows:** play to the end, or use the slide duration?
+- **Themes:** where user themes live and how the chosen theme is remembered.
+
 ## Application Architecture
 
 - Simple, fast, and lightweight image gallery maker for your local images.
 - Built in Python 3.15 with best in-class libraries for web serving and image processing.
 - Use Github Copilot and Claude Sonnet to assist with code generation and documentation.
 - Maintain project documentation in Markdown format within this README.md file.
-- No database required, just a simple SQLite file to store metadata.  External database support is planned for future releases.
+- No database server required, just a simple SQLite file to store metadata.  External database support is planned for future releases.
 - can run as a `zeitgeister` command line tool or as a web server with a simple web interface.
     - `zeitgeister run` starts the web server and serves the galleries on the configured host and port.
-    - `zeitgeister build` builds static galleries and generates the SQLite database with metadata. It runs the same scan as a gallery page request, for every gallery.
-    - ... etc?? 
+    - `zeitgeister build` generates the SQLite database with metadata by running the same scan as a gallery page request for every gallery. Building static galleries is planned.
+    - `zeitgeister db upgrade|history|rollback` manages the database schema.
 - Application source should be designed in a pluggable fashion to permit easy addition of new features and functionality in the future.
 
 
@@ -48,6 +87,7 @@ A simple, fast, and lightweight image gallery maker for your local images.  Buil
 - `/prometheus` - Prometheus metrics endpoint
 - `/livez` - returns 200 while the server is running
 - `/readyz` - returns 200 while the server is running
+- `/healthz` - returns 200 while the server is running (used by the Docker healthcheck)
 
 (Note `index.html` should be an assumed default for each directory, so that the user can navigate to a gallery or subgallery by simply entering the path in the browser address bar.)
 
@@ -147,11 +187,13 @@ webserver:
   port: 8080
 database_url: sqlite:///./data/db/zeitgeister.db
 galleries:
-  - name: 'My Pictures 1'
+  - name: 'my-pictures-1'
+    display_name: 'My Pictures 1'
     path: '/home/user/Pictures/foo'
     recursive: false
     default: true
-  - name: 'My Pictures 2'
+  - name: 'my-pictures-2'
+    display_name: 'My Pictures 2'
     path: '/home/user/Pictures/bar'
     recursive: true
 slideshow:
@@ -302,6 +344,9 @@ builds the image without pushing it, so the cluster must be able to use local im
 
 Skaffold also reads `SKAFFOLD_KUBECONFIG`, `SKAFFOLD_KUBE_CONTEXT` and `SKAFFOLD_NAMESPACE`,
 which can be set in `.env`.
+
+To deploy once without watching, for example as a final check, use `skaffold run -p dev`, and remove
+the deployment with `skaffold delete`. Without `-p dev` the image may be pushed to the registry.
 
 The chart probes `/livez` and `/readyz`, and its service listens on port 80. The deployment template
 forms the container port by appending `80` to `service.port` (giving 8080), so changing

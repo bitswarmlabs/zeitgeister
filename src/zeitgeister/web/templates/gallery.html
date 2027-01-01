@@ -1,0 +1,29 @@
+{% macro counts_line(counts) -%}
+added {{ counts.added }}, updated {{ counts.updated }}, moved {{ counts.moved }}, restored {{ counts.restored }}, missing {{ counts.missing }}, total {{ counts.total }}
+{%- endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ gallery }}{% if subdir %} / {{ subdir }}{% endif %} - {{ name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <h1>{{ gallery }}{% if subdir %} / {{ subdir }}{% endif %}</h1>
+  <p>{{ counts_line(report.counts) }}</p>
+  {% if report.warnings %}
+  <h2>Warnings</h2>
+  <ul>
+    {% for warning in report.warnings %}
+    <li>{{ warning }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <ul>
+    {% for item in media %}
+    <li>{{ item.path }} ({{ item.kind }}, {{ item.mime_type }})</li>
+    {% endfor %}
+  </ul>
+</body>
+</html>

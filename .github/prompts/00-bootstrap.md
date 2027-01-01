@@ -5,6 +5,8 @@ description: Bootstrap the Zeitgeister project scaffold in IntelliJ IDEA
 
 # 00 — Bootstrap Zeitgeister
 
+> Implemented; kept for history. Superseded: Python is now `>=3.15`, config uses Pydantic and `database_url`, and the next prompt was `01-datamodel`. Don't re-run.
+
 Read `README.md` and `.github/copilot-instructions.md` first. Then initialize the project. Do only scaffolding in this step: no gallery, slideshow, or rating features yet. Check what already exists and don't overwrite existing work.
 
 ## 1. Environment

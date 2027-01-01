@@ -7,12 +7,12 @@
 A fast, lightweight local image/video gallery maker in Python 3. It runs as a `zeitgeister` CLI and as a web server.
 
 - `zeitgeister run` — start the web server (host/port from config).
-- `zeitgeister build` — build static galleries and generate the SQLite metadata database.
+- `zeitgeister build` — scan all galleries into the SQLite metadata database (static gallery generation is planned; see README "Status").
 - More subcommands may be added; keep the CLI extensible.
 
 ## Stack
 
-- Python 3 (virtualenv at `.venv/`, project is an editable install: `zeitgeister` 0.1.0).
+- Python 3.15+ (virtualenv at `.venv/`, project is an editable install: `zeitgeister` 0.1.0).
 - Flask (web), Click (CLI), Pillow (image processing), PyYAML (config), Pydantic (validation), SQLAlchemy (ORM), Alembic (migrations), pytest (tests), ruff (lint/format).
 - SQLite is the built-in database; an ORM may be used. No external database yet, but keep the storage layer behind an interface so one can be added later.
 
@@ -21,7 +21,7 @@ A fast, lightweight local image/video gallery maker in Python 3. It runs as a `z
 - Use a `src/zeitgeister/` package layout with a `pyproject.toml` (console script `zeitgeister`).
 - Pluggable design: features (scanners, media handlers, storage backends, UI views) register through small interfaces/registries rather than hard-coded conditionals.
 - Keep layers separate: config → scanning → storage → web/CLI. No Flask imports in core/scanning/storage modules.
-- Config is YAML (`config.yaml`, git-ignored; see README example): `name`, `webserver.host/port`, `database_url`, `galleries[]` (`name`, `path`, `recursive`, `default`), plus slideshow settings. Validate on load with clear error messages.
+- Config is YAML (`config.yaml`, git-ignored; see README example): `name`, `webserver.host/port`, `database_url`, `galleries[]` (`name`, `display_name`, `path`, `recursive`, `default`), plus slideshow settings. Validate on load with clear error messages.
 - Supported media: JPEG, PNG, GIF, WebP, `.mp4`, `.webm`. Match extensions case-insensitively.
 - Per-image rating (0–5) and flagged state persist in SQLite. Filter/sort choices (rating, flagged, filename) are sticky across sessions.
 - Use a sha256 hash of each file's contents as an index key in the SQLite DB. If a file is renamed or moved, it should be recognized as the same image/video.
@@ -41,7 +41,7 @@ A fast, lightweight local image/video gallery maker in Python 3. It runs as a `z
 
 ```sh
 source .venv/bin/activate
-pip install -e .
+pip install -e ".[dev]"
 pytest
 ruff check . && ruff format .
 zeitgeister run
@@ -61,4 +61,4 @@ skaffold run -p dev
 
 - Project SDK: the interpreter at `.venv/bin/python`. Mark `src/` as Sources Root and `tests/` as Test Sources Root.
 - `.idea/`, `*.iml`, `.venv/` are git-ignored; do not commit IDE files.
-- Use `.github/prompts/00-bootstrap.md` to initialize the project scaffold.
+- Prompts in `.github/prompts/` are numbered build steps; `00`–`02` are already implemented.

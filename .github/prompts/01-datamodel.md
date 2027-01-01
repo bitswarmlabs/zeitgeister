@@ -5,6 +5,8 @@ description: Define the Zeitgeister data model and implement config loading/vali
 
 # 01 — Data Model
 
+> Implemented. Migration `0002` (see `02-media-scanning.md`) supersedes the `images` table and `image_id` columns described here; the README's "Database" section is current.
+
 ## sqlite built-in database
 
 Use Sqlite as the built-in database. It is file-based, cross-platform, and requires no server. Access it with the `sqlite3` Python module or an ORM.
