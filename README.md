@@ -500,7 +500,8 @@ Before running `skaffold dev`:
 1. In `run/values-dev.yaml`, set your galleries under `config:` and set the `galleries` volume's
    `hostPath.path` to a directory on your machine. Gallery paths must be under `/galleries`. The
    committed values are specific to one machine. `run/values-local.yaml` does the same for the
-   `local` profile (`skaffold run -p local`).
+   `local` profile, which replaces `values-dev.yaml`: run `skaffold dev -p local` to redeploy when
+   you edit it. Plain `skaffold dev` ignores it.
 2. Create the data directory: `mkdir -p data`.
 
 The chart renders the `config` value into a ConfigMap mounted at `/etc/zeitgeister/config.yaml`,
@@ -509,10 +510,10 @@ them restarts the pod. The root `config.yaml` is only used when running outside 
 `config: null` to skip the ConfigMap and mount your own file.
 
 ```sh
-skaffold dev
+skaffold dev            # or: skaffold dev -p local
 ```
 
-The app is forwarded to <http://localhost:8080>. The `dev` profile activates automatically and
+With `-p local`, the app is forwarded to <http://localhost:8080>. The `dev` profile activates automatically and
 builds the image without pushing it, so the cluster must be able to use local images
 (for example, Rancher Desktop with the moby engine).
 
