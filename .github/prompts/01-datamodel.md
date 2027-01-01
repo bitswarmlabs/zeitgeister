@@ -32,3 +32,7 @@ Define a `Gallery` data model to represent a gallery. Use Pydantic for data vali
 ## 4. Journaled database schema migrations
 
 Implement journaled database schema migrations to track changes to the database schema over time. This allows for versioning of the schema and easy rollback in case of errors. Each migration should be recorded in a `migrations` table with fields such as `id`, `name`, `applied_at`, and any other relevant settings.
+
+Database schema should be initially created with a `user_version` of 1.  Each migration should increment the `user_version` by 1, and the current `user_version` should be stored in the `migrations` table.
+
+When the application starts, it should check the current `user_version` of the database and apply any pending migrations to bring the schema up to date.  Migrations should be applied in order, and any errors during migration should be logged and handled gracefully.

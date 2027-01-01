@@ -1,17 +1,27 @@
+import logging
 from datetime import datetime
 from pathlib import Path
 
 from alembic import command
 from alembic.config import Config as AlembicConfig
+from alembic.script import ScriptDirectory
+from alembic.util import CommandError
 from sqlalchemy import Engine, create_engine, event, inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from zeitgeister.models import Gallery
-from zeitgeister.storage.base import JournalEntry, Storage
+from zeitgeister.storage.base import (
+    JournalEntry,
+    MigrationError,
+    Storage,
+    resulting_version,
+)
 from zeitgeister.storage.schema import GalleryRecord
 
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
+
+logger = logging.getLogger(__name__)
 
 
 def _engine(url: str, *, foreign_keys: bool) -> Engine:
@@ -38,19 +48,49 @@ class SqliteStorage(Storage):
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         self.engine = _engine(database_url, foreign_keys=True)
 
-    def _alembic(self, operation, revision: str) -> None:
+    def _alembic_config(self) -> AlembicConfig:
         config = AlembicConfig()
         config.set_main_option("script_location", str(MIGRATIONS_DIR))
+        return config
+
+    def _alembic(self, operation, revision: str) -> None:
+        config = self._alembic_config()
         # Table rebuilds during a migration must not trigger cascades.
         engine = _engine(self.database_url, foreign_keys=False)
         try:
             with engine.connect() as connection:
                 config.attributes["connection"] = connection
                 operation(config, revision)
+        except CommandError:
+            raise
+        except Exception as exc:
+            # Each migration is its own transaction, so the failed one left no trace.
+            message = (
+                f"Migration failed; database is at user_version "
+                f"{self.current_version()}: {exc}"
+            )
+            logger.exception(message)
+            raise MigrationError(message) from exc
         finally:
             engine.dispose()
 
+    def current_version(self) -> int:
+        entries = self.history()
+        return entries[-1].user_version if entries else 0
+
     def migrate(self, revision: str = "head") -> None:
+        current = self.current_version()
+        head = ScriptDirectory.from_config(self._alembic_config()).get_current_head()
+        latest = int(head)
+        if current > latest:
+            message = (
+                f"Database user_version {current} is newer than this application "
+                f"supports ({latest}); upgrade zeitgeister"
+            )
+            logger.error(message)
+            raise MigrationError(message)
+        if current < latest:
+            logger.info("Migrating database from user_version %s", current)
         self._alembic(command.upgrade, revision)
 
     def rollback(self, revision: str = "-1") -> None:
@@ -59,19 +99,22 @@ class SqliteStorage(Storage):
     def history(self) -> list[JournalEntry]:
         if not inspect(self.engine).has_table("migrations"):
             return []
-        query = text(
-            "SELECT id, revision, name, action, applied_at FROM migrations ORDER BY id"
-        )
+        query = text("SELECT * FROM migrations ORDER BY id")
         with self.engine.connect() as connection:
             return [
                 JournalEntry(
-                    id=row.id,
-                    revision=row.revision,
-                    name=row.name,
-                    action=row.action,
-                    applied_at=datetime.fromisoformat(row.applied_at),
+                    id=row["id"],
+                    revision=row["revision"],
+                    name=row["name"],
+                    action=row["action"],
+                    applied_at=datetime.fromisoformat(row["applied_at"]),
+                    # Absent until an older journal has been upgraded.
+                    user_version=row.get(
+                        "user_version",
+                        resulting_version(row["revision"], row["action"]),
+                    ),
                 )
-                for row in connection.execute(query)
+                for row in connection.execute(query).mappings()
             ]
 
     def sync_galleries(self, galleries: list[Gallery]) -> None:

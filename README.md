@@ -123,7 +123,11 @@ SQLite, accessed through SQLAlchemy. `run` and `build` apply pending migrations 
 Labels, ratings and flags are keyed by SHA-256, so they survive a file being moved or renamed.
 Identical files share them. `image_id` is cleared if its image row is deleted.
 
-Migrations use Alembic and each one runs in a transaction:
+Migrations use Alembic and each one runs in a transaction. The schema `user_version` starts at 1
+and rises by one per migration (a rollback lowers it). It is recorded in each `migrations` row and
+mirrored in SQLite's `PRAGMA user_version`. On startup, pending migrations are applied in order.
+A failed migration is logged and rolled back, and the application exits; earlier migrations remain.
+It also refuses to start on a database newer than it supports.
 
 ```sh
 zeitgeister db upgrade      # apply pending migrations
@@ -132,7 +136,8 @@ zeitgeister db rollback     # revert one step (asks first; can delete data)
 ```
 
 `run` and `build` upgrade again, so after a rollback, switch to the older application version before
-running them. To change the schema, edit `storage/schema.py` and add a numbered revision in
+running them. To change the schema, edit `storage/schema.py` and add the next numbered revision
+(`0002`, `0003`, …; the number is the `user_version`) in
 `storage/migrations/versions/`; a test checks that the two match.
 
 ## Development

@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -7,7 +8,7 @@ from alembic.util import CommandError
 from sqlalchemy.exc import SQLAlchemyError
 
 from zeitgeister.config import Config, load_config
-from zeitgeister.storage import SqliteStorage, Storage
+from zeitgeister.storage import MigrationError, SqliteStorage, Storage
 from zeitgeister.web import create_app
 from zeitgeister.web.logging import QuietProbeRequestHandler
 
@@ -18,8 +19,18 @@ from zeitgeister.web.logging import QuietProbeRequestHandler
 )
 @click.pass_context
 def main(context: click.Context, config_path: Path) -> None:
+    _configure_logging()
     context.ensure_object(dict)
     context.obj["config_path"] = config_path
+
+
+def _configure_logging() -> None:
+    # Only our own logger, so Werkzeug keeps its default access log.
+    logger = logging.getLogger("zeitgeister")
+    handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
+    logger.handlers = [handler]
+    logger.setLevel(logging.INFO)
 
 
 def _load(context: click.Context) -> Config:
@@ -37,6 +48,8 @@ def _storage(config: Config) -> Iterator[Storage]:
             yield storage
         finally:
             storage.close()
+    except MigrationError as exc:
+        raise click.ClickException(str(exc)) from exc
     except (OSError, SQLAlchemyError, CommandError) as exc:
         raise click.ClickException(f"Database error: {exc}") from exc
 
@@ -90,7 +103,8 @@ def history(context: click.Context) -> None:
         for entry in storage.history():
             click.echo(
                 f"{entry.id}  {entry.applied_at:%Y-%m-%d %H:%M:%S} UTC  "
-                f"{entry.action:9}  {entry.revision}  {entry.name}"
+                f"v{entry.user_version}  {entry.action:9}  "
+                f"{entry.revision}  {entry.name}"
             )
 
 
