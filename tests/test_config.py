@@ -23,6 +23,30 @@ def test_database_url_defaults_to_data_db(tmp_path):
     assert load_config(path).database_url == DEFAULT_DATABASE_URL
 
 
+@pytest.mark.parametrize("content", [None, "", "# only a comment\n"])
+def test_missing_or_empty_file_gives_defaults(tmp_path, monkeypatch, content):
+    monkeypatch.delenv("ZEITGEISTER_HOST", raising=False)
+    path = tmp_path / "config.yaml"
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+
+    config = load_config(path)
+
+    assert (config.name, config.webserver.host) == ("My Galleries", "localhost")
+    assert config.galleries == []
+
+
+def test_host_environment_variable_only_changes_the_default(tmp_path, monkeypatch):
+    monkeypatch.setenv("ZEITGEISTER_HOST", "0.0.0.0")
+    path = tmp_path / "config.yaml"
+
+    assert load_config(path).webserver.host == "0.0.0.0"
+    path.write_text("webserver: {port: 9000}\n", encoding="utf-8")
+    assert load_config(path).webserver.host == "0.0.0.0"
+    path.write_text("webserver: {host: 127.0.0.1}\n", encoding="utf-8")
+    assert load_config(path).webserver.host == "127.0.0.1"
+
+
 @pytest.mark.parametrize(
     ("body", "message"),
     [

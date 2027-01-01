@@ -18,14 +18,14 @@ FROM python:${PYTHON_VERSION}-alpine
 
 ENV PATH="/app/bin:${PATH}" \
     PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    ZEITGEISTER_HOST=0.0.0.0
 
 RUN addgroup -S -g 10001 zeitgeister \
     && adduser -S -D -H -u 10001 -G zeitgeister zeitgeister \
     && install -d -o zeitgeister -g zeitgeister /data
 
 COPY --from=builder /app /app
-COPY run/config.yaml /etc/zeitgeister/config.yaml
 
 USER 10001:10001
 WORKDIR /data

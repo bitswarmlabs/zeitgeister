@@ -1,3 +1,5 @@
+import logging
+import os
 from pathlib import Path
 from typing import Literal, Self
 
@@ -14,16 +16,23 @@ from sqlalchemy.exc import ArgumentError
 
 from zeitgeister.models import Gallery, Model, NonEmptyStr
 
-DEFAULT_DATABASE_URL = "sqlite:////data/db/zeitgeister.db"
+DEFAULT_DATABASE_URL = "sqlite:////data/zeitgeister.db"
 DEFAULT_DATA_DIR = Path("/data")
+
+logger = logging.getLogger(__name__)
 
 
 class ConfigError(ValueError):
     pass
 
 
+def _default_host() -> str:
+    # The container image sets this so it is reachable without a config file.
+    return os.environ.get("ZEITGEISTER_HOST") or "localhost"
+
+
 class WebserverConfig(Model):
-    host: NonEmptyStr = "localhost"
+    host: NonEmptyStr = Field(default_factory=_default_host)
     port: int = Field(default=8080, ge=1, le=65535, strict=True)
 
 
@@ -57,8 +66,8 @@ class StaticConfig(Model):
 
 
 class Config(Model):
-    name: NonEmptyStr
-    webserver: WebserverConfig = WebserverConfig()
+    name: NonEmptyStr = "My Galleries"
+    webserver: WebserverConfig = Field(default_factory=WebserverConfig)
     database_url: str = DEFAULT_DATABASE_URL
     data_dir: Path = DEFAULT_DATA_DIR
     galleries: list[Gallery] = Field(default_factory=list)
@@ -141,16 +150,22 @@ def effective_slideshow(defaults: SlideshowConfig, gallery: Gallery) -> Slidesho
 
 
 def load_config(path: str | Path = "./config.yaml") -> Config:
+    """Load the YAML file; a missing or empty one gives the defaults."""
     config_path = Path(path)
-    if not config_path.is_file():
-        raise ConfigError(f"Configuration file not found: {config_path}")
+    raw = None
+    if not config_path.exists():
+        logger.warning("No configuration file at %s; using defaults", config_path)
+    elif not config_path.is_file():
+        raise ConfigError(f"Configuration path is not a file: {config_path}")
+    else:
+        try:
+            with config_path.open("r", encoding="utf-8") as stream:
+                raw = yaml.safe_load(stream)
+        except yaml.YAMLError as exc:
+            raise ConfigError(f"Invalid YAML in {config_path}: {exc}") from exc
 
-    try:
-        with config_path.open("r", encoding="utf-8") as stream:
-            raw = yaml.safe_load(stream)
-    except yaml.YAMLError as exc:
-        raise ConfigError(f"Invalid YAML in {config_path}: {exc}") from exc
-
+    if raw is None:
+        raw = {}
     if not isinstance(raw, dict):
         raise ConfigError("configuration must be a mapping")
 

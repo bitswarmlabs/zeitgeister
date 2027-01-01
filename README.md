@@ -277,11 +277,10 @@ src/zeitgeister/
                   access-log handler, templates/, static/ (css/, js/)
 tests/            pytest suite
 charts/zeitgeister/  Helm chart
-run/              container default config and Skaffold Helm values
+run/              Skaffold Helm values
 Dockerfile
 Jenkinsfile
 skaffold.yaml
-config.example.yaml
 ```
 
 ## Configuration
@@ -324,12 +323,15 @@ thumbnails:
   quality: 80
 ```
 
-- Only `name` is required. `webserver` defaults to `localhost:8080`, `galleries` to an empty list,
-  and `slideshow` and `thumbnails` to the values above. Unknown keys are rejected.
+- Everything is optional, and a missing or empty file gives the defaults: `name` is `My Galleries`,
+  `webserver` is `localhost:8080`, `galleries` is empty, and `slideshow` and `thumbnails` are as
+  above. Unknown keys are rejected.
+- The `ZEITGEISTER_HOST` environment variable changes the default `webserver.host`. The Docker image
+  sets it to `0.0.0.0`.
 - `data_dir` holds generated files and defaults to `/data`. Set it when running outside a container.
 - `thumbnails` sets the maximum size in pixels and the WebP quality (1–100). These settings will move
   into the theme once themes exist.
-- `database_url` must be a SQLite file URL and defaults to `sqlite:////data/db/zeitgeister.db`
+- `database_url` must be a SQLite file URL and defaults to `sqlite:////data/zeitgeister.db`
   (four slashes for an absolute path, three for a relative one). Set it when running outside a container.
 - The older `sqlite.type` / `sqlite.data_dir` keys were removed. Replace them with `database_url`.
 - `webserver.port` is 1–65535 and slideshow values must be positive (`seconds_per_slide` is a whole number), `max_zoom` is at least 1 and `transition_seconds` is less than `seconds_per_slide`. A gallery's `slideshow` takes any of these keys and is checked together with the global values.
@@ -404,8 +406,7 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
 ruff check . && ruff format --check .
-cp -n config.example.yaml config.yaml   # then edit the gallery paths
-zeitgeister run
+zeitgeister run   # needs a config.yaml (see "Configuration") to set database_url and data_dir
 ```
 
 ### Git hooks
@@ -481,11 +482,11 @@ docker run --rm -p 127.0.0.1:8080:8080 \
   zeitgeister
 ```
 
-The image is a two-stage Alpine build with the app installed in `/app`. Its default config is
-`run/config.yaml`, and its healthcheck calls `/healthz`.
+The image is a two-stage Alpine build with the app installed in `/app`. It ships without a config
+file, so the built-in defaults apply, and its healthcheck calls `/healthz`.
 
-In the mounted `config.yaml`, set `webserver.host: 0.0.0.0`, `webserver.port: 8080`,
-`database_url: sqlite:////data/db/zeitgeister.db`, leave `data_dir` at `/data`, and use container paths such as `/galleries/pictures`.
+In the mounted `config.yaml`, leave `webserver`, `database_url` and `data_dir` at their defaults,
+and use container paths such as `/galleries/pictures`.
 Without a mounted config, the image serves no galleries.
 
 The container runs as UID 10001, which needs read access to galleries and write access to `/data`.
@@ -503,7 +504,7 @@ Before running `skaffold dev`:
 2. Create the data directory: `mkdir -p data`.
 
 The chart renders the `config` value into a ConfigMap mounted at `/etc/zeitgeister/config.yaml`,
-replacing the image's default. Settings you omit come from the chart's `values.yaml`, and changing
+replacing the built-in defaults. Settings you omit come from the chart's `values.yaml`, and changing
 them restarts the pod. The root `config.yaml` is only used when running outside Kubernetes. Set
 `config: null` to skip the ConfigMap and mount your own file.
 
