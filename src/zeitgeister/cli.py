@@ -79,9 +79,36 @@ def run(context: click.Context) -> None:
 
 
 @main.command()
+@click.option("--static", "export", is_flag=True, help="Also render the static site.")
+@click.option(
+    "--output",
+    type=click.Path(path_type=Path),
+    help="Static site folder (default: static.output_dir).",
+)
+@click.option(
+    "--media",
+    type=click.Choice(["copy", "link", "skip"]),
+    help="How originals reach the static site (default: static.media).",
+)
+@click.option("--no-slideshow", is_flag=True, help="Leave out the slideshow pages.")
+@click.option("--clean", is_flag=True, help="Delete what earlier builds wrote first.")
+@click.option("--gallery", "only", multiple=True, help="Render only this gallery.")
 @click.pass_context
-def build(context: click.Context) -> None:
-    """Scan every gallery and record its media."""
+def build(
+    context: click.Context,
+    export: bool,
+    output: Path | None,
+    media: str | None,
+    no_slideshow: bool,
+    clean: bool,
+    only: tuple[str, ...],
+) -> None:
+    """Scan every gallery and record its media; with --static, render the site."""
+    options = (output, media, no_slideshow, clean, only)
+    if not export and any(options):
+        raise click.UsageError(
+            "--output, --media, --no-slideshow, --clean and --gallery need --static"
+        )
     config = _load(context)
     _prepare_database(config)
     unreadable = []
@@ -99,8 +126,48 @@ def build(context: click.Context) -> None:
                 click.echo(f"  warning: {warning}")
             if report.root_unreadable:
                 unreadable.append(gallery.name)
+        if export:
+            _export(config, storage, output, media, no_slideshow, clean, only)
     if unreadable:
         raise click.ClickException(f"Unreadable gallery root: {', '.join(unreadable)}")
+
+
+def _export(
+    config: Config,
+    storage: Storage,
+    output: Path | None,
+    media: str | None,
+    no_slideshow: bool,
+    clean: bool,
+    only: tuple[str, ...],
+) -> None:
+    from zeitgeister.static_site import (
+        BuildOptions,
+        OutputInsideRootError,
+        StaticSiteBuilder,
+        VendorError,
+    )
+
+    known = {gallery.name for gallery in config.galleries}
+    if unknown := set(only) - known:
+        raise click.ClickException(f"Unknown gallery: {', '.join(sorted(unknown))}")
+    builder = StaticSiteBuilder(config, storage)
+    options = BuildOptions(
+        output=output or config.static_output_dir,
+        media=media or config.static.media,
+        slideshow=not no_slideshow,
+        clean=clean,
+        galleries=frozenset(only) or None,
+    )
+    try:
+        result = builder.build(options)
+    except (OutputInsideRootError, VendorError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    for warning in result.warnings:
+        click.echo(f"  warning: {warning}")
+    click.echo(f"Static site in {options.output}: {result.summary()}")
+    if result.failures:
+        raise click.ClickException("Rendering failed: " + "; ".join(result.failures))
 
 
 @main.group()

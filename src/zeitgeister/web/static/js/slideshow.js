@@ -9,8 +9,25 @@
   const emptyNotice = document.querySelector(".empty");
   const hint = document.querySelector(".fullscreen-hint");
   const status = document.querySelector(".status");
+  // A static site has no rating or flag controls and a playlist in the page.
   const rating = controls.querySelector("sl-rating");
+  const inline = document.querySelector("#playlist");
   const button = (action) => controls.querySelector(`[data-action="${action}"]`);
+  const GLYPHS = {
+    "play-fill": "▶",
+    "pause-fill": "⏸",
+  };
+
+  // Shoelace buttons take a name and label; the plain ones a glyph and aria-label.
+  function setIcon(element, name, label) {
+    if (element.localName === "sl-icon-button") {
+      element.name = name;
+      element.label = label;
+      return;
+    }
+    element.textContent = GLYPHS[name];
+    element.setAttribute("aria-label", label);
+  }
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const IDLE_MS = 2000;
 
@@ -29,7 +46,45 @@
 
   // Playlist
 
-  async function loadPlaylist({ start, shuffle, seed: wanted }) {
+  function mulberry32(seed) {
+    let a = seed | 0;
+    return () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // The page holds the playlist in display order; shuffling happens here, with
+  // the same rule as the server: seeded, then turned to begin at the start.
+  function inlinePlaylist({ start, shuffle, seed: wanted }) {
+    const base = JSON.parse(inline.textContent);
+    const settings = { ...base.settings };
+    if (shuffle !== null && shuffle !== undefined) settings.shuffle = shuffle;
+    const seed = Number(wanted ?? Math.floor(Math.random() * 2 ** 31));
+    let slides = base.slides.slice();
+    if (settings.shuffle) {
+      const random = mulberry32(seed);
+      for (let i = slides.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [slides[i], slides[j]] = [slides[j], slides[i]];
+      }
+    }
+    let index = Math.max(0, slides.findIndex((slide) => slide.path === start));
+    if (settings.shuffle) {
+      slides = slides.slice(index).concat(slides.slice(0, index));
+      index = 0;
+    }
+    return { settings, slides, start_index: index, seed };
+  }
+
+  async function loadPlaylist(wanted) {
+    if (inline) return inlinePlaylist(wanted);
+    return fetchPlaylist(wanted);
+  }
+
+  async function fetchPlaylist({ start, shuffle, seed: wanted }) {
     const url = new URL(body.dataset.playlist, location.href);
     if (start) url.searchParams.set("start", start);
     if (shuffle !== null && shuffle !== undefined) {
@@ -103,9 +158,11 @@
 
   function refresh() {
     const slide = current();
-    rating.value = slide.rating;
-    button("flag").toggleAttribute("data-on", slide.flagged);
-    button("flag").name = slide.flagged ? "flag-fill" : "flag";
+    if (rating) {
+      rating.value = slide.rating;
+      button("flag").toggleAttribute("data-on", slide.flagged);
+      button("flag").name = slide.flagged ? "flag-fill" : "flag";
+    }
     remember(slide);
   }
 
@@ -129,8 +186,7 @@
       else video.pause();
     });
     const toggle = button("play");
-    toggle.name = playing ? "pause-fill" : "play-fill";
-    toggle.label = playing ? "Pause" : "Play";
+    setIcon(toggle, playing ? "pause-fill" : "play-fill", playing ? "Pause" : "Play");
   }
 
   function go(step) {
@@ -162,11 +218,11 @@
   }
 
   function rate(number) {
-    if (show) save(current().rate_url, { rating: number });
+    if (show && rating) save(current().rate_url, { rating: number });
   }
 
   function flag() {
-    if (show) save(current().flag_url, { flagged: current().flagged ? 0 : 1 });
+    if (show && rating) save(current().flag_url, { flagged: current().flagged ? 0 : 1 });
   }
 
   async function toggleShuffle() {
@@ -239,7 +295,7 @@
     const target = event.target.closest("[data-action]");
     if (target) actions[target.dataset.action]?.();
   });
-  rating.addEventListener("sl-change", () => rate(rating.value));
+  rating?.addEventListener("sl-change", () => rate(rating.value));
 
   hint.addEventListener("click", toggleFullscreen);
   document.addEventListener("fullscreenchange", () => {
@@ -285,9 +341,11 @@
       }
     }
     // Shoelace elements need to be upgraded before their properties are set.
-    await Promise.all(
-      ["sl-rating", "sl-icon-button"].map((name) => customElements.whenDefined(name)),
-    );
+    if (!inline) {
+      await Promise.all(
+        ["sl-rating", "sl-icon-button"].map((name) => customElements.whenDefined(name)),
+      );
+    }
     try {
       begin(
         await loadPlaylist({

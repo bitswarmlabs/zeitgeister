@@ -134,4 +134,12 @@ class Storage(ABC):
         """Store settings for an active gallery; False if there is none."""
 
     @abstractmethod
+    def is_static_locked(self, gallery: str) -> bool:
+        """Whether the gallery's static pages are frozen."""
+
+    @abstractmethod
+    def set_static_locked(self, gallery: str, locked: bool) -> bool:
+        """Lock or unlock an active gallery; False if there is none."""
+
+    @abstractmethod
     def close(self) -> None: ...

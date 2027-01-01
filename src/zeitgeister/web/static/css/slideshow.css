@@ -98,6 +98,30 @@ body:not(.awake) {
   font-size: 1.3rem;
 }
 
+.controls button,
+button.fullscreen-hint {
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  padding: 0.4rem 0.55rem;
+  cursor: pointer;
+}
+
+button.fullscreen-hint {
+  background: #000c;
+  font-size: 1rem;
+  padding: 0.5rem 0.9rem;
+}
+
+.controls button:hover,
+.controls button[data-on] {
+  background: #fff2;
+}
+
 .controls sl-rating {
   margin-left: 0.5rem;
   --symbol-size: 1.2rem;

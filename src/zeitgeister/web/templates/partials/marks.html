@@ -8,7 +8,7 @@
   </form>
   <form method="post" action="{{ url_for('flag', gallery=gallery, file=path) }}" data-mark>
     <input type="hidden" name="next" value="{{ here }}">
-    <button type="submit" class="flag" name="flagged" value="{{ 0 if mark.flagged else 1 }}" aria-label="Flag" aria-pressed="{{ 'true' if mark.flagged else 'false' }}">⚑</button>
+    <button type="submit" class="flag" name="flagged" value="{{ 0 if mark.flagged else 1 }}"{% if is_locked(gallery) %} disabled{% endif %} aria-label="Flag" aria-pressed="{{ 'true' if mark.flagged else 'false' }}">⚑</button>
   </form>
 </div>
 {% endmacro %}

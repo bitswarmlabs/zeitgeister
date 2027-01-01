@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
 import yaml
 from pydantic import (
@@ -50,6 +50,12 @@ class ThumbnailConfig(Model):
     quality: int = Field(default=80, ge=1, le=100, strict=True)
 
 
+class StaticConfig(Model):
+    output_dir: Path | None = None  # default: <data_dir>/site
+    media: Literal["copy", "link", "skip"] = "copy"
+    rebuild_delay_seconds: float = Field(default=5.0, ge=0, strict=True)
+
+
 class Config(Model):
     name: NonEmptyStr
     webserver: WebserverConfig = WebserverConfig()
@@ -58,6 +64,11 @@ class Config(Model):
     galleries: list[Gallery] = Field(default_factory=list)
     slideshow: SlideshowConfig = SlideshowConfig()
     thumbnails: ThumbnailConfig = ThumbnailConfig()
+    static: StaticConfig = StaticConfig()
+
+    @property
+    def static_output_dir(self) -> Path:
+        return self.static.output_dir or self.data_dir / "site"
 
     @field_validator("database_url")
     @classmethod
@@ -109,6 +120,7 @@ class Config(Model):
         generated = {
             "database_url": Path(make_url(self.database_url).database).resolve(),
             "data_dir": self.data_dir.resolve(),
+            "static.output_dir": self.static_output_dir.resolve(),
         }
         for gallery in self.galleries:
             root = gallery.path.resolve()

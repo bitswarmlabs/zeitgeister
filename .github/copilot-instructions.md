@@ -7,7 +7,7 @@
 A fast, lightweight local image/video gallery maker in Python 3. It runs as a `zeitgeister` CLI and as a web server.
 
 - `zeitgeister run` — start the web server (host/port from config).
-- `zeitgeister build` — scan all galleries into the SQLite metadata database (static gallery generation is planned; see README "Status").
+- `zeitgeister build` — scan all galleries into the SQLite metadata database; `--static` also renders the offline static site (`static_site/`, shared templates with a `static_site` flag).
 - More subcommands may be added; keep the CLI extensible.
 
 ## Stack
@@ -61,4 +61,4 @@ skaffold run -p dev
 
 - Project SDK: the interpreter at `.venv/bin/python`. Mark `src/` as Sources Root and `tests/` as Test Sources Root.
 - `.idea/`, `*.iml`, `.venv/` are git-ignored; do not commit IDE files.
-- Prompts in `.github/prompts/` are numbered build steps; `00`–`05` are already implemented.
+- Prompts in `.github/prompts/` are numbered build steps; `00`–`07-static-site` are already implemented.

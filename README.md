@@ -18,10 +18,10 @@ This README describes the target application. Not all of it exists yet.
 | Video poster frames | not started |
 | Ratings, flags, filtering and sorting | done |
 | Slideshow (Ken Burns, floating controls, per-gallery settings) | done |
-| Static rendering for offline browsing (`07-static-site`) | specified, not started |
+| Static rendering for offline browsing (`07-static-site`) | done (not yet checked in a browser) |
 | Theming, Prometheus | not started |
 
-Suggested next step: `07-video-posters` (poster frames and durations) or `07-static-site` (specified).
+Suggested next step: `07-video-posters` (poster frames and durations).
 
 Known gaps in what exists:
 
@@ -48,7 +48,7 @@ Decide these before building the features that depend on them:
 - No database server required, just a simple SQLite file to store metadata.  External database support is planned for future releases.
 - can run as a `zeitgeister` command line tool or as a web server with a simple web interface.
     - `zeitgeister run` starts the web server and serves the galleries on the configured host and port.
-    - `zeitgeister build` generates the SQLite database with metadata by running the same scan as a gallery page request for every gallery. Building static galleries is planned.
+    - `zeitgeister build` generates the SQLite database with metadata by running the same scan as a gallery page request for every gallery. With `--static` it also renders the static site (see "Static page generation").
     - `zeitgeister db upgrade|history|rollback` manages the database schema.
 - Application source should be designed in a pluggable fashion to permit easy addition of new features and functionality in the future.
 
@@ -233,7 +233,7 @@ This should come shipped with a default theme, but should also allow for easy cu
 
 ## Static page generation and caching
 
-Specified in `.github/prompts/07-static-site.md`: `zeitgeister build --static` exports a self-contained site with no rating, flag or filter UI, rendered from user 1's sticky filter, sort and flags. It rebuilds automatically after changes, and a per-gallery lock button freezes the filter, sort, flag and cover controls and the rendering (star rating stays available). Pages use relative links for offline browsing; this is not live-server caching. The original notes follow.
+Implemented per `.github/prompts/07-static-site.md`: `zeitgeister build --static [--output DIR] [--media copy|link|skip] [--no-slideshow] [--clean] [--gallery NAME]` exports a self-contained site with no rating, flag or filter UI, rendered from user 1's sticky filter, sort and flags. It rebuilds automatically after changes, and a per-gallery lock button freezes the filter, sort, flag and cover controls and the rendering (star rating stays available). Pages use relative links for offline browsing; this is not live-server caching. Open `<data_dir>/site/index.html` (config `static.output_dir`, `static.media`, `static.rebuild_delay_seconds`). Only Vegas is bundled for the offline slideshow, downloaded once from the CDN into `<data_dir>/vendor/`. Endpoints: `POST /_lock/<gallery>` (`locked=1|0`) and `GET /_static/<gallery>`; automatic rebuilds start once a site has been built. The original notes follow.
 
 Each time a gallery or image is requested, the rendered HTML should be saved locally to a cache output directory.  This allows for faster subsequent requests to the same gallery or image, as the cached HTML can be served directly without having to re-render the page.  The cache should be invalidated when the gallery is updated (e.g., when new images are added or existing images are removed).  The cache should also be invalidated when the user changes the theme or styling of the gallery.
 

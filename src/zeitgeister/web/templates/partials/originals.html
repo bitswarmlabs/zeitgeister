@@ -21,7 +21,7 @@
       {% endif %}
       <dt>Modified</dt><dd>{{ item.mtime_ns|utc_minute }} UTC</dd>
     </dl>
-    {{ mark_controls(gallery.name, item.path, marks.get(item.sha256, unmarked), here) }}
+    {% if not static_site %}{{ mark_controls(gallery.name, item.path, marks.get(item.sha256, unmarked), here) }}{% endif %}
     </div>
   </li>
   {% endfor %}

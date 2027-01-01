@@ -427,6 +427,28 @@ class SqliteStorage(Storage):
             .outerjoin(Video, Video.mid == Media.mid)
         )
 
+    def is_static_locked(self, gallery: str) -> bool:
+        with Session(self.engine) as session:
+            return bool(
+                session.scalar(
+                    select(GalleryRecord.static_locked).where(
+                        GalleryRecord.name == gallery, GalleryRecord.active
+                    )
+                )
+            )
+
+    def set_static_locked(self, gallery: str, locked: bool) -> bool:
+        with Session(self.engine) as session, session.begin():
+            record = session.scalar(
+                select(GalleryRecord).where(
+                    GalleryRecord.name == gallery, GalleryRecord.active
+                )
+            )
+            if record is None:
+                return False
+            record.static_locked = locked
+            return True
+
     def close(self) -> None:
         self.engine.dispose()
 

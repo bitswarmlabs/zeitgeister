@@ -31,3 +31,7 @@ thumbnails:  # will move into the theme once themes exist
   max_width: 320
   max_height: 320
   quality: 80
+static:  # `zeitgeister build --static` exports a site for offline browsing
+  # output_dir: ./data/site
+  media: copy  # copy, link (hard links) or skip (thumbnails only)
+  rebuild_delay_seconds: 5  # wait for this much quiet before an automatic rebuild

@@ -1,21 +1,39 @@
-{# Pinned so a CDN release can't change the page. #}
+{# Live: pinned CDN builds, so a release can't change the page. Static: the copies in _vendor. #}
+{% if static_site %}
+{% set vegas = url_for("vendor", filename="vegas") %}
+{% else %}
 {% set vegas = "https://cdn.jsdelivr.net/npm/vegas@3.0.0/dist" %}
 {% set shoelace = "https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.20.1/cdn" %}
+{% endif %}
 <!doctype html>
-<html lang="en" class="sl-theme-dark">
+<html lang="en"{% if not static_site %} class="sl-theme-dark"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Slideshow - {{ gallery.title }} - {{ site_name }}</title>
   <link rel="stylesheet" href="{{ vegas }}/vegas.min.css">
-  <link rel="stylesheet" href="{{ shoelace }}/themes/dark.css">
+  {% if not static_site %}<link rel="stylesheet" href="{{ shoelace }}/themes/dark.css">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/slideshow.css') }}">
   <script src="{{ vegas }}/vegas.iife.min.js"></script>
-  <script type="module" src="{{ shoelace }}/shoelace-autoloader.js"></script>
+  {% if not static_site %}<script type="module" src="{{ shoelace }}/shoelace-autoloader.js"></script>{% endif %}
 </head>
-<body data-playlist="{{ playlist_url }}" data-back="{{ back }}">
+<body data-back="{{ back }}"{% if not static_site %} data-playlist="{{ playlist_url }}"{% endif %}>
   <div class="stage"></div>
   <p class="notice empty" hidden>No media to show. <a href="{{ back }}">Back to gallery</a></p>
+  {% if static_site %}
+  {# Shoelace is ES modules, which browsers refuse to load from file://, so plain buttons. #}
+  <button type="button" class="notice fullscreen-hint" hidden>Click for full screen</button>
+  <p class="status" role="status"></p>
+  <nav class="controls" aria-label="Slideshow controls">
+    <button type="button" aria-label="Previous" data-action="previous">⏮</button>
+    <button type="button" aria-label="Pause" data-action="play">⏸</button>
+    <button type="button" aria-label="Next" data-action="next">⏭</button>
+    <button type="button" aria-label="Shuffle" data-action="shuffle">🔀</button>
+    <button type="button" aria-label="Full screen" data-action="fullscreen">⛶</button>
+    <button type="button" aria-label="Exit" data-action="exit">✕</button>
+  </nav>
+  <script type="application/json" id="playlist">{{ playlist|tojson }}</script>
+  {% else %}
   <sl-button class="notice fullscreen-hint" hidden>Click for full screen</sl-button>
   <p class="status" role="status"></p>
   <nav class="controls" aria-label="Slideshow controls">
@@ -25,10 +43,11 @@
     <sl-icon-button name="shuffle" label="Shuffle" data-action="shuffle"></sl-icon-button>
     <sl-rating label="Rating" max="5"></sl-rating>
     <sl-icon-button name="x-circle" label="Clear rating" data-action="clear"></sl-icon-button>
-    <sl-icon-button name="flag" label="Flag" data-action="flag"></sl-icon-button>
+    <sl-icon-button name="flag" label="Flag" data-action="flag"{% if is_locked(gallery.name) %} disabled{% endif %}></sl-icon-button>
     <sl-icon-button name="fullscreen" label="Full screen" data-action="fullscreen"></sl-icon-button>
     <sl-icon-button name="x-lg" label="Exit" data-action="exit"></sl-icon-button>
   </nav>
+  {% endif %}
   <script src="{{ url_for('static', filename='js/slideshow.js') }}" defer></script>
 </body>
 </html>

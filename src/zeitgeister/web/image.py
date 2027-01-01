@@ -2,7 +2,6 @@
 
 import re
 from collections.abc import Callable
-from urllib.parse import urlencode
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 from werkzeug.routing import PathConverter
@@ -10,10 +9,12 @@ from werkzeug.wrappers import Response
 
 from zeitgeister.models import PAGE_NAMES, Gallery, Mark, MediaKind, ScanScope
 from zeitgeister.scanning import Scanner
+from zeitgeister.static_site.rebuilder import Rebuilder
 from zeitgeister.storage import Storage
 from zeitgeister.web.auth import current_user_id, reject_cross_site
 from zeitgeister.web.listing import ordered_files
-from zeitgeister.web.navigation import ancestors, directory_url
+from zeitgeister.web.marks import reject_if_locked
+from zeitgeister.web.pages import image_context
 
 
 class FileConverter(PathConverter):
@@ -35,6 +36,7 @@ def register_image_routes(
     storage: Storage,
     scanner: Scanner,
     active_galleries: Callable[[], dict[str, Gallery]],
+    rebuilder: Rebuilder,
 ) -> None:
     # No scan here: only what the index already holds is shown.
     app.url_map.converters["file"] = FileConverter
@@ -55,7 +57,7 @@ def register_image_routes(
                 return redirect(target, 308)
             abort(404)
 
-        subdir, _, filename = item.path.rpartition("/")
+        subdir = item.path.rpartition("/")[0]
         scope = ScanScope(subdir, recursive=False)
         marks = storage.marks(gallery, scope, current_user_id())
         settings = storage.get_view_settings(gallery, current_user_id())
@@ -65,32 +67,18 @@ def register_image_routes(
         paths = [sibling.path for sibling in siblings]
         if item.path not in paths:  # removed by a scan since the lookup
             abort(404)
-        position = paths.index(item.path)
-        per_page = current.max_per_page
         cover = storage.get_cover(gallery)
         return render_template(
             "image.html",
-            gallery=current,
-            item=item,
-            heading=filename,
-            trail=ancestors(current, subdir.split("/") if subdir else []),
-            previous=paths[position - 1] if position else None,
-            following=paths[position + 1] if position + 1 < len(paths) else None,
-            position=position + 1,
-            total=len(paths),
-            back=directory_url(
-                current,
-                subdir,
-                position // per_page + 1 if per_page else 1,
-                "thumbnails",
-            ),
-            slideshow_url=directory_url(current, subdir, 1, "slideshow")
-            + "?"
-            + urlencode({"start": item.path}),
-            is_cover=cover is not None and cover.sha256 == item.sha256,
-            mark=marks.get(item.sha256, Mark()),
-            settings=settings,
             here=url_for("image", gallery=gallery, file=item.path),
+            **image_context(
+                current,
+                item,
+                paths=paths,
+                mark=marks.get(item.sha256, Mark()),
+                settings=settings,
+                is_cover=cover is not None and cover.sha256 == item.sha256,
+            ),
         )
 
     @app.post("/_cover/<gallery>/<path:file>")
@@ -98,6 +86,7 @@ def register_image_routes(
         reject_cross_site()
         if gallery not in active_galleries():
             abort(404)
+        reject_if_locked(storage, gallery)
         item = storage.find_media(gallery, file)
         if item is None:
             abort(404)
@@ -105,4 +94,5 @@ def register_image_routes(
             abort(400)
         if not storage.set_cover(gallery, item.sha256):
             abort(404)
+        rebuilder.schedule(gallery)
         return redirect(url_for("image", gallery=gallery, file=file), 303)

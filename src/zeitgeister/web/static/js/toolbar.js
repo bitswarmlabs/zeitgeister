@@ -29,7 +29,7 @@
   const dialog = document.querySelector("#filter");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   toolbar.addEventListener("click", (event) => {
-    if (event.target.closest("[data-open-filter]")) {
+    if (event.target.closest("[data-open-filter]") && dialog) {
       dialog.querySelector("form").reset(); // drop edits that were cancelled
       dialog.showModal();
       return;

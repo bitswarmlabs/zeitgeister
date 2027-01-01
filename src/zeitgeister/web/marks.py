@@ -3,10 +3,11 @@
 from collections.abc import Callable
 from dataclasses import asdict
 
-from flask import Flask, abort, jsonify, redirect, request, url_for
+from flask import Flask, abort, jsonify, make_response, redirect, request, url_for
 from werkzeug.wrappers import Response
 
 from zeitgeister.models import Gallery, Mark, ViewSettings
+from zeitgeister.static_site.rebuilder import Rebuilder
 from zeitgeister.storage import Storage
 from zeitgeister.web.auth import current_user_id, reject_cross_site
 
@@ -22,6 +23,15 @@ def _is_local_path(target: str) -> bool:
         and "\\" not in target
         and target.isprintable()
     )
+
+
+def reject_if_locked(storage: Storage, gallery: str) -> None:
+    """Refuse a change to the filter, sort, flags or cover of a locked gallery."""
+    if storage.is_static_locked(gallery):
+        message = "gallery is locked"
+        if "application/json" in request.headers.get("Accept", ""):
+            abort(make_response(jsonify(error=message), 409))
+        abort(409, message)
 
 
 def _respond(data: dict[str, object], fallback: str) -> Response:
@@ -55,6 +65,7 @@ def register_mark_routes(
     app: Flask,
     storage: Storage,
     active_galleries: Callable[[], dict[str, Gallery]],
+    rebuilder: Rebuilder,
 ) -> None:
     def gallery_or_404(name: str) -> Gallery:
         reject_cross_site()
@@ -70,6 +81,8 @@ def register_mark_routes(
         values: dict[str, int] | dict[str, bool],
         store: Callable[..., Mark | None],
     ) -> Response:
+        if field == "flagged":
+            reject_if_locked(storage, gallery.name)
         value = values.get(request.form.get(field, ""))
         if value is None:
             abort(400)
@@ -79,6 +92,7 @@ def register_mark_routes(
         mark = store(gallery.name, file, value, current_user_id())
         if mark is None:
             abort(404)
+        rebuilder.schedule(gallery.name)  # a locked gallery ignores this
         fallback = url_for("image", gallery=gallery.name, file=file)
         return _respond(asdict(mark), fallback)
 
@@ -95,7 +109,9 @@ def register_mark_routes(
     @app.post("/_view/<gallery>")
     def view(gallery: str) -> Response:
         current = gallery_or_404(gallery)
+        reject_if_locked(storage, current.name)
         settings = _submitted_settings()
         if not storage.set_view_settings(current.name, settings, current_user_id()):
             abort(404)
+        rebuilder.schedule(current.name)
         return _respond(asdict(settings), url_for("gallery", gallery=current.name))

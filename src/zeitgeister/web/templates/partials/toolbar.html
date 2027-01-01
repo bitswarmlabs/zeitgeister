@@ -2,10 +2,24 @@
   {% if previous %}<a href="{{ url_for('image', gallery=gallery.name, file=previous) }}">Previous</a>{% endif %}
   <button type="button" data-scroll="top" aria-label="Scroll to top">Top</button>
   <button type="button" data-scroll="bottom" aria-label="Scroll to bottom">Bottom</button>
-  <button type="button" data-open-filter aria-haspopup="dialog"{% if settings.filtering %} aria-label="Filter (active)"{% endif %}>Filter{% if settings.filtering %} ●{% endif %}</button>
-  {% if item %}<a href="{{ slideshow_url }}">Slideshow</a>{% endif %}
+  {% if not static_site %}
+  {% set locked = is_locked(gallery.name) %}
+  <button type="button" data-open-filter aria-haspopup="dialog"{% if locked %} disabled{% endif %}{% if settings.filtering %} aria-label="Filter (active)"{% endif %}>Filter{% if settings.filtering %} ●{% endif %}</button>
+  <button type="button" class="lock" data-lock="{{ 'locked' if locked else 'unlocked' }}"
+    data-state-url="{{ url_for('static_state', gallery=gallery.name) }}"
+    data-lock-url="{{ url_for('lock', gallery=gallery.name) }}"
+    aria-pressed="{{ 'true' if locked else 'false' }}"
+    aria-label="{{ 'Unlock the static site' if locked else 'Lock and render the static site' }}">{{ '🔒' if locked else '🔓' }}</button>
+  <span class="static-status" role="status"></span>
+  {% endif %}
+  {% if item and slideshow_url %}<a href="{{ slideshow_url }}">Slideshow</a>{% endif %}
   {% if following %}<a href="{{ url_for('image', gallery=gallery.name, file=following) }}">Next</a>{% endif %}
 </nav>
+{% if not static_site %}
 {% include "partials/filter.html" %}
+{% endif %}
 <script src="{{ url_for('static', filename='js/toolbar.js') }}" defer></script>
+{% if not static_site %}
 <script src="{{ url_for('static', filename='js/marks.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/static-site.js') }}" defer></script>
+{% endif %}

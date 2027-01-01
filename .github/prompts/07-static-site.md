@@ -47,7 +47,8 @@ watcher, uploading or deploying the site, password protection, search.
     and pagination, on every tab and for subgalleries;
   - image pages, previous/next links and slideshow playlists use the same filtered order;
   - a file that the filter hides gets no image page, no thumbnail and no original in the output, and a
-    directory left empty by the filter gets no tile (as live);
+    directory left empty by the filter gets no tile (unlike the live server, which shows tiles
+    regardless of the filter);
   - the gallery cover follows the live rule (chosen cover, else the first listed image);
   - changes made in the live UI reach the static site through the lock and automatic rebuild below;
     there is no flag to ignore the view. To export everything, reset the filter live.
@@ -58,14 +59,14 @@ watcher, uploading or deploying the site, password protection, search.
   Copy only when the destination is missing or differs in size or mtime.
 - **Thumbnails** are generated through `ThumbnailService` for every indexed image (not just requested
   ones) and copied or linked to `_thumb/`. Files with no thumbnail get the placeholder, as live.
-- **Slideshow offline.** `file://` pages cannot `fetch()` JSON, and the live page loads Vegas and
-  Shoelace from a CDN, so:
+- **Slideshow offline.** `file://` pages cannot `fetch()` JSON or load ES modules (so not Shoelace),
+  and the live page loads Vegas and Shoelace from a CDN, so:
   - embed the playlist in the page as `<script type="application/json" id="playlist">` and have
     `slideshow.js` read it when present, falling back to `data-playlist` and `fetch` as today;
-  - at export time, download the pinned Vegas 3.0.0 and Shoelace 2.20.1 distributions from jsDelivr
-    once, cache them in `<data_dir>/vendor/`, and copy them into `_vendor/`. The static pages link to
-    `_vendor/`, and call Shoelace's `setBasePath` so icons and components resolve locally. Shoelace
-    needs its whole `cdn/` directory (components load lazily), so copy all of it.
+  - the static slideshow does not use Shoelace: it has plain buttons (glyph icons), and no rating,
+    flag or clear controls;
+  - at export time, download the pinned Vegas 3.0.0 CSS and JS from jsDelivr once, cache them in
+    `<data_dir>/vendor/`, and copy them into `_vendor/vegas/`. The static pages link to `_vendor/`.
   - The libraries are still never committed to the repository. If the download fails and nothing is
     cached, the build fails with a clear message, and `--no-slideshow` skips slideshow pages and the
     vendor download.
@@ -95,24 +96,27 @@ watcher, uploading or deploying the site, password protection, search.
   - *Locking* renders the gallery immediately, and waits for it to finish before the lock takes
     effect, so the site you froze is the one you see. While locked the gallery's filter, sort, flag
     and cover operations are refused (HTTP 409, JSON `{"error": "gallery is locked"}`; forms redirect
-    with a flash message), and their controls are disabled in the live UI. The static files for a
+    without a flash, since there are no sessions), and their controls are disabled in the live UI. The static files for a
     locked gallery are not touched by scans or by other galleries' rebuilds.
   - *Star rating works in both states.* While locked, a rating is saved but does not trigger a
     rebuild and does not change the frozen site, even when `min_rating` would now include or exclude
     the file. Unlocking schedules a rebuild, so the site catches up with ratings made while locked.
+  - Automatic rebuilds only happen once the output folder holds a manifest, i.e. after a first
+    `build --static` or a lock; a site that was never built is not created behind the user's back.
   - A rebuild failure is logged and shown in the toolbar status, and is retried on the next change.
   - The CLI `zeitgeister build --static` renders every gallery regardless of lock state, and
     `--gallery NAME` limits it to one.
   - The toolbar shows a lock/unlock icon button and a small status (`Up to date`, `Rebuilding...`,
     `Rebuild failed`, `Locked`). Put it in the floating toolbar on gallery and image pages, using the
-    existing Shoelace `sl-icon-button` (`lock`/`unlock` icons). Its state comes from `GET
+    plain button (lock/unlock glyphs; Shoelace is not loaded on those pages). Its state comes from `GET
     /_static/<gallery>` (`{locked, status}`), and `POST /_lock/<gallery>` takes `locked=1|0`.
 - **Reserved names** are unchanged from the live server (`index.html`, `thumbnails.html`,
   `originals.html`, `slideshow.html`); those directories are skipped with the same warning.
 - **Exit code** is non-zero if any page fails to render. A missing or unreadable image is a warning,
   not a failure, and its page links to the placeholder.
 - **Pagination:** every pagination page the live server serves gets its own file. Use the live
-  server's page parameter as a guide and name files `index.html`, `index-2.html`, ... (same for
+  server's page parameter as a guide and name files `index.html`, `index-2.html`, ... (the Thumbnails tab is both `index*.html` and
+  `thumbnails.html`; Originals is `originals*.html`) (same for
   `thumbnails` and `originals`), and make prev/next/page links point to those files.
 
 ## Implementation notes

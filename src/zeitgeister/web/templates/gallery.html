@@ -6,7 +6,7 @@
 {% block content %}
 {% include "partials/breadcrumb.html" %}
 <h1>{{ heading }}</h1>
-{% if not empty %}<p><a class="start-slideshow" href="{{ slideshow_url }}">Start slideshow</a></p>{% endif %}
+{% if not empty and slideshow_url %}<p><a class="start-slideshow" href="{{ slideshow_url }}">Start slideshow</a></p>{% endif %}
 <nav class="tabs" aria-label="View">
   {% for name, label in [('thumbnails', 'Thumbnails'), ('originals', 'Originals')] %}
   <a href="{{ tab_url(name) }}"{% if tab == name %} aria-current="page"{% endif %}>{{ label }}</a>
@@ -27,17 +27,18 @@
 {% endif %}
 
 {% if empty %}<p>No media found</p>{% endif %}
-{% if shown < total %}
+{% if shown < total and not static_site %}
 <form class="shown" method="post" action="{{ url_for('view', gallery=gallery.name) }}">
   <input type="hidden" name="next" value="{{ here }}">
   <input type="hidden" name="sort" value="{{ settings.sort }}">
   <input type="hidden" name="descending" value="{{ 1 if settings.descending else 0 }}">
   {{ shown }} of {{ total }} shown
-  <button type="submit">Clear filter</button>
+  <button type="submit"{% if is_locked(gallery.name) %} disabled{% endif %}>Clear filter</button>
 </form>
 {% endif %}
 {% include "partials/pagination.html" %}
 
+{% if report %}
 <footer>
   {% set counts = report.counts %}
   <p>added {{ counts.added }}, updated {{ counts.updated }}, moved {{ counts.moved }}, restored {{ counts.restored }}, missing {{ counts.missing }}, total {{ counts.total }}</p>
@@ -50,5 +51,6 @@
   </ul>
   {% endif %}
 </footer>
+{% endif %}
 {% include "partials/toolbar.html" %}
 {% endblock %}

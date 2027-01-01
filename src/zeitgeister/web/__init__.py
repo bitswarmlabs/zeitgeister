@@ -1,40 +1,70 @@
-from datetime import UTC, datetime
-from functools import partial
+from collections.abc import Callable
 
 from flask import Flask, abort, render_template, request
 
 from zeitgeister.config import Config
-from zeitgeister.models import Gallery, Mark, ScanScope
-from zeitgeister.scanning import FilesystemScanner, InvalidSubdirError, ScanService
+from zeitgeister.models import Gallery, ScanScope
+from zeitgeister.scanning import (
+    FilesystemScanner,
+    InvalidSubdirError,
+    ScanReport,
+    ScanService,
+)
 from zeitgeister.storage import Storage
 from zeitgeister.thumbnails import ThumbnailService
 from zeitgeister.web.auth import current_user_id
 from zeitgeister.web.image import register_image_routes
-from zeitgeister.web.listing import ordered_files, paginate, split_directory
-from zeitgeister.web.markdown import render_markdown
+from zeitgeister.web.lock import register_lock_routes
+from zeitgeister.web.markdown import render_markdown, utc_minute
 from zeitgeister.web.marks import register_mark_routes
 from zeitgeister.web.media import media_blueprint
-from zeitgeister.web.navigation import ancestors, directory_url
+from zeitgeister.web.pages import directory_context
 from zeitgeister.web.slideshow import register_slideshow_routes
 
 
-def _utc_minute(mtime_ns: int) -> str:
-    moment = datetime.fromtimestamp(mtime_ns // 1_000_000_000, UTC)
-    return moment.strftime("%Y-%m-%d %H:%M")
+class _RebuildingScans(ScanService):
+    """A scan that found changes brings the unlocked static site up to date."""
+
+    on_change: Callable[[str], None] | None = None
+
+    def scan(self, gallery: Gallery, *args, **kwargs) -> ScanReport:
+        report = super().scan(gallery, *args, **kwargs)
+        if report.changed and self.on_change:
+            self.on_change(gallery.name)
+        return report
 
 
-def create_app(config: Config, storage: Storage) -> Flask:
+def create_app(
+    config: Config,
+    storage: Storage,
+    *,
+    fetch: Callable[[str], bytes] | None = None,
+) -> Flask:
+    # Imported here: the static site imports this package's page helpers.
+    from zeitgeister.static_site.exporter import StaticSiteBuilder
+    from zeitgeister.static_site.rebuilder import Rebuilder
+    from zeitgeister.static_site.vendor import download
+
     app = Flask(__name__)
     app.config["ZEITGEISTER_CONFIG"] = config
     scanner = FilesystemScanner()
-    scans = ScanService(storage, scanner)
+    scans = _RebuildingScans(storage, scanner)
+    rebuilder = Rebuilder(
+        StaticSiteBuilder(config, storage, fetch=fetch or download),
+        storage,
+        delay_seconds=config.static.rebuild_delay_seconds,
+    )
+    scans.on_change = rebuilder.schedule
+    app.extensions["zeitgeister_rebuilder"] = rebuilder
     thumbnails = ThumbnailService(config.data_dir, **config.thumbnails.model_dump())
     app.register_blueprint(media_blueprint(storage, thumbnails))
     app.jinja_env.filters["markdown"] = render_markdown
-    app.jinja_env.filters["utc_minute"] = _utc_minute
+    app.jinja_env.filters["utc_minute"] = utc_minute
     app.jinja_env.globals.update(
         site_name=config.name,
         thumbnail_version=thumbnails.version,
+        static_site=False,
+        is_locked=storage.is_static_locked,
     )
 
     def active_galleries() -> dict[str, Gallery]:
@@ -81,40 +111,23 @@ def create_app(config: Config, storage: Storage) -> Flask:
         subdir = report.scope.subdir
         originals = request.endpoint.endswith("_originals")
         list_media = storage.list_media_details if originals else storage.list_media
-        subgalleries, files = split_directory(
-            list_media(gallery, ScanScope(subdir, current.recursive)), subdir
-        )
         user = current_user_id()
-        settings = storage.get_view_settings(gallery, user)
-        marks = storage.marks(gallery, ScanScope(subdir, recursive=False), user)
-        shown = ordered_files(files, marks, settings)
-        page = paginate(shown, request.args.get("page", "1"), current.max_per_page)
-        view = "originals" if originals else ""
-        parts = subdir.split("/") if subdir else []
         return render_template(
             "gallery.html",
-            gallery=current,
-            subdir=subdir,
-            heading=parts[-1] if parts else current.title,
-            trail=ancestors(current, parts[:-1]) if parts else [],
-            subgalleries=subgalleries if page.number == 1 else [],
-            empty=not files and not subgalleries,
-            page=page,
-            report=report,
-            marks=marks,
-            unmarked=Mark(),
-            settings=settings,
-            shown=len(shown),
-            total=len(files),
-            # Canonical, so every URL of a page has the same content.
-            here=directory_url(current, subdir, page.number, view),
-            tab="originals" if originals else "thumbnails",
-            tab_url=partial(directory_url, current, subdir, 1),
-            page_url=partial(directory_url, current, subdir, view=view),
-            slideshow_url=directory_url(current, subdir, 1, "slideshow"),
+            **directory_context(
+                current,
+                subdir,
+                media=list_media(gallery, ScanScope(subdir, current.recursive)),
+                marks=storage.marks(gallery, ScanScope(subdir, recursive=False), user),
+                settings=storage.get_view_settings(gallery, user),
+                originals=originals,
+                page_argument=request.args.get("page", "1"),
+                report=report,
+            ),
         )
 
-    register_image_routes(app, storage, scanner, active_galleries)
-    register_mark_routes(app, storage, active_galleries)
+    register_image_routes(app, storage, scanner, active_galleries, rebuilder)
+    register_mark_routes(app, storage, active_galleries, rebuilder)
+    register_lock_routes(app, storage, rebuilder, active_galleries)
     register_slideshow_routes(app, config, storage, scans, active_galleries)
     return app

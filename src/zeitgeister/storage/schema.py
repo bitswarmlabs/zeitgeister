@@ -11,6 +11,7 @@ from sqlalchemy import (
     MetaData,
     String,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -52,6 +53,8 @@ class GalleryRecord(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     # Content hash, so the chosen cover survives renames and moves.
     cover_sha256: Mapped[str | None] = mapped_column(String(64))
+    # While locked, the gallery's static pages are frozen.
+    static_locked: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class Media(Base):

@@ -34,17 +34,17 @@ def storage(tmp_path):
 
 @pytest.fixture
 def next_revision(tmp_path, monkeypatch):
-    """Add a 0005 revision, with the given upgrade body, to a copy of the scripts."""
+    """Add a 0006 revision, with the given upgrade body, to a copy of the scripts."""
 
     def add(body: str) -> None:
         scripts = tmp_path / "migrations"
         shutil.copytree(sqlite_module.MIGRATIONS_DIR, scripts)
-        (scripts / "versions" / "0005_test.py").write_text(
+        (scripts / "versions" / "0006_test.py").write_text(
             '"""test"""\n'
             "import sqlalchemy as sa\n"
             "from alembic import op\n"
-            "revision = '0005'\n"
-            "down_revision = '0004'\n"
+            "revision = '0006'\n"
+            "down_revision = '0005'\n"
             f"def upgrade():\n    {body}\n"
         )
         monkeypatch.setattr(sqlite_module, "MIGRATIONS_DIR", scripts)
@@ -77,7 +77,7 @@ def test_migrations_match_orm_and_seed_users(storage):
 
 def test_journal_records_versions_for_upgrade_and_rollback(storage):
     storage.migrate()  # already current: nothing new is journaled
-    assert storage.current_version() == _pragma_version(storage) == 4
+    assert storage.current_version() == _pragma_version(storage) == 5
 
     storage.rollback("0001")
 
@@ -87,6 +87,8 @@ def test_journal_records_versions_for_upgrade_and_rollback(storage):
         ("upgrade", 2),
         ("upgrade", 3),
         ("upgrade", 4),
+        ("upgrade", 5),
+        ("downgrade", 4),
         ("downgrade", 3),
         ("downgrade", 2),
         ("downgrade", 1),
@@ -103,8 +105,9 @@ def test_cover_migration_keeps_galleries_both_ways(tmp_path):
         )
 
     storage.migrate("0003")
-    with Session(storage.engine) as session:
-        assert session.get(GalleryRecord, 1).cover_sha256 is None
+    with storage.engine.connect() as connection:
+        query = "SELECT cover_sha256 FROM galleries WHERE id = 1"
+        assert connection.exec_driver_sql(query).scalar_one() is None
 
     storage.rollback()
     columns = {c["name"] for c in inspect(storage.engine).get_columns("galleries")}
@@ -118,7 +121,10 @@ def test_cover_migration_keeps_galleries_both_ways(tmp_path):
 def test_view_settings_migration_keeps_data_both_ways(tmp_path):
     storage = SqliteStorage(f"sqlite:///{tmp_path}/test.db")
     storage.migrate("0003")
-    storage.sync_galleries([Gallery(name="A", path=tmp_path)])
+    with storage.engine.begin() as connection:
+        connection.exec_driver_sql(
+            "INSERT INTO galleries VALUES (1, 'A', '/a', 0, 0, 1, '2026-01-01', NULL)"
+        )
 
     storage.migrate()
     storage.set_view_settings("A", ViewSettings(min_rating=3), 1)
@@ -126,9 +132,11 @@ def test_view_settings_migration_keeps_data_both_ways(tmp_path):
     storage.sync_galleries([Gallery(name="A", path=tmp_path)])
     assert storage.get_view_settings("A", 1).min_rating == 3
 
-    storage.rollback()
+    storage.rollback("0003")
     assert not inspect(storage.engine).has_table("view_settings")
-    assert [g.name for g in storage.list_galleries()] == ["A"]
+    with storage.engine.connect() as connection:
+        names = connection.exec_driver_sql("SELECT name FROM galleries").scalars()
+        assert names.all() == ["A"]
     storage.close()
 
 
@@ -204,7 +212,7 @@ def test_pending_migration_increments_version(storage, next_revision):
 
     storage.migrate()
 
-    assert storage.current_version() == _pragma_version(storage) == 5
+    assert storage.current_version() == _pragma_version(storage) == 6
 
 
 def test_failed_migration_is_logged_and_rolled_back(storage, next_revision, caplog):
@@ -212,12 +220,12 @@ def test_failed_migration_is_logged_and_rolled_back(storage, next_revision, capl
         "op.create_table('extra', sa.Column('id', sa.Integer)); op.execute('NOT SQL')"
     )
 
-    with pytest.raises(MigrationError, match="user_version 4"):
+    with pytest.raises(MigrationError, match="user_version 5"):
         storage.migrate()
 
     assert "Migration failed" in caplog.text
     assert not inspect(storage.engine).has_table("extra")
-    assert storage.current_version() == _pragma_version(storage) == 4
+    assert storage.current_version() == _pragma_version(storage) == 5
 
 
 def test_database_newer_than_application_is_refused(
@@ -239,8 +247,8 @@ def test_unversioned_journal_is_backfilled(storage):
 
     storage.migrate()
 
-    assert [e.user_version for e in storage.history()] == [1, 2, 3, 4]
-    assert _pragma_version(storage) == 4
+    assert [e.user_version for e in storage.history()] == [1, 2, 3, 4, 5]
+    assert _pragma_version(storage) == 5
 
 
 def test_failed_migration_leaves_no_partial_schema(tmp_path, monkeypatch):

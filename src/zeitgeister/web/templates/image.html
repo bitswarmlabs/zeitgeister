@@ -14,7 +14,7 @@
   <a class="back" href="{{ back }}">Back to gallery</a>
 </nav>
 
-{{ mark_controls(gallery.name, item.path, mark, here) }}
+{% if not static_site %}{{ mark_controls(gallery.name, item.path, mark, here) }}{% endif %}
 
 <div class="viewer">
   {% set source = url_for('media.original', gallery=gallery.name, file=item.path) %}
@@ -34,12 +34,12 @@
   {% endif %}
 </dl>
 
-{% if item.kind == 'image' %}
+{% if item.kind == 'image' and not static_site %}
 {% if is_cover %}
 <p class="cover">This is the cover</p>
 {% else %}
 <form class="cover" method="post" action="{{ url_for('cover', gallery=gallery.name, file=item.path) }}">
-  <button type="submit">Make Cover</button>
+  <button type="submit"{% if is_locked(gallery.name) %} disabled{% endif %}>Make Cover</button>
 </form>
 {% endif %}
 {% endif %}

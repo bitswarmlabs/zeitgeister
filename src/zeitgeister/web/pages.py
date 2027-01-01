@@ -1,0 +1,127 @@
+"""What the gallery and image templates are given, for the live server and the static site."""
+
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
+from functools import partial
+from typing import Any
+from urllib.parse import urlencode
+
+from zeitgeister.models import Gallery, Mark, MediaItem, ViewSettings, is_under
+from zeitgeister.web.listing import ordered_files, paginate, split_directory
+from zeitgeister.web.navigation import ancestors, directory_url
+
+
+def visible_media[T: MediaItem](
+    media: Sequence[T], marks: Mapping[str, Mark], settings: ViewSettings
+) -> list[T]:
+    """Media that the filter keeps, judged directory by directory."""
+    by_directory: defaultdict[str, list[T]] = defaultdict(list)
+    for item in media:
+        by_directory[item.path.rpartition("/")[0]].append(item)
+    return [
+        item
+        for files in by_directory.values()
+        for item in ordered_files(files, marks, settings)
+    ]
+
+
+def directory_context(
+    current: Gallery,
+    subdir: str,
+    *,
+    media: Sequence[MediaItem],
+    marks: Mapping[str, Mark],
+    settings: ViewSettings,
+    originals: bool,
+    page_argument: str,
+    report: Any = None,
+    prune: bool = False,
+) -> dict[str, Any]:
+    """Context for gallery.html. `media` is everything at or beneath `subdir`.
+
+    With `prune`, files the filter hides are dropped before anything is counted,
+    so a directory with nothing left to show gets no tile.
+    """
+    if prune:
+        media = visible_media(media, marks, settings)
+    subgalleries, files = split_directory(media, subdir)
+    shown = ordered_files(files, marks, settings)
+    page = paginate(shown, page_argument, current.max_per_page)
+    view = "originals" if originals else ""
+    parts = subdir.split("/") if subdir else []
+    return {
+        "gallery": current,
+        "subdir": subdir,
+        "heading": parts[-1] if parts else current.title,
+        "trail": ancestors(current, parts[:-1]) if parts else [],
+        "subgalleries": subgalleries if page.number == 1 else [],
+        "empty": not files and not subgalleries,
+        "page": page,
+        "report": report,
+        "marks": marks,
+        "unmarked": Mark(),
+        "settings": settings,
+        "shown": len(shown),
+        "total": len(files),
+        # Canonical, so every URL of a page has the same content.
+        "here": directory_url(current, subdir, page.number, view),
+        "tab": "originals" if originals else "thumbnails",
+        "tab_url": partial(directory_url, current, subdir, 1),
+        "page_url": partial(directory_url, current, subdir, view=view),
+        "slideshow_url": directory_url(current, subdir, 1, "slideshow"),
+    }
+
+
+def image_context(
+    current: Gallery,
+    item: MediaItem,
+    *,
+    paths: Sequence[str],
+    mark: Mark,
+    settings: ViewSettings,
+    is_cover: bool,
+    slideshow: bool = True,
+) -> dict[str, Any]:
+    """Context for image.html. `paths` are the file's siblings in display order."""
+    subdir, _, filename = item.path.rpartition("/")
+    position = paths.index(item.path)
+    per_page = current.max_per_page
+    return {
+        "gallery": current,
+        "item": item,
+        "heading": filename,
+        "trail": ancestors(current, subdir.split("/") if subdir else []),
+        "previous": paths[position - 1] if position else None,
+        "following": paths[position + 1] if position + 1 < len(paths) else None,
+        "position": position + 1,
+        "total": len(paths),
+        "back": directory_url(
+            current, subdir, position // per_page + 1 if per_page else 1, "thumbnails"
+        ),
+        "slideshow_url": (
+            directory_url(current, subdir, 1, "slideshow")
+            + "?"
+            + urlencode({"start": item.path})
+            if slideshow
+            else None
+        ),
+        "is_cover": is_cover,
+        "mark": mark,
+        "settings": settings,
+    }
+
+
+def directories_of(media: Sequence[MediaItem]) -> list[str]:
+    """Every directory holding media or lying above it, the root ("") first."""
+    found = {""}
+    for item in media:
+        directory = item.path.rpartition("/")[0]
+        while directory and directory not in found:
+            found.add(directory)
+            directory = directory.rpartition("/")[0]
+    return sorted(found)
+
+
+def files_in[T: MediaItem](media: Sequence[T], directory: str) -> list[T]:
+    """Media at or beneath a directory."""
+    return [item for item in media if is_under(item.path, directory)]
