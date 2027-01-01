@@ -33,6 +33,7 @@ SORT_KEYS = ("name", "rating", "flagged")
 class Mark:
     rating: int = 0  # 0 is unrated
     flagged: bool = False
+    hidden: bool = False  # shared by all users
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,7 @@ class ViewSettings:
     name_contains: str = ""
     sort: str = "name"
     descending: bool = False
+    show_hidden: bool = False
 
     def __post_init__(self) -> None:
         if self.min_rating not in range(6):
@@ -55,7 +57,12 @@ class ViewSettings:
 
     @property
     def filtering(self) -> bool:
-        return bool(self.min_rating or self.flagged != "any" or self.name_contains)
+        return bool(
+            self.min_rating
+            or self.flagged != "any"
+            or self.name_contains
+            or self.show_hidden
+        )
 
 
 class Model(BaseModel):

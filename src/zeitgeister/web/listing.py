@@ -48,7 +48,8 @@ def ordered_files(
     def matches(item: MediaItem) -> bool:
         flagged = mark(item).flagged
         return (
-            mark(item).rating >= settings.min_rating
+            (settings.show_hidden or not mark(item).hidden)
+            and mark(item).rating >= settings.min_rating
             and (settings.flagged != "only" or flagged)
             and (settings.flagged != "hide" or not flagged)
             and needle in _name(item).casefold()

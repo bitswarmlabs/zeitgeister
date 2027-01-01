@@ -129,7 +129,7 @@ def test_ordered_files(settings, expected):
 
 def test_write_endpoints(client, storage):
     rated = client.post("/_rate/Photos/a.png", data={"rating": "3"}, headers=JSON)
-    assert rated.json == {"rating": 3, "flagged": False}
+    assert rated.json == {"rating": 3, "flagged": False, "hidden": False}
     flagged = client.post(
         "/_flag/Photos/a.png", data={"flagged": "1", "next": "/Photos/?page=2"}
     )
@@ -213,3 +213,40 @@ def test_pages_follow_sticky_filter_and_sort(client, config_yaml, make_app):
     assert names(cleared) == ["c.png", "b.png"]
     assert "Page 1 of 2" in cleared
     assert "shown" not in cleared
+
+
+def test_hiding_is_global_and_shown_on_request(client, storage):
+    hidden = client.post("/_hide/Photos/b.png", data={"hidden": "1"}, headers=JSON)
+    assert hidden.json == {"rating": 0, "flagged": False, "hidden": True}
+    assert (
+        client.post("/_hide/Photos/nope.png", data={"hidden": "1"}).status_code == 404
+    )
+    assert client.post("/_hide/Photos/b.png", data={"hidden": "2"}).status_code == 400
+    assert storage.marks("Photos", ROOT, 2)[
+        storage.find_media("Photos", "b.png").sha256
+    ].hidden
+
+    page = client.get("/Photos/").text
+    assert names(page) == ["a.png", "c.png"]
+    assert "2 of 3" not in page  # hidden files are not counted as filtered out
+
+    client.post("/_view/Photos", data={"show_hidden": "1"})
+    shown = client.get("/Photos/").text
+    assert names(shown) == ["a.png", "b.png"]
+    assert 'data-hidden="true"' in shown
+    assert ">Show</button>" in shown
+
+    client.post("/_hide/Photos/b.png", data={"hidden": "0"})
+    assert not storage.marks("Photos", ROOT, 1)
+
+
+def test_thumbnail_menu_offers_actions_by_kind(client, photos):
+    (photos / "clip.mp4").write_bytes(b"video")
+    client.get("/Photos/")
+    html = client.get("/Photos/?page=2").text
+
+    assert html.count('class="more"') == 2
+    assert html.count("Make cover photo") == 1
+    assert ">Flag</button>" in html
+    assert ">Hide</button>" in html
+    assert 'aria-label="Rate 5 stars"' in html

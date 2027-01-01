@@ -206,6 +206,98 @@ footer {
   outline-offset: -3px;
 }
 
+.tile:has(.marks[data-hidden="true"]) .thumb {
+  opacity: 0.35;
+}
+
+.item-menu {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  margin: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.tile:hover .item-menu,
+.item-menu:focus-within,
+.item-menu:has(details[open]) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .item-menu {
+    opacity: 1;
+  }
+}
+
+.item-menu summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: #000a;
+  color: #fff;
+  font-weight: bold;
+  line-height: 1;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.item-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.item-menu .menu {
+  position: absolute;
+  top: 2.2rem;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 10rem;
+  padding: 0.4rem;
+  border: 1px solid #8886;
+  border-radius: 0.4rem;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 0.2rem 0.8rem #0005;
+}
+
+.item-menu .menu form {
+  display: block;
+}
+
+.item-menu .menu button {
+  display: block;
+  width: 100%;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.95rem;
+  text-align: left;
+}
+
+.item-menu .menu .stars {
+  display: flex;
+}
+
+.item-menu .menu .stars button {
+  width: auto;
+  font-size: 1.2rem;
+}
+
+.item-menu .menu button:hover:not(:disabled) {
+  background: #8883;
+}
+
+.item-menu .menu .flag,
+.item-menu .menu .flag[aria-pressed="true"] {
+  opacity: 1;
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,

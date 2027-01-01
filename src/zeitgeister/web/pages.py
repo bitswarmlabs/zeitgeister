@@ -66,7 +66,11 @@ def directory_context(
         "unmarked": Mark(),
         "settings": settings,
         "shown": len(shown),
-        "total": len(files),
+        "total": sum(
+            1
+            for f in files
+            if settings.show_hidden or not marks.get(f.sha256, Mark()).hidden
+        ),
         # Canonical, so every URL of a page has the same content.
         "here": directory_url(current, subdir, page.number, view),
         "tab": "originals" if originals else "thumbnails",

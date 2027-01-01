@@ -15,7 +15,7 @@ _RATINGS = {str(number): number for number in range(6)}
 _BOOLEANS = {"0": False, "1": True}
 
 
-def _is_local_path(target: str) -> bool:
+def is_local_path(target: str) -> bool:
     # Browsers treat "\" as "/" and drop control characters, so refuse both.
     return (
         target.startswith("/")
@@ -38,7 +38,7 @@ def _respond(data: dict[str, object], fallback: str) -> Response:
     if "application/json" in request.headers.get("Accept", ""):
         return jsonify(data)
     target = request.form.get("next", "")
-    return redirect(target if _is_local_path(target) else fallback, 303)
+    return redirect(target if is_local_path(target) else fallback, 303)
 
 
 def _submitted_settings() -> ViewSettings:
@@ -56,6 +56,7 @@ def _submitted_settings() -> ViewSettings:
             name_contains=form.get("name_contains", "").strip(),
             sort=form.get("sort", defaults.sort),
             descending=_BOOLEANS[form.get("descending", "0")],
+            show_hidden=_BOOLEANS[form.get("show_hidden", "0")],
         )
     except KeyError, ValueError:
         abort(400)
@@ -81,7 +82,7 @@ def register_mark_routes(
         values: dict[str, int] | dict[str, bool],
         store: Callable[..., Mark | None],
     ) -> Response:
-        if field == "flagged":
+        if field in ("flagged", "hidden"):
             reject_if_locked(storage, gallery.name)
         value = values.get(request.form.get(field, ""))
         if value is None:
@@ -102,6 +103,11 @@ def register_mark_routes(
     def flag(gallery: str, file: str) -> Response:
         current = gallery_or_404(gallery)
         return write_mark(current, file, "flagged", _BOOLEANS, storage.set_flag)
+
+    @app.post("/_hide/<gallery>/<path:file>")
+    def hide(gallery: str, file: str) -> Response:
+        current = gallery_or_404(gallery)
+        return write_mark(current, file, "hidden", _BOOLEANS, storage.set_hidden)
 
     @app.post("/_view/<gallery>")
     def view(gallery: str) -> Response:

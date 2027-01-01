@@ -13,7 +13,7 @@ from zeitgeister.static_site.rebuilder import Rebuilder
 from zeitgeister.storage import Storage
 from zeitgeister.web.auth import current_user_id, reject_cross_site
 from zeitgeister.web.listing import ordered_files
-from zeitgeister.web.marks import reject_if_locked
+from zeitgeister.web.marks import is_local_path, reject_if_locked
 from zeitgeister.web.pages import image_context
 
 
@@ -104,4 +104,7 @@ def register_image_routes(
                 or base.startswith(f"{shared}/")
             ):
                 rebuilder.schedule(other.name)
-        return redirect(url_for("image", gallery=gallery, file=file), 303)
+        target = request.form.get("next", "")
+        if not is_local_path(target):
+            target = url_for("image", gallery=gallery, file=file)
+        return redirect(target, 303)

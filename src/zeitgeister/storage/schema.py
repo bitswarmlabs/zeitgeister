@@ -164,7 +164,16 @@ class ViewSetting(Base):
     name_contains: Mapped[str] = mapped_column(default="")
     sort: Mapped[str] = mapped_column(default="name")
     descending: Mapped[bool] = mapped_column(default=False)
+    show_hidden: Mapped[bool] = mapped_column(default=False, server_default=false())
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+
+class HiddenMedia(Base):
+    """Content hidden from gallery pages and slideshows for everyone."""
+
+    __tablename__ = "hidden_media"
+
+    sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
 
 
 class ImageRating(Base):

@@ -1,0 +1,30 @@
+{% macro menu(gallery, item, mark, here) %}
+{% set locked = is_locked(gallery) %}
+<div class="marks item-menu" data-flagged="{{ 'true' if mark.flagged else 'false' }}" data-hidden="{{ 'true' if mark.hidden else 'false' }}">
+  <details class="more">
+    <summary aria-label="More actions" title="More actions">&hellip;</summary>
+    <div class="menu">
+      <form class="stars" method="post" action="{{ url_for('rate', gallery=gallery, file=item.path) }}" data-mark>
+        <input type="hidden" name="next" value="{{ here }}">
+        {% for number in range(1, 6) %}
+        <button type="submit" name="rating" value="{{ 0 if mark.rating == number else number }}" aria-label="Rate {{ number }} star{{ 's' if number > 1 }}" aria-pressed="{{ 'true' if mark.rating == number else 'false' }}">{{ '★' if number <= mark.rating else '☆' }}</button>
+        {% endfor %}
+      </form>
+      <form method="post" action="{{ url_for('flag', gallery=gallery, file=item.path) }}" data-mark>
+        <input type="hidden" name="next" value="{{ here }}">
+        <button type="submit" class="flag" name="flagged" value="{{ 0 if mark.flagged else 1 }}" data-labels="Flag|Unflag"{% if locked %} disabled{% endif %} aria-pressed="{{ 'true' if mark.flagged else 'false' }}">{{ 'Unflag' if mark.flagged else 'Flag' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('hide', gallery=gallery, file=item.path) }}">
+        <input type="hidden" name="next" value="{{ here }}">
+        <button type="submit" name="hidden" value="{{ 0 if mark.hidden else 1 }}"{% if locked %} disabled{% endif %}>{{ 'Show' if mark.hidden else 'Hide' }}</button>
+      </form>
+      {% if item.kind == 'image' %}
+      <form method="post" action="{{ url_for('cover', gallery=gallery, file=item.path) }}">
+        <input type="hidden" name="next" value="{{ here }}">
+        <button type="submit"{% if locked %} disabled{% endif %}>Make cover photo</button>
+      </form>
+      {% endif %}
+    </div>
+  </details>
+</div>
+{% endmacro %}

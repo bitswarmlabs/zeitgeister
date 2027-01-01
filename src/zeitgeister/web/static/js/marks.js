@@ -13,7 +13,17 @@
     const flag = container.querySelector(".flag");
     flag.value = mark.flagged ? 0 : 1;
     flag.setAttribute("aria-pressed", String(mark.flagged));
+    if (flag.dataset.labels) {
+      flag.textContent = flag.dataset.labels.split("|")[mark.flagged ? 1 : 0];
+    }
   }
+
+  // Close an open item menu when clicking elsewhere.
+  document.addEventListener("click", (event) => {
+    document.querySelectorAll(".item-menu details[open]").forEach((menu) => {
+      if (!menu.contains(event.target)) menu.open = false;
+    });
+  });
 
   document.addEventListener("submit", async (event) => {
     const form = event.target.closest("form[data-mark]");

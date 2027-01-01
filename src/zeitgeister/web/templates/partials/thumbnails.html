@@ -1,5 +1,5 @@
 {% from "partials/tile.html" import tile %}
-{% from "partials/marks.html" import marks as mark_controls %}
+{% from "partials/menu.html" import menu %}
 <ul class="grid media">
   {% for item in page.items %}
   {% call tile(
@@ -8,7 +8,7 @@
     item if item.kind == 'image' else none,
     'video' if item.kind == 'video' else none,
   ) %}
-    {% if not static_site %}{{ mark_controls(gallery.name, item.path, marks.get(item.sha256, unmarked), here) }}{% endif %}
+    {% if not static_site %}{{ menu(gallery.name, item, marks.get(item.sha256, unmarked), here) }}{% endif %}
   {% endcall %}
   {% endfor %}
 </ul>

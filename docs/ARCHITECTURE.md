@@ -28,6 +28,7 @@
 - `POST /_cover/<gallery>/<path>` - make an image the cover of its directory
 - `POST /_rate/<gallery>/<path>` - set a file's rating (`rating` is 0–5; 0 clears it)
 - `POST /_flag/<gallery>/<path>` - flag or unflag a file (`flagged` is `1` or `0`)
+- `POST /_hide/<gallery>/<path>` - hide or show a file for everyone (`hidden` is `1` or `0`)
 - `POST /_view/<gallery>` - save the gallery's filter and sort: `min_rating` (0–5), `flagged`
   (`any`, `only`, `hide`), `name_contains`, `sort` (`name`, `rating`, `flagged`), `descending`
   (`1` or `0`). `action=reset` restores the defaults. Omitted fields take their defaults.
@@ -40,7 +41,7 @@
 - `/_media/<gallery>/<path>` - an original image or video
 - `/_thumb/<sha256>.webp` - a thumbnail
 
-The `/_rate`, `/_flag` and `/_view` endpoints take form data. With `Accept: application/json` they
+The `/_rate`, `/_flag`, `/_hide` and `/_view` endpoints take form data. With `Accept: application/json` they
 return the saved values as JSON; otherwise they redirect (303) to the local path in `next`, or to the
 file's or gallery's page. Invalid values return 400, unknown galleries or files 404, and cross-site
 requests 403.
@@ -133,6 +134,9 @@ Migration `0003` adds `galleries.cover_sha256`, the content hash of the chosen c
 the same directory share its cover. Rolling `0007` back keeps only each gallery's root cover.
 
 Migration `0004` adds `view_settings`. Rolling it back forgets the saved filter and sort choices.
+
+Migration `0008` adds `hidden_media` (content hashes hidden for everyone) and `view_settings.show_hidden`.
+Rolling it back unhides everything.
 
 Migrations use Alembic and each one runs in a transaction. The schema `user_version` starts at 1
 and rises by one per migration (a rollback lowers it). It is recorded in each `migrations` row and

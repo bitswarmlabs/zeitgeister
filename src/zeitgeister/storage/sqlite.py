@@ -15,6 +15,7 @@ from sqlalchemy import (
     event,
     func,
     inspect,
+    or_,
     select,
     text,
 )
@@ -43,6 +44,7 @@ from zeitgeister.storage.base import (
 from zeitgeister.storage.schema import (
     DirectoryCover,
     GalleryRecord,
+    HiddenMedia,
     Image,
     ImageRating,
     Media,
@@ -348,19 +350,25 @@ class SqliteStorage(Storage):
     def marks(self, gallery: str, scope: ScanScope, user_id: int) -> dict[str, Mark]:
         query = (
             self._present_media(gallery)
-            .join(
+            .outerjoin(
                 ImageRating,
                 (ImageRating.image_sha256 == Media.sha256)
                 & (ImageRating.user_id == user_id),
             )
+            .outerjoin(HiddenMedia, HiddenMedia.sha256 == Media.sha256)
             .with_only_columns(
-                Media.file_path, Media.sha256, ImageRating.rating, ImageRating.flagged
+                Media.file_path,
+                Media.sha256,
+                ImageRating.rating,
+                ImageRating.flagged,
+                HiddenMedia.sha256.is_not(None),
             )
+            .where(or_(ImageRating.id.is_not(None), HiddenMedia.sha256.is_not(None)))
         )
         with Session(self.engine) as session:
             return {
-                sha256: Mark(rating, flagged)
-                for path, sha256, rating, flagged in session.execute(query)
+                sha256: Mark(rating or 0, bool(flagged), bool(hidden))
+                for path, sha256, rating, flagged, hidden in session.execute(query)
                 if scope.contains(path)
             }
 
@@ -402,7 +410,35 @@ class SqliteStorage(Storage):
                 session.add(record)
             record.media_id = media.mid
             setattr(record, field, value)
-            return Mark(record.rating, record.flagged)
+            hidden = session.get(HiddenMedia, media.sha256) is not None
+            return Mark(record.rating, record.flagged, hidden)
+
+    def set_hidden(
+        self, gallery: str, path: str, hidden: bool, user_id: int
+    ) -> Mark | None:
+        engine = self.engine.execution_options(sqlite_begin="BEGIN IMMEDIATE")
+        with Session(engine) as session, session.begin():
+            media = session.scalar(
+                self._present_media(gallery).where(Media.file_path == path)
+            )
+            if media is None:
+                return None
+            record = session.get(HiddenMedia, media.sha256)
+            if hidden and record is None:
+                session.add(HiddenMedia(sha256=media.sha256))
+            elif not hidden and record is not None:
+                session.delete(record)
+            rating = session.scalar(
+                select(ImageRating).where(
+                    ImageRating.user_id == user_id,
+                    ImageRating.image_sha256 == media.sha256,
+                )
+            )
+            return Mark(
+                rating.rating if rating else 0,
+                bool(rating and rating.flagged),
+                hidden,
+            )
 
     def get_view_settings(self, gallery: str, user_id: int) -> ViewSettings:
         query = (

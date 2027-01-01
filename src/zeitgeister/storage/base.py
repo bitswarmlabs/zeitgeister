@@ -117,7 +117,7 @@ class Storage(ABC):
 
     @abstractmethod
     def marks(self, gallery: str, scope: ScanScope, user_id: int) -> dict[str, Mark]:
-        """A user's ratings and flags by content hash, for present media in scope."""
+        """A user's ratings and flags, and what is hidden, by content hash, for present media in scope."""
 
     @abstractmethod
     def set_rating(
@@ -130,6 +130,12 @@ class Storage(ABC):
         self, gallery: str, path: str, flagged: bool, user_id: int
     ) -> Mark | None:
         """Flag or unflag a present file; None if there is no such file."""
+
+    @abstractmethod
+    def set_hidden(
+        self, gallery: str, path: str, hidden: bool, user_id: int
+    ) -> Mark | None:
+        """Hide or show a present file for everyone; None if there is no such file."""
 
     @abstractmethod
     def get_view_settings(self, gallery: str, user_id: int) -> ViewSettings:

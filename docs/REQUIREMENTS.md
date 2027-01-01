@@ -83,7 +83,12 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
   case. Directories containing no media are not shown.
 - Both tabs and the image page have five stars and a flag button for each file. Clicking the current
   rating clears it. With JavaScript they save in place; without it the page reloads. Flagged files
-  are outlined. Files start unrated and unflagged.
+  are outlined. Files start unrated and unflagged. On the Thumbnails tab these controls are in a
+  "…" menu that appears when the pointer is over a thumbnail (always visible on touch screens): stars,
+  Flag/Unflag, Hide/Show and, for images, "Make cover photo".
+- Hiding is stored by content hash and is the same for every user. Hidden files are left out of pages,
+  slideshows, the static site and the "N of M" count, unless the Filter dialog's "Show hidden" is on
+  (sticky like the other filter settings); they then appear dimmed with a "Show" menu item.
 - The toolbar's "Filter" button opens a dialog to filter by minimum rating, flagged status (any, only
   flagged, hide flagged) and part of the filename (ignoring case), and to sort by filename, rating or
   flagged, optionally descending. Ties are in filename order. The default shows everything by
