@@ -70,6 +70,7 @@ skaffold run -p dev
 When a prompt run (including any `.github/prompts/` step) modifies files, commit the changes yourself once the checks below pass:
 
 - Stage only the files that run changed. Leave the user's other work alone.
+- `git add` any new files the run created before `git commit`, so they aren't left untracked.
 - Write a short, concise Conventional Commits message: `<type>(<optional scope>): <description>`, with `<type>` one of `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`. Add a body or footers only when needed.
 - Never bypass the hooks (`--no-verify`), and don't push unless asked.
 
