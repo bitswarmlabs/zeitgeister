@@ -156,6 +156,16 @@ A gallery view page should have a floating navigation toolbar that allows user t
 
 Each image should be displayed full size with css setting a `max-width: 100%`, with the `default` theme displaying gallery images in a vertically stacked fashion.  Future Gallery options may include using Lightbox or other javascript libraries to display images in a modal dialog with next/previous controls.  The image view should also have a floating navigation toolbar that allows user to quickly jump to 'top' and 'bottom' of page, as well as a 'slideshow' button to start the slideshow from the current image.  The toolbar should be visible when the user scrolls down the page and should hide when the user scrolls up.  The toolbar should also have a 'filter' button that opens a modal dialog with filter controls for rating, flagged status, and filename.  The filter controls should be applied to the image view and should be sticky across sessions.
 
+
+## Thumbnail Generation
+
+Thumbnails should be generated for each image in the gallery to provide a faster and more efficient browsing experience.  The thumbnails should be stored in a separate directory from the original images and should be named using a consistent naming convention that includes a hash of the original image's contents.  This ensures that if the image is renamed or moved, the thumbnail can still be correctly associated with the image.  The thumbnail generation process should maintain the aspect ratio of the original image and should resize the image to fit within a maximum width and height specified in the configuration.  The generated thumbnails should be cached to avoid regenerating them on subsequent requests.
+
+An image should be selectable as a "Make Cover" image for the gallery, which will be used as the thumbnail for the gallery on the front page.  The "Make Cover" option should be available in the image view and should update the gallery's `cover_image` field in the database.  The cover image should be displayed as the gallery thumbnail on the front page and should be used as the default image when viewing the gallery.  If no cover image is selected, the first image in the gallery should be used as the default cover image.
+
+Theme-level settings should be available to specify the minimum and maximum dimensions for the generated thumbnails.  The thumbnail generation process should ensure that the generated thumbnails are within these specified dimensions while maintaining the aspect ratio of the original image.  The generated thumbnails should be stored in a separate directory from the original images and should be named using a consistent naming convention that includes a hash of the original image's contents.  This ensures that if the image is renamed or moved, the thumbnail can still be correctly associated with the image.
+
+
 ## Source Directory Structure
 
 ```
