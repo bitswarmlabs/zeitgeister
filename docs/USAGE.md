@@ -1,0 +1,146 @@
+# Usage
+
+## Commands
+
+- `zeitgeister run` starts the web server and serves the galleries on the configured host and port.
+- `zeitgeister build` scans every gallery into the database (see [Media Scanning](ARCHITECTURE.md#media-scanning)).
+- `zeitgeister db upgrade|history|rollback` manages the database schema.
+
+Put `--config <file>` before the command to use a config file other than `./config.yaml`.
+
+## Configuration
+
+YAML config defines the image roots, web server, database and slideshow settings. `config.yaml` example:
+
+```yaml
+name: 'My Galleries'
+webserver:
+  host: localhost
+  port: 8080
+database_url: sqlite:///./data/db/zeitgeister.db
+data_dir: ./data
+galleries:
+  - name: 'my-pictures-1'
+    display_name: 'My Pictures 1'
+    path: '/home/user/Pictures/foo'
+    recursive: false
+    default: true
+    teaser: 'Short **Markdown** blurb for the front page.'
+    body: 'Longer Markdown shown at the top of the gallery.'
+    max_per_page: 60
+  - name: 'my-pictures-2'
+    display_name: 'My Pictures 2'
+    path: '/home/user/Pictures/bar'
+    recursive: true
+    slideshow:  # overrides the global values below for this gallery only
+      seconds_per_slide: 8
+slideshow:
+  seconds_per_slide: 5
+  pan_speed: 1.0
+  max_zoom: 1.25
+  transition_seconds: 1.0
+  shuffle: false
+  include_videos: true
+  loop: true
+thumbnails:
+  max_width: 320
+  max_height: 320
+  quality: 80
+```
+
+- Everything is optional, and a missing or empty file gives the defaults: `name` is `My Galleries`,
+  `webserver` is `localhost:8080`, `galleries` is empty, and `slideshow` and `thumbnails` are as
+  above. Unknown keys are rejected.
+- The `ZEITGEISTER_HOST` environment variable changes the default `webserver.host`. The Docker image
+  sets it to `0.0.0.0`.
+- `data_dir` holds generated files and defaults to `/data`. Set it when running outside a container.
+- `thumbnails` sets the maximum size in pixels and the WebP quality (1–100). These settings will move
+  into the theme once themes exist.
+- `database_url` must be a SQLite file URL and defaults to `sqlite:////data/zeitgeister.db`
+  (four slashes for an absolute path, three for a relative one). Set it when running outside a container.
+- The older `sqlite.type` / `sqlite.data_dir` keys were removed. Replace them with `database_url`.
+- `webserver.port` is 1–65535 and slideshow values must be positive (`seconds_per_slide` is a whole number), `max_zoom` is at least 1 and `transition_seconds` is less than `seconds_per_slide`. A gallery's `slideshow` takes any of these keys and is checked together with the global values.
+- `display_name` is optional and shown as the gallery title; it defaults to `name` and must be unique.
+- Each gallery needs a unique `name` and a `path` that is an existing directory;
+  `recursive` and `default` default to `false`. At most one gallery can be the default.
+  The name is the URL path segment: letters, digits, `-` and `_`, starting with a letter or digit.
+  `static`, `livez`, `readyz`, `healthz` and `prometheus` are reserved.
+- `teaser` and `body` are optional Markdown. `max_per_page` defaults to 0 (unlimited).
+- Neither the database file nor `data_dir` may be inside a gallery root.
+- Relative paths resolve against the current working directory, and `~` is not expanded.
+- The default file is `./config.yaml`. To use another, put `--config` before the command:
+  `zeitgeister --config other.yaml run`.
+
+Slideshow settings are described under [Slideshow Features](REQUIREMENTS.md#slideshow-features).
+
+## Static export
+
+Implemented per `.github/prompts/07-static-site.md`: `zeitgeister build --static [--output DIR] [--media copy|link|skip] [--no-slideshow] [--clean] [--gallery NAME]` exports a self-contained site with no rating, flag or filter UI, rendered from user 1's sticky filter, sort and flags. It rebuilds automatically after changes, and a per-gallery lock button freezes the filter, sort, flag and cover controls and the rendering (star rating stays available). Pages use relative links for offline browsing; this is not live-server caching. Open `<data_dir>/site/index.html` (config `static.output_dir`, `static.media`, `static.rebuild_delay_seconds`). Only Vegas is bundled for the offline slideshow, downloaded once from the CDN into `<data_dir>/vendor/`. Endpoints: `POST /_lock/<gallery>` (`locked=1|0`) and `GET /_static/<gallery>`; automatic rebuilds start once a site has been built.
+
+## Database commands
+
+```sh
+zeitgeister db upgrade      # apply pending migrations
+zeitgeister db history      # show the journal
+zeitgeister db rollback     # revert one step (asks first; can delete data)
+```
+
+`run` and `build` upgrade again, so after a rollback, switch to the older application version before
+running them.
+
+## Docker
+
+```sh
+docker build -t zeitgeister .
+docker run --rm -p 127.0.0.1:8080:8080 \
+  -v "$PWD/config.yaml:/etc/zeitgeister/config.yaml:ro" \
+  -v "$HOME/Pictures:/galleries/pictures:ro" \
+  -v zeitgeister-data:/data \
+  zeitgeister
+```
+
+The image is a two-stage Alpine build with the app installed in `/app`. It ships without a config
+file, so the built-in defaults apply, and its healthcheck calls `/healthz`.
+
+In the mounted `config.yaml`, leave `webserver`, `database_url` and `data_dir` at their defaults,
+and use container paths such as `/galleries/pictures`.
+Without a mounted config, the image serves no galleries.
+
+The container runs as UID 10001, which needs read access to galleries and write access to `/data`.
+Replace `run` with `build` by appending it to the `docker run` command.
+The server is currently Flask's development server; do not expose it to untrusted networks.
+
+## Kubernetes with Skaffold
+
+Before running `skaffold dev`:
+
+1. In `run/values-dev.yaml`, set your galleries under `config:` and set the `galleries` volume's
+   `hostPath.path` to a directory on your machine. Gallery paths must be under `/galleries`. The
+   committed values are specific to one machine. `run/values-local.yaml` does the same for the
+   `local` profile, which replaces `values-dev.yaml`: run `skaffold dev -p local` to redeploy when
+   you edit it. Plain `skaffold dev` ignores it. The file is git-ignored, so create it (for example
+   by copying `values-dev.yaml`) before using the profile.
+2. Create the data directory: `mkdir -p data`.
+
+The chart renders the `config` value into a ConfigMap mounted at `/etc/zeitgeister/config.yaml`,
+replacing the built-in defaults. Settings you omit come from the chart's `values.yaml`, and changing
+them restarts the pod. The root `config.yaml` is only used when running outside Kubernetes. Set
+`config: null` to skip the ConfigMap and mount your own file.
+
+```sh
+skaffold dev            # or: skaffold dev -p local
+```
+
+With `-p local`, the app is forwarded to <http://localhost:8080>. The `dev` profile activates automatically and
+builds the image without pushing it, so the cluster must be able to use local images
+(for example, Rancher Desktop with the moby engine).
+
+Skaffold also reads `SKAFFOLD_KUBECONFIG`, `SKAFFOLD_KUBE_CONTEXT` and `SKAFFOLD_NAMESPACE`,
+which can be set in `.env`.
+
+To deploy once without watching, for example as a final check, use `skaffold run -p dev`, and remove
+the deployment with `skaffold delete`. Without `-p dev` the image may be pushed to the registry.
+
+The chart probes `/livez` and `/readyz`, and its service listens on port 80. The deployment template
+forms the container port by appending `80` to `service.port` (giving 8080), so changing
+`service.port` also changes the container port.

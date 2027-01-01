@@ -1,6 +1,14 @@
 # Copilot Instructions — Zeitgeister Image Gallery Maker
 
-`README.md` is the source of truth for requirements and documentation. Read it before making changes, and update it (Markdown, in that file only) whenever behavior, CLI commands, or configuration change.
+`README.md` and `docs/` are the source of truth for requirements and documentation. Read the relevant files before making changes, and update them whenever behavior, CLI commands, or configuration change:
+
+- `README.md`: overview, documentation index, quick start, Status
+- `docs/REQUIREMENTS.md`: features, behavior, open questions
+- `docs/ARCHITECTURE.md`: design, endpoints, media scanning, database, source layout
+- `docs/USAGE.md`: commands, configuration, static export, Docker, Skaffold
+- `docs/DEVELOPMENT.md`: setup, Git hooks, CI
+
+Older prompts in `.github/prompts/` refer to README sections; those now live in the matching `docs/` file.
 
 ## Project
 
@@ -21,7 +29,7 @@ A fast, lightweight local image/video gallery maker in Python 3. It runs as a `z
 - Use a `src/zeitgeister/` package layout with a `pyproject.toml` (console script `zeitgeister`).
 - Pluggable design: features (scanners, media handlers, storage backends, UI views) register through small interfaces/registries rather than hard-coded conditionals.
 - Keep layers separate: config → scanning → storage → web/CLI. No Flask imports in core/scanning/storage modules.
-- Config is YAML (`config.yaml`, git-ignored; see README example): `name`, `webserver.host/port`, `database_url`, `galleries[]` (`name`, `display_name`, `path`, `recursive`, `default`, `teaser`, `body`, `max_per_page`), `data_dir`, plus `thumbnails` and `slideshow` settings (a gallery may override `slideshow` keys). Validate on load with clear error messages.
+- Config is YAML (`config.yaml`, git-ignored; see the example in `docs/USAGE.md`): `name`, `webserver.host/port`, `database_url`, `galleries[]` (`name`, `display_name`, `path`, `recursive`, `default`, `teaser`, `body`, `max_per_page`), `data_dir`, plus `thumbnails` and `slideshow` settings (a gallery may override `slideshow` keys). Validate on load with clear error messages.
 - Supported media: JPEG, PNG, GIF, WebP, `.mp4`, `.webm`. Match extensions case-insensitively.
 - Per-image rating (0–5) and flagged state persist in SQLite. Filter/sort choices (rating, flagged, filename) are sticky across sessions.
 - Use a sha256 hash of each file's contents as an index key in the SQLite DB. If a file is renamed or moved, it should be recognized as the same image/video.

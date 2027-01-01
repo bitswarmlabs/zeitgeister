@@ -1,0 +1,143 @@
+# Requirements
+
+These describe the target application; see [Status](../README.md#status) for what exists.
+
+## Open Questions
+
+Decide these before building the features that depend on them:
+
+- **Default gallery:** what does `default: true` change?
+- **Videos:** how they get a poster frame and duration (Pillow reads neither).
+- **Caching:** speeding up the live server (scan results, ETag/304) is a separate, later prompt,
+  `08-caching`. Offline use is covered by the static site (`07-static-site`).
+- **Themes:** where user themes live and how the chosen theme is remembered.
+
+
+## Gallery Features
+
+- Supports multiple image roots (galleries) with recursive scanning.
+- Galleries are scanned when they are accessed: each request for a gallery's `index.html` scans its source directory and records every media file in the database (see [Media Scanning](ARCHITECTURE.md#media-scanning)). New, changed, moved and removed files therefore appear on the next page load.
+- Supports multiple image formats including JPEG, PNG, GIF, and WebP in addition to .mp4 and .webm video formats.
+- When viewing a gallery:
+    - Each image should be able to be given a 0-5 star rating in addition to a Flag/Unflag option for moderation purposes.  Ratings and flags are stored in the SQLite database.
+    - There should be a Filter and Sort control widgets to allow the user to filter and sort the images in the gallery based on rating, flagged status, and filename.
+    - Changes made here should be sticky and retained between sessions.
+
+
+## Slideshow Features
+
+"Start slideshow" appears at the top of every gallery page, and "Slideshow" in the image page toolbar.
+It opens a full-screen Ken Burns slideshow that hides all other UI.
+
+- Plays the current directory and every subdirectory beneath it (the gallery's `recursive` setting
+  still applies), in the order of the current filter and sort. Started from an image page, it begins
+  at that image.
+- A video slide plays muted and loops until `seconds_per_slide` has passed, then the slideshow advances.
+- Arrow keys go back and forth; at the end it loops to the start when `loop` is true.
+- A floating toolbar appears when the mouse moves and fades after about two seconds, along with the
+  cursor. It has previous, play/pause, next, shuffle, star rating, clear rating, flag, full screen and
+  exit. Toolbar changes (shuffle) apply to that session only.
+- Keys: Left/Right, Space (play/pause), F (full screen), S (shuffle), Esc (exit), 0-5 (rate).
+- The position and shuffle order are kept in the page URL, so reloading resumes where you were.
+- The engine is [Vegas](https://vegas.jaysalvat.com/) and the controls are
+  [Shoelace](https://shoelace.style/) components, both loaded from the jsDelivr CDN at pinned
+  versions, so the slideshow page needs internet access. Nothing is vendored in the repository.
+
+Settings (global `slideshow:` section, overridable per gallery):
+
+| Key | Default | Meaning |
+|---|---|---|
+| `seconds_per_slide` | 5 | time each slide is shown |
+| `pan_speed` | 1.0 | how far the picture drifts; 0.5 is half as fast |
+| `max_zoom` | 1.25 | zoom at the start of each image, easing to 1.0. `1.0` turns zoom and pan off, leaving the crossfade |
+| `transition_seconds` | 1.0 | crossfade; must be less than `seconds_per_slide` |
+| `shuffle` | false | random order |
+| `include_videos` | true | include video files |
+| `loop` | true | wrap around at the end |
+
+Pan distance is limited to half of the zoom, so no edge of the picture is ever shown.
+
+
+## Gallery Navigation
+
+Front page should have a gallery selection view with a thumbnail and gallery name for each gallery.  Clicking on a gallery should take the user to the gallery view for that gallery.  The gallery view should have a breadcrumb navigation bar that shows the current gallery and any parent galleries.  Clicking on a parent gallery should take the user to that gallery's view.  The breadcrumb navigation bar should also have a link to the front page.
+
+Each gallery configuration item should include a machine-readable and url friendly `name` field along with a human-readable `display_name` field.  The `name` field should be used for the URL path and the `display_name` field should be used for the gallery name displayed in the UI.  The `name` field should be unique across all galleries and should be validated to ensure it is a valid URL path segment.  The `display_name` field should be unique across all galleries and should be validated to ensure it is a valid display name.  Additionally, there should be a `body` and `teaser` field for each gallery that can be used to provide additional information about the gallery.  The `body` field should be used for the main content of the gallery and the `teaser` field should be used for a short description of the gallery that can be displayed on the front page.  Each of these fields should accept Markdown content and should be rendered as HTML in the gallery view.  The `body` field should be displayed below the gallery name and the `teaser` field should be displayed below the gallery thumbnail on the front page.
+
+Additional Gallery configuration items include a `max_per_page` which defaults to 0 (unlimited).  When there are more media items than `max_per_page`, the gallery view should display pagination controls to allow the user to navigate between pages of media items.  The pagination controls should be displayed below the media items and should include links to the previous and next pages, as well as links to specific pages.  The pagination controls should also display the current page number and the total number of pages.
+
+A gallery view page should have a floating navigation toolbar that allows user to quickly jump to 'top' and 'bottom' of page, as well as a 'slideshow' button to start the slideshow from the current image.  The toolbar should be visible when the user scrolls down the page and should hide when the user scrolls up.  The toolbar should also have a 'filter' button that opens a modal dialog with filter controls for rating, flagged status, and filename.  The filter controls should be applied to the gallery view and should be sticky across sessions.
+
+Each image should be displayed full size with css setting a `max-width: 100%`, with the `default` theme displaying gallery images in a vertically stacked fashion.  Future Gallery options may include using Lightbox or other javascript libraries to display images in a modal dialog with next/previous controls.  The image view should also have a floating navigation toolbar that allows user to quickly jump to 'top' and 'bottom' of page, as well as a 'slideshow' button to start the slideshow from the current image.  The toolbar should be visible when the user scrolls down the page and should hide when the user scrolls up.  The toolbar should also have a 'filter' button that opens a modal dialog with filter controls for rating, flagged status, and filename.  The filter controls should be applied to the image view and should be sticky across sessions.
+
+
+## Gallery View
+
+- The front page lists each gallery with its cover, title and `teaser`. The cover is the image chosen
+  with "Make Cover", or else the first indexed image by path, so a gallery shows a placeholder until
+  it has been opened or `zeitgeister build` has run.
+- A gallery page shows a breadcrumb, the `body` (root page only), its subdirectories (first page only,
+  for `recursive` galleries) and the directory's own files, by default sorted by filename ignoring
+  case. Directories containing no media are not shown.
+- Both tabs and the image page have five stars and a flag button for each file. Clicking the current
+  rating clears it. With JavaScript they save in place; without it the page reloads. Flagged files
+  are outlined. Files start unrated and unflagged.
+- The toolbar's "Filter" button opens a dialog to filter by minimum rating, flagged status (any, only
+  flagged, hide flagged) and part of the filename (ignoring case), and to sort by filename, rating or
+  flagged, optionally descending. Ties are in filename order. The default shows everything by
+  filename. The dialog needs JavaScript.
+- Filter and sort settings are per gallery, stored in the database and apply to all its directories,
+  both tabs, pagination and image-page previous/next. Subdirectory tiles are not filtered or
+  re-sorted. While files are hidden the page shows "N of M shown" with a "Clear filter" button, which
+  keeps the sort. An image page opened directly is shown even if the filter hides it.
+- Changing a rating in place doesn't re-filter or re-sort the page until it is reloaded.
+- `?page=N` selects a page when `max_per_page` is set. Values out of range show the nearest page.
+- Each directory has two tabs with the same files, order and pages. **Thumbnails** (the default) is a
+  grid. **Originals** lists one file per row: the full image fitted to the row (or a video
+  placeholder), with its filename, MIME type, size, dimensions and modified date (UTC) on the right,
+  or underneath on narrow screens. Images load lazily. Subdirectory tiles open the Thumbnails tab.
+- Clicking a file on either tab opens its image page. Videos have a placeholder with a "video" badge.
+- The image page shows the image or a video player, the file's type, size and dimensions, its position
+  in the directory ("3 of 12"), previous and next links (no wrap-around) and a link back to the
+  Thumbnails page containing it, even if you came from Originals.
+- On the image page, `←` and `→` go to the previous and next file and `Esc` returns to the gallery.
+  The arrow keys seek instead while a video has focus. While the Filter dialog is open these keys
+  belong to it, so `Esc` only closes it.
+- "Make Cover" (images only) sets the gallery's front-page thumbnail. There is one cover per gallery;
+  subgallery tiles use their first image. The choice is stored by content hash, so it survives renames
+  and moves. If that image is gone, the first image is used.
+- Gallery and image pages have a floating toolbar with "Top", "Bottom" and "Filter" (plus "Previous"
+  and "Next" on the image page). It appears when scrolling down and hides when scrolling up, stays
+  visible on pages too short to scroll, and needs JavaScript.
+- `teaser` and `body` are Markdown (CommonMark); raw HTML is escaped.
+- Only indexed files inside a gallery root are served. Originals support range requests and are
+  revalidated by the browser.
+- Thumbnails are WebP, made on first request in `<data_dir>/thumbnails/` and named by content hash and
+  size. They keep the aspect ratio, are never upscaled, follow EXIF orientation and use the first frame
+  of animations. Damaged or excessively large images get no thumbnail (a warning is logged).
+  Old thumbnail files are not yet cleaned up.
+
+
+## Thumbnail Generation
+
+Thumbnails should be generated for each image in the gallery to provide a faster and more efficient browsing experience.  The thumbnails should be stored in a separate directory from the original images and should be named using a consistent naming convention that includes a hash of the original image's contents.  This ensures that if the image is renamed or moved, the thumbnail can still be correctly associated with the image.  The thumbnail generation process should maintain the aspect ratio of the original image and should resize the image to fit within a maximum width and height specified in the configuration.  The generated thumbnails should be cached to avoid regenerating them on subsequent requests.
+
+An image should be selectable as a "Make Cover" image for the gallery, which will be used as the thumbnail for the gallery on the front page.  The "Make Cover" option should be available in the image view and should update the gallery's `cover_image` field in the database.  The cover image should be displayed as the gallery thumbnail on the front page and should be used as the default image when viewing the gallery.  If no cover image is selected, the first image in the gallery should be used as the default cover image.
+
+Theme-level settings should be available to specify the minimum and maximum dimensions for the generated thumbnails.  The thumbnail generation process should ensure that the generated thumbnails are within these specified dimensions while maintaining the aspect ratio of the original image.  The generated thumbnails should be stored in a separate directory from the original images and should be named using a consistent naming convention that includes a hash of the original image's contents.  This ensures that if the image is renamed or moved, the thumbnail can still be correctly associated with the image.
+
+
+## Theming and Styling
+
+This should support a simple theming system that allows for easy customization of the gallery's appearance.  Theming should be applied to the entire gallery, including the front page, gallery view, subgallery view, and image view.  Theming should be applied via CSS and should support both light and dark modes.  
+
+This should come shipped with a default theme, but should also allow for easy customization by the user.  The user should be able to create their own themes and apply them to the gallery.  The user should also be able to switch between themes at runtime.
+
+
+## Static page generation and caching
+
+The static export is implemented; see [Static export](USAGE.md#static-export). The original notes follow.
+
+Each time a gallery or image is requested, the rendered HTML should be saved locally to a cache output directory.  This allows for faster subsequent requests to the same gallery or image, as the cached HTML can be served directly without having to re-render the page.  The cache should be invalidated when the gallery is updated (e.g., when new images are added or existing images are removed).  The cache should also be invalidated when the user changes the theme or styling of the gallery.
+
+The directory structure should mirror the gallery structure, so that each gallery and subgallery has its own cache directory.  The cache should be stored in a separate directory from the gallery root, so that it does not interfere with the user's images.  When generating an index.html, make sure links are relative to the current directory, so that the gallery can be served from any location without breaking links.  Don't forget other static assets from the theme such as css, js, and images should also be copied to the cache directory so that they can be served from the same location as the index.html.
