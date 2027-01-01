@@ -1,9 +1,9 @@
 """Arrange indexed media into what a gallery page shows."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from zeitgeister.models import MediaItem, MediaKind
+from zeitgeister.models import Mark, MediaItem, MediaKind, ViewSettings
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,46 @@ class Page:
                 links.append(None)
             links.append(number)
         return links
+
+
+def ordered_files(
+    items: Sequence[MediaItem],
+    marks: Mapping[str, Mark],
+    settings: ViewSettings,
+    *,
+    keep: str | None = None,
+) -> list[MediaItem]:
+    """Filter and sort a directory's files. `keep` is a path never filtered out."""
+    needle = settings.name_contains.casefold()
+
+    def mark(item: MediaItem) -> Mark:
+        return marks.get(item.sha256, Mark())
+
+    def matches(item: MediaItem) -> bool:
+        flagged = mark(item).flagged
+        return (
+            mark(item).rating >= settings.min_rating
+            and (settings.flagged != "only" or flagged)
+            and (settings.flagged != "hide" or not flagged)
+            and needle in _name(item).casefold()
+        )
+
+    shown = sorted(
+        (item for item in items if item.path == keep or matches(item)),
+        key=lambda item: (_name(item).casefold(), _name(item)),
+        reverse=settings.sort == "name" and settings.descending,
+    )
+    if settings.sort != "name":
+        # Stable even when reversed, so ties stay in filename order.
+        shown.sort(
+            key=lambda item: getattr(mark(item), settings.sort),
+            reverse=settings.descending,
+        )
+    return shown
+
+
+def _name(item: MediaItem) -> str:
+    return item.path.rpartition("/")[2]
 
 
 def paginate(items: Sequence[MediaItem], requested: str, per_page: int) -> Page:

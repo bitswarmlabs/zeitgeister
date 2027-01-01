@@ -1,0 +1,42 @@
+"use strict";
+
+// Save stars and flags in place; without this the forms submit and redirect.
+(() => {
+  function update(container, mark) {
+    container.dataset.flagged = String(mark.flagged);
+    container.querySelectorAll('[name="rating"]').forEach((button, index) => {
+      const number = index + 1;
+      button.value = number === mark.rating ? 0 : number;
+      button.textContent = number <= mark.rating ? "★" : "☆";
+      button.setAttribute("aria-pressed", String(number === mark.rating));
+    });
+    const flag = container.querySelector(".flag");
+    flag.value = mark.flagged ? 0 : 1;
+    flag.setAttribute("aria-pressed", String(mark.flagged));
+  }
+
+  document.addEventListener("submit", async (event) => {
+    const form = event.target.closest("form[data-mark]");
+    const button = event.submitter;
+    if (!form || !button) return;
+    event.preventDefault();
+
+    const { name, value } = button;
+    const body = new URLSearchParams(new FormData(form));
+    body.set(name, value);
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body,
+      });
+      if (!response.ok) throw new Error(response.statusText);
+      update(form.closest(".marks"), await response.json());
+    } catch {
+      const field = document.createElement("input");
+      Object.assign(field, { type: "hidden", name, value });
+      form.append(field);
+      form.submit();
+    }
+  });
+})();

@@ -2,15 +2,16 @@
 
 import re
 from collections.abc import Callable
-from urllib.parse import urlsplit
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 from werkzeug.routing import PathConverter
 from werkzeug.wrappers import Response
 
-from zeitgeister.models import PAGE_NAMES, Gallery, MediaKind, ScanScope
+from zeitgeister.models import PAGE_NAMES, Gallery, Mark, MediaKind, ScanScope
 from zeitgeister.scanning import Scanner
 from zeitgeister.storage import Storage
+from zeitgeister.web.auth import current_user_id, reject_cross_site
+from zeitgeister.web.listing import ordered_files
 from zeitgeister.web.navigation import ancestors, directory_url
 
 
@@ -26,14 +27,6 @@ class FileConverter(PathConverter):
         r"[^/].*?(?<!/)"
     )
     weight = 100  # tried before PathConverter's 200
-
-
-def _reject_cross_site() -> None:
-    origin = request.headers.get("Origin")
-    if origin is not None and urlsplit(origin).netloc.lower() != request.host.lower():
-        abort(403)
-    if request.headers.get("Sec-Fetch-Site") == "cross-site":
-        abort(403)
 
 
 def register_image_routes(
@@ -62,7 +55,12 @@ def register_image_routes(
             abort(404)
 
         subdir, _, filename = item.path.rpartition("/")
-        siblings = storage.list_media(gallery, ScanScope(subdir, recursive=False))
+        scope = ScanScope(subdir, recursive=False)
+        marks = storage.marks(gallery, scope, current_user_id())
+        settings = storage.get_view_settings(gallery, current_user_id())
+        siblings = ordered_files(
+            storage.list_media(gallery, scope), marks, settings, keep=item.path
+        )
         paths = [sibling.path for sibling in siblings]
         if item.path not in paths:  # removed by a scan since the lookup
             abort(404)
@@ -86,11 +84,14 @@ def register_image_routes(
                 "thumbnails",
             ),
             is_cover=cover is not None and cover.sha256 == item.sha256,
+            mark=marks.get(item.sha256, Mark()),
+            settings=settings,
+            here=url_for("image", gallery=gallery, file=item.path),
         )
 
     @app.post("/_cover/<gallery>/<path:file>")
     def cover(gallery: str, file: str) -> Response:
-        _reject_cross_site()
+        reject_cross_site()
         if gallery not in active_galleries():
             abort(404)
         item = storage.find_media(gallery, file)

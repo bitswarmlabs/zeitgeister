@@ -19,8 +19,21 @@
     { passive: true },
   );
 
+  // A page too short to scroll would otherwise never show the toolbar.
+  new ResizeObserver(() => {
+    if (document.documentElement.scrollHeight <= window.innerHeight) {
+      toolbar.classList.add("visible");
+    }
+  }).observe(document.body);
+
+  const dialog = document.querySelector("#filter");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   toolbar.addEventListener("click", (event) => {
+    if (event.target.closest("[data-open-filter]")) {
+      dialog.querySelector("form").reset(); // drop edits that were cancelled
+      dialog.showModal();
+      return;
+    }
     const button = event.target.closest("[data-scroll]");
     if (!button) return;
     window.scrollTo({

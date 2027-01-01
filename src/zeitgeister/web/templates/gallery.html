@@ -26,6 +26,15 @@
 {% endif %}
 
 {% if empty %}<p>No media found</p>{% endif %}
+{% if shown < total %}
+<form class="shown" method="post" action="{{ url_for('view', gallery=gallery.name) }}">
+  <input type="hidden" name="next" value="{{ here }}">
+  <input type="hidden" name="sort" value="{{ settings.sort }}">
+  <input type="hidden" name="descending" value="{{ 1 if settings.descending else 0 }}">
+  {{ shown }} of {{ total }} shown
+  <button type="submit">Clear filter</button>
+</form>
+{% endif %}
 {% include "partials/pagination.html" %}
 
 <footer>

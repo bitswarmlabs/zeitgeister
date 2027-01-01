@@ -16,12 +16,12 @@ This README describes the target application. Not all of it exists yet.
 | Breadcrumbs, pagination, `teaser`, `body`, `max_per_page` | done |
 | Image and video view, "Make Cover", floating toolbar (top, bottom, previous, next) | done |
 | Video poster frames | not started |
-| Ratings, flags, filtering and sorting | tables only |
+| Ratings, flags, filtering and sorting | done |
 | Slideshow | config only |
 | Theming, static generation and caching, Prometheus | not started |
 
-Suggested next step: `05-ratings-filter-sort`, whose controls and Filter dialog must apply to both
-tabs.
+Suggested next step: `06-slideshow`, a full-screen Ken Burns view that starts from the current image
+and follows the gallery's filter and sort.
 
 Known gaps in what exists:
 
@@ -36,11 +36,8 @@ Decide these before building the features that depend on them:
 - **Default gallery:** what does `default: true` change?
 - **Videos:** how they get a poster frame and duration (Pillow reads neither).
 - **Caching:** pages are scanned on every request, so cached HTML should be served only after a scan
-  reports no change. Rating and flag changes must also invalidate it.
+  reports no change. Rating, flag and filter/sort changes must also invalidate it.
 - **Static pages:** are rating and flag controls read-only without the server?
-- **Users:** who may make edits once there are accounts?
-- **Sticky settings:** stored in the browser or the database, per gallery or global?
-- **Videos in slideshows:** play to the end, or use the slide duration?
 - **Themes:** where user themes live and how the chosen theme is remembered.
 
 ## Application Architecture
@@ -73,6 +70,7 @@ Decide these before building the features that depend on them:
 - For a current Image Gallery, produce a "Ken Burns" style slideshow with configuration options:
     - Seconds per slide
     - Panning speed
+- A video slide loops until `seconds_per_slide` (default 5) has passed, then the slideshow advances.
 - When Slideshow Mode activated, the slideshow will begin with the current image within the viewframe and will also apply the current Filter and Sort settings to the slideshow.
 - Keyboard arrows can be used to navigate the slideshow forward and backward, and the slideshow will loop back to the beginning when it reaches the end of the gallery.
 - Slideshow mode should be 'full screen' and should hide all other UI elements
@@ -85,9 +83,18 @@ Decide these before building the features that depend on them:
 - `/<gallery>/<subdir>/index.html` - subgallery view.  each directory within gallery root becomes a subgallery, and requesting it scans that directory.  Subgalleries inherit the gallery's filter/sort settings and rating/flag controls. 
 - `/<gallery>/thumbnails.html`, `/<gallery>/<subdir>/thumbnails.html` - the Thumbnails tab, identical to `index.html` and the trailing-slash URL
 - `/<gallery>/originals.html`, `/<gallery>/<subdir>/originals.html` - the Originals tab.  All of these URLs scan the directory, so `index.html`, `thumbnails.html` and `originals.html` can't be subdirectory names: such directories are skipped with a warning.
-- `/<gallery>/<image>` - view of one image or video (slideshow and rating/flag controls are planned)
+- `/<gallery>/<image>` - view of one image or video, with rating/flag controls (slideshow is planned)
 - `/<gallery>/<subdir>/<image>` - the same for a file in a subdirectory
 - `POST /_cover/<gallery>/<path>` - make an image the gallery's cover
+- `POST /_rate/<gallery>/<path>` - set a file's rating (`rating` is 0–5; 0 clears it)
+- `POST /_flag/<gallery>/<path>` - flag or unflag a file (`flagged` is `1` or `0`)
+- `POST /_view/<gallery>` - save the gallery's filter and sort: `min_rating` (0–5), `flagged`
+  (`any`, `only`, `hide`), `name_contains`, `sort` (`name`, `rating`, `flagged`), `descending`
+  (`1` or `0`). `action=reset` restores the defaults. Omitted fields take their defaults.
+
+The last three take form data. With `Accept: application/json` they return the saved values as
+JSON; otherwise they redirect (303) to the local path in `next`, or to the file's or gallery's page.
+Invalid values return 400, unknown galleries or files 404, and cross-site requests 403.
 - `/prometheus` - Prometheus metrics endpoint
 - `/livez` - returns 200 while the server is running
 - `/readyz` - returns 200 while the server is running
@@ -103,9 +110,9 @@ recursive gallery, the server redirects to the URL with a trailing slash; otherw
 Image pages do not scan, so a new file appears after its gallery page is requested or
 `zeitgeister build` is run.
 
-There is no login yet. Anyone who can reach the server can use write actions such as "Make Cover",
-which are not tied to a user. Cross-site requests are rejected, but this is still a development
-server that must not face untrusted networks.
+There is no login yet. Anyone who can reach the server can use write actions. Ratings, flags and
+filter/sort settings are saved as the `admin` user; "Make Cover" isn't tied to a user. Cross-site
+requests are rejected, but this is still a development server that must not face untrusted networks.
 
 
 ## Media Scanning
@@ -152,8 +159,20 @@ They relate as `galleries.id = media.gid`, and `media.mid = images.mid` when `me
   with "Make Cover", or else the first indexed image by path, so a gallery shows a placeholder until
   it has been opened or `zeitgeister build` has run.
 - A gallery page shows a breadcrumb, the `body` (root page only), its subdirectories (first page only,
-  for `recursive` galleries) and the directory's own files, sorted by filename ignoring case.
-  Directories containing no media are not shown.
+  for `recursive` galleries) and the directory's own files, by default sorted by filename ignoring
+  case. Directories containing no media are not shown.
+- Both tabs and the image page have five stars and a flag button for each file. Clicking the current
+  rating clears it. With JavaScript they save in place; without it the page reloads. Flagged files
+  are outlined. Files start unrated and unflagged.
+- The toolbar's "Filter" button opens a dialog to filter by minimum rating, flagged status (any, only
+  flagged, hide flagged) and part of the filename (ignoring case), and to sort by filename, rating or
+  flagged, optionally descending. Ties are in filename order. The default shows everything by
+  filename. The dialog needs JavaScript.
+- Filter and sort settings are per gallery, stored in the database and apply to all its directories,
+  both tabs, pagination and image-page previous/next. Subdirectory tiles are not filtered or
+  re-sorted. While files are hidden the page shows "N of M shown" with a "Clear filter" button, which
+  keeps the sort. An image page opened directly is shown even if the filter hides it.
+- Changing a rating in place doesn't re-filter or re-sort the page until it is reloaded.
 - `?page=N` selects a page when `max_per_page` is set. Values out of range show the nearest page.
 - Each directory has two tabs with the same files, order and pages. **Thumbnails** (the default) is a
   grid. **Originals** lists one file per row: the full image fitted to the row (or a video
@@ -164,12 +183,14 @@ They relate as `galleries.id = media.gid`, and `media.mid = images.mid` when `me
   in the directory ("3 of 12"), previous and next links (no wrap-around) and a link back to the
   Thumbnails page containing it, even if you came from Originals.
 - On the image page, `←` and `→` go to the previous and next file and `Esc` returns to the gallery.
-  The arrow keys seek instead while a video has focus.
+  The arrow keys seek instead while a video has focus. While the Filter dialog is open these keys
+  belong to it, so `Esc` only closes it.
 - "Make Cover" (images only) sets the gallery's front-page thumbnail. There is one cover per gallery;
   subgallery tiles use their first image. The choice is stored by content hash, so it survives renames
   and moves. If that image is gone, the first image is used.
-- Gallery and image pages have a floating toolbar with "Top" and "Bottom" (plus "Previous" and "Next"
-  on the image page). It appears when scrolling down, hides when scrolling up, and needs JavaScript.
+- Gallery and image pages have a floating toolbar with "Top", "Bottom" and "Filter" (plus "Previous"
+  and "Next" on the image page). It appears when scrolling down and hides when scrolling up, stays
+  visible on pages too short to scroll, and needs JavaScript.
 - `teaser` and `body` are Markdown (CommonMark); raw HTML is escaped.
 - Only indexed files inside a gallery root are served. Originals support range requests and are
   revalidated by the browser.
@@ -226,8 +247,8 @@ src/zeitgeister/
   scanning/       filesystem scanner and scan service
   storage/        storage interface, SQLite backend, ORM schema, migrations/
   thumbnails/     thumbnail generation and cache
-  web/            Flask app, media and image routes, page listing, navigation, access-log handler,
-                  templates/, static/ (css/, js/)
+  web/            Flask app, media, image and mark routes, page listing, navigation, auth,
+                  access-log handler, templates/, static/ (css/, js/)
 tests/            pytest suite
 charts/zeitgeister/  Helm chart
 run/              container default config and Skaffold Helm values
@@ -302,7 +323,8 @@ SQLite, accessed through SQLAlchemy. `run` and `build` apply pending migrations 
 | `media` | every media file: gallery, owner, type, relative path, MIME type, size, mtime, SHA-256, `missing` |
 | `images`, `videos` | type-specific details for a `media` row: dimensions, duration (videos), JSON metadata |
 | `labels`, `image_labels` | labels and their assignment to content hashes |
-| `image_ratings` | per user and content hash: rating (0–5) and flag, for images and videos |
+| `image_ratings` | per user and content hash: rating (0–5) and flag, for images and videos; no row means unrated and unflagged |
+| `view_settings` | per user and gallery: filter and sort choices |
 | `migrations` | journal of every migration applied or reverted |
 
 Labels, ratings and flags are keyed by SHA-256, so they survive a file being moved or renamed.
@@ -315,6 +337,8 @@ Migration `0002` adds `media` and `videos`, rebuilds `images` around `mid`, and 
 
 Migration `0003` adds `galleries.cover_sha256`, the content hash of the chosen cover image. Rolling it
 back forgets the chosen covers.
+
+Migration `0004` adds `view_settings`. Rolling it back forgets the saved filter and sort choices.
 
 Migrations use Alembic and each one runs in a transaction. The schema `user_version` starts at 1
 and rises by one per migration (a rollback lowers it). It is recorded in each `migrations` row and
@@ -330,7 +354,7 @@ zeitgeister db rollback     # revert one step (asks first; can delete data)
 
 `run` and `build` upgrade again, so after a rollback, switch to the older application version before
 running them. To change the schema, edit `storage/schema.py` and add the next numbered revision
-(`0004`, `0005`, …; the number is the `user_version`) in
+(`0005`, `0006`, …; the number is the `user_version`) in
 `storage/migrations/versions/`; a test checks that the two match.
 
 ## Development

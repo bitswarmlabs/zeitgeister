@@ -130,6 +130,30 @@ class ImageLabel(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class ViewSetting(Base):
+    """A user's filter and sort choices for one gallery."""
+
+    __tablename__ = "view_settings"
+    __table_args__ = (
+        UniqueConstraint("user_id", "gallery_id"),
+        CheckConstraint("min_rating BETWEEN 0 AND 5", name="min_rating_range"),
+        CheckConstraint("flagged IN ('any', 'only', 'hide')", name="flagged"),
+        CheckConstraint("sort IN ('name', 'rating', 'flagged')", name="sort"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    gallery_id: Mapped[int] = mapped_column(
+        ForeignKey("galleries.id", ondelete="CASCADE")
+    )
+    min_rating: Mapped[int] = mapped_column(default=0)
+    flagged: Mapped[str] = mapped_column(default="any")
+    name_contains: Mapped[str] = mapped_column(default="")
+    sort: Mapped[str] = mapped_column(default="name")
+    descending: Mapped[bool] = mapped_column(default=False)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+
 class ImageRating(Base):
     """One user's rating and flag for a piece of content."""
 

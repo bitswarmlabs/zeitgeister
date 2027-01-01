@@ -170,6 +170,76 @@ footer {
   }
 }
 
+.marks,
+.marks form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.marks {
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+}
+
+.marks button {
+  padding: 0.1rem 0.15rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.marks .flag {
+  opacity: 0.5;
+}
+
+.marks .flag[aria-pressed="true"] {
+  color: #d93025;
+  opacity: 1;
+}
+
+.tile:has(.marks[data-flagged="true"]) .thumb,
+.originals li:has(.marks[data-flagged="true"]) img {
+  outline: 3px solid #d93025;
+  outline-offset: -3px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+.shown button {
+  margin-left: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: LinkText;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+dialog label {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+dialog label.check {
+  display: flex;
+}
+
+dialog .actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
 .toolbar {
   position: fixed;
   right: 1rem;
@@ -213,5 +283,14 @@ footer {
 
   a {
     color: #8ab4f8;
+  }
+
+  .shown button {
+    color: #8ab4f8;
+  }
+
+  dialog {
+    background: #222228;
+    color: #e6e6e6;
   }
 }

@@ -4,13 +4,15 @@ from functools import partial
 from flask import Flask, abort, render_template, request
 
 from zeitgeister.config import Config
-from zeitgeister.models import Gallery, ScanScope
+from zeitgeister.models import Gallery, Mark, ScanScope
 from zeitgeister.scanning import FilesystemScanner, InvalidSubdirError, ScanService
 from zeitgeister.storage import Storage
 from zeitgeister.thumbnails import ThumbnailService
+from zeitgeister.web.auth import current_user_id
 from zeitgeister.web.image import register_image_routes
-from zeitgeister.web.listing import paginate, split_directory
+from zeitgeister.web.listing import ordered_files, paginate, split_directory
 from zeitgeister.web.markdown import render_markdown
+from zeitgeister.web.marks import register_mark_routes
 from zeitgeister.web.media import media_blueprint
 from zeitgeister.web.navigation import ancestors, directory_url
 
@@ -81,7 +83,12 @@ def create_app(config: Config, storage: Storage) -> Flask:
         subgalleries, files = split_directory(
             list_media(gallery, ScanScope(subdir, current.recursive)), subdir
         )
-        page = paginate(files, request.args.get("page", "1"), current.max_per_page)
+        user = current_user_id()
+        settings = storage.get_view_settings(gallery, user)
+        marks = storage.marks(gallery, ScanScope(subdir, recursive=False), user)
+        shown = ordered_files(files, marks, settings)
+        page = paginate(shown, request.args.get("page", "1"), current.max_per_page)
+        view = "originals" if originals else ""
         parts = subdir.split("/") if subdir else []
         return render_template(
             "gallery.html",
@@ -93,12 +100,18 @@ def create_app(config: Config, storage: Storage) -> Flask:
             empty=not files and not subgalleries,
             page=page,
             report=report,
+            marks=marks,
+            unmarked=Mark(),
+            settings=settings,
+            shown=len(shown),
+            total=len(files),
+            # Canonical, so every URL of a page has the same content.
+            here=directory_url(current, subdir, page.number, view),
             tab="originals" if originals else "thumbnails",
             tab_url=partial(directory_url, current, subdir, 1),
-            page_url=partial(
-                directory_url, current, subdir, view="originals" if originals else ""
-            ),
+            page_url=partial(directory_url, current, subdir, view=view),
         )
 
     register_image_routes(app, storage, scanner, active_galleries)
+    register_mark_routes(app, storage, active_galleries)
     return app

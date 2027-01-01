@@ -1,0 +1,39 @@
+<dialog id="filter" aria-labelledby="filter-title">
+  <form method="post" action="{{ url_for('view', gallery=gallery.name) }}">
+    <h2 id="filter-title">Filter and sort</h2>
+    <input type="hidden" name="next" value="{{ here }}">
+    <label>Minimum rating
+      <select name="min_rating">
+        {% for number in range(6) %}
+        <option value="{{ number }}"{% if settings.min_rating == number %} selected{% endif %}>{{ number ~ '+ stars' if number else 'Any' }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Flagged
+      <select name="flagged">
+        {% for value, label in [('any', 'Any'), ('only', 'Only flagged'), ('hide', 'Hide flagged')] %}
+        <option value="{{ value }}"{% if settings.flagged == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Filename contains
+      <input type="text" name="name_contains" value="{{ settings.name_contains }}">
+    </label>
+    <label>Sort by
+      <select name="sort">
+        {% for value, label in [('name', 'Filename'), ('rating', 'Rating'), ('flagged', 'Flagged')] %}
+        <option value="{{ value }}"{% if settings.sort == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="descending" value="1"{% if settings.descending %} checked{% endif %}>
+      Descending
+    </label>
+    <div class="actions">
+      <button type="submit" name="action" value="apply">Apply</button>
+      <button type="submit" name="action" value="reset">Reset</button>
+      <button type="submit" formmethod="dialog">Cancel</button>
+    </div>
+  </form>
+</dialog>

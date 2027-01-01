@@ -1,5 +1,6 @@
 import logging
 from collections.abc import Collection
+from dataclasses import asdict, fields
 from datetime import datetime
 from pathlib import Path
 
@@ -23,12 +24,14 @@ from sqlalchemy.orm import Session
 from zeitgeister.models import (
     ContentInfo,
     Gallery,
+    Mark,
     MediaDetails,
     MediaItem,
     MediaKind,
     ScannedFile,
     ScanScope,
     SyncCounts,
+    ViewSettings,
 )
 from zeitgeister.storage import sync
 from zeitgeister.storage.base import (
@@ -37,7 +40,14 @@ from zeitgeister.storage.base import (
     Storage,
     resulting_version,
 )
-from zeitgeister.storage.schema import GalleryRecord, Image, Media, Video
+from zeitgeister.storage.schema import (
+    GalleryRecord,
+    Image,
+    ImageRating,
+    Media,
+    Video,
+    ViewSetting,
+)
 
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 
@@ -306,6 +316,103 @@ class SqliteStorage(Storage):
             .join(GalleryRecord, GalleryRecord.id == Media.gid)
             .where(GalleryRecord.name == gallery, GalleryRecord.active, ~Media.missing)
         )
+
+    def marks(self, gallery: str, scope: ScanScope, user_id: int) -> dict[str, Mark]:
+        query = (
+            self._present_media(gallery)
+            .join(
+                ImageRating,
+                (ImageRating.image_sha256 == Media.sha256)
+                & (ImageRating.user_id == user_id),
+            )
+            .with_only_columns(
+                Media.file_path, Media.sha256, ImageRating.rating, ImageRating.flagged
+            )
+        )
+        with Session(self.engine) as session:
+            return {
+                sha256: Mark(rating, flagged)
+                for path, sha256, rating, flagged in session.execute(query)
+                if scope.contains(path)
+            }
+
+    def set_rating(
+        self, gallery: str, path: str, rating: int, user_id: int
+    ) -> Mark | None:
+        if rating not in range(6):
+            raise ValueError(f"rating must be 0-5, not {rating!r}")
+        return self._set_mark(gallery, path, user_id, "rating", rating)
+
+    def set_flag(
+        self, gallery: str, path: str, flagged: bool, user_id: int
+    ) -> Mark | None:
+        return self._set_mark(gallery, path, user_id, "flagged", flagged)
+
+    def _set_mark(
+        self, gallery: str, path: str, user_id: int, field: str, value: int | bool
+    ) -> Mark | None:
+        engine = self.engine.execution_options(sqlite_begin="BEGIN IMMEDIATE")
+        with Session(engine) as session, session.begin():
+            media = session.scalar(
+                self._present_media(gallery).where(Media.file_path == path)
+            )
+            if media is None:
+                return None
+            record = session.scalar(
+                select(ImageRating).where(
+                    ImageRating.user_id == user_id,
+                    ImageRating.image_sha256 == media.sha256,
+                )
+            )
+            if record is None:
+                record = ImageRating(
+                    user_id=user_id,
+                    image_sha256=media.sha256,
+                    rating=0,
+                    flagged=False,
+                )
+                session.add(record)
+            record.media_id = media.mid
+            setattr(record, field, value)
+            return Mark(record.rating, record.flagged)
+
+    def get_view_settings(self, gallery: str, user_id: int) -> ViewSettings:
+        query = (
+            select(ViewSetting)
+            .join(GalleryRecord, GalleryRecord.id == ViewSetting.gallery_id)
+            .where(GalleryRecord.name == gallery, ViewSetting.user_id == user_id)
+        )
+        with Session(self.engine) as session:
+            row = session.scalar(query)
+            if row is None:
+                return ViewSettings()
+            return ViewSettings(
+                **{f.name: getattr(row, f.name) for f in fields(ViewSettings)}
+            )
+
+    def set_view_settings(
+        self, gallery: str, settings: ViewSettings, user_id: int
+    ) -> bool:
+        engine = self.engine.execution_options(sqlite_begin="BEGIN IMMEDIATE")
+        with Session(engine) as session, session.begin():
+            gid = session.scalar(
+                select(GalleryRecord.id).where(
+                    GalleryRecord.name == gallery, GalleryRecord.active
+                )
+            )
+            if gid is None:
+                return False
+            row = session.scalar(
+                select(ViewSetting).where(
+                    ViewSetting.user_id == user_id, ViewSetting.gallery_id == gid
+                )
+            )
+            if row is None:
+                row = ViewSetting(user_id=user_id, gallery_id=gid)
+                session.add(row)
+            for name, value in asdict(settings).items():
+                setattr(row, name, value)
+            return True
 
     def _present_details(
         self, gallery: str

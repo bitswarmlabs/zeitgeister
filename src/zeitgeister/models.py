@@ -20,6 +20,41 @@ RESERVED_NAMES = frozenset({"static", "livez", "readyz", "healthz", "prometheus"
 # Page URLs inside a directory, so no subdirectory may use them.
 PAGE_NAMES = frozenset({"index.html", "thumbnails.html", "originals.html"})
 
+# Every edit is made as this user until there are accounts.
+ADMIN_USER_ID = 1
+
+FLAG_FILTERS = ("any", "only", "hide")
+SORT_KEYS = ("name", "rating", "flagged")
+
+
+@dataclass(frozen=True)
+class Mark:
+    rating: int = 0  # 0 is unrated
+    flagged: bool = False
+
+
+@dataclass(frozen=True)
+class ViewSettings:
+    """One user's sticky filter and sort choices for a gallery."""
+
+    min_rating: int = 0
+    flagged: str = "any"
+    name_contains: str = ""
+    sort: str = "name"
+    descending: bool = False
+
+    def __post_init__(self) -> None:
+        if self.min_rating not in range(6):
+            raise ValueError(f"min_rating must be 0-5, not {self.min_rating!r}")
+        if self.flagged not in FLAG_FILTERS:
+            raise ValueError(f"flagged must be one of {FLAG_FILTERS}")
+        if self.sort not in SORT_KEYS:
+            raise ValueError(f"sort must be one of {SORT_KEYS}")
+
+    @property
+    def filtering(self) -> bool:
+        return bool(self.min_rating or self.flagged != "any" or self.name_contains)
+
 
 class Model(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")

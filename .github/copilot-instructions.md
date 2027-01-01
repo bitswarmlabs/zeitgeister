@@ -61,4 +61,4 @@ skaffold run -p dev
 
 - Project SDK: the interpreter at `.venv/bin/python`. Mark `src/` as Sources Root and `tests/` as Test Sources Root.
 - `.idea/`, `*.iml`, `.venv/` are git-ignored; do not commit IDE files.
-- Prompts in `.github/prompts/` are numbered build steps; `00`–`04` are already implemented.
+- Prompts in `.github/prompts/` are numbered build steps; `00`–`05` are already implemented.

@@ -7,11 +7,13 @@ from pathlib import Path
 from zeitgeister.models import (
     ContentInfo,
     Gallery,
+    Mark,
     MediaDetails,
     MediaItem,
     ScannedFile,
     ScanScope,
     SyncCounts,
+    ViewSettings,
 )
 
 
@@ -104,6 +106,32 @@ class Storage(ABC):
     @abstractmethod
     def find_image_source(self, sha256: str) -> tuple[Path, str] | None:
         """Gallery root and relative path of a present image with this hash."""
+
+    @abstractmethod
+    def marks(self, gallery: str, scope: ScanScope, user_id: int) -> dict[str, Mark]:
+        """A user's ratings and flags by content hash, for present media in scope."""
+
+    @abstractmethod
+    def set_rating(
+        self, gallery: str, path: str, rating: int, user_id: int
+    ) -> Mark | None:
+        """Rate a present file (0 clears); None if there is no such file."""
+
+    @abstractmethod
+    def set_flag(
+        self, gallery: str, path: str, flagged: bool, user_id: int
+    ) -> Mark | None:
+        """Flag or unflag a present file; None if there is no such file."""
+
+    @abstractmethod
+    def get_view_settings(self, gallery: str, user_id: int) -> ViewSettings:
+        """The stored settings, or the defaults."""
+
+    @abstractmethod
+    def set_view_settings(
+        self, gallery: str, settings: ViewSettings, user_id: int
+    ) -> bool:
+        """Store settings for an active gallery; False if there is none."""
 
     @abstractmethod
     def close(self) -> None: ...
