@@ -26,6 +26,7 @@ from zeitgeister.web.pages import (
     directories_of,
     directory_context,
     files_in,
+    front_page_sections,
     image_context,
     visible_media,
 )
@@ -164,16 +165,10 @@ class StaticSiteBuilder:
         return result
 
     def _front_page(self, app: StaticApp, emit, active: set[str]) -> None:
-        galleries = [
-            (g, self.storage.get_cover(g.name))
-            for g in self.config.galleries
-            if g.name in active
-        ]
-        galleries.sort(key=lambda pair: pair[0].sort_key)
+        current = {g.name: g for g in self.config.galleries if g.name in active}
+        sections = front_page_sections(self.storage, current)
         with app.rendering("index.html", GLOBAL):
-            emit(
-                "index.html", render_template("index.html", galleries=galleries), GLOBAL
-            )
+            emit("index.html", render_template("index.html", sections=sections), GLOBAL)
 
     def _gallery(self, app: StaticApp, gallery: Gallery, emit, options) -> None:
         name = gallery.name

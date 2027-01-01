@@ -57,6 +57,32 @@ class GalleryRecord(Base):
     static_locked: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
+class SectionRecord(Base):
+    __tablename__ = "sections"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(unique=True)  # the `id` in the config
+    name: Mapped[str]
+    is_default: Mapped[bool] = mapped_column(default=False)
+    weight: Mapped[int] = mapped_column(default=0)
+    # False once a section leaves the config; its rows are kept.
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class GallerySection(Base):
+    """Membership: a gallery can be in many sections and a section holds many galleries."""
+
+    __tablename__ = "gallery_sections"
+
+    gallery_id: Mapped[int] = mapped_column(
+        ForeignKey("galleries.id", ondelete="CASCADE"), primary_key=True
+    )
+    section_id: Mapped[int] = mapped_column(
+        ForeignKey("sections.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+
+
 class DirectoryCover(Base):
     """Chosen cover per directory, so every gallery showing it agrees."""
 

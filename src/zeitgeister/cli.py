@@ -59,7 +59,7 @@ def _storage(config: Config) -> Iterator[Storage]:
 def _prepare_database(config: Config) -> None:
     with _storage(config) as storage:
         storage.migrate()
-        storage.sync_galleries(config.galleries)
+        storage.sync_galleries(config.galleries, config.effective_sections)
 
 
 @main.command()

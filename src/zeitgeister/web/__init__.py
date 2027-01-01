@@ -18,7 +18,7 @@ from zeitgeister.web.lock import register_lock_routes
 from zeitgeister.web.markdown import render_markdown, utc_minute
 from zeitgeister.web.marks import register_mark_routes
 from zeitgeister.web.media import media_blueprint
-from zeitgeister.web.pages import directory_context
+from zeitgeister.web.pages import directory_context, front_page_sections
 from zeitgeister.web.slideshow import register_slideshow_routes
 
 
@@ -76,12 +76,8 @@ def create_app(
     @app.get("/index.html")
     @app.get("/")
     def index() -> str:
-        galleries = [
-            (gallery, storage.get_cover(name))
-            for name, gallery in active_galleries().items()
-        ]
-        galleries.sort(key=lambda pair: pair[0].sort_key)
-        return render_template("index.html", galleries=galleries)
+        sections = front_page_sections(storage, active_galleries())
+        return render_template("index.html", sections=sections)
 
     @app.get("/healthz")
     @app.get("/livez")

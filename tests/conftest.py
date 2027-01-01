@@ -15,7 +15,7 @@ def make_app():
         storage = SqliteStorage(config.database_url)
         opened.append(storage)
         storage.migrate()
-        storage.sync_galleries(config.galleries)
+        storage.sync_galleries(config.galleries, config.effective_sections)
         return create_app(config, storage)
 
     yield make

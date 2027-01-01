@@ -73,7 +73,8 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
 
 ## Gallery View
 
-- The front page lists each gallery with its cover, title and `teaser`. The cover is the image chosen
+- The front page groups galleries into sections (by `weight`, then `name`; a gallery may be in several,
+  and one without `sections` is in the default section), each listing its galleries with cover, title and `teaser`. The cover is the image chosen
   with "Make Cover", or else the first indexed image by path, so a gallery shows a placeholder until
   it has been opened or `zeitgeister build` has run.
 - A gallery page shows a breadcrumb, the `body` (root page only), the files, then a Subgalleries

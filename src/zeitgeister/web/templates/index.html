@@ -3,15 +3,18 @@
 
 {% block content %}
 <h1>{{ site_name }}</h1>
-{% if galleries %}
-<ul class="grid">
-  {% for gallery, cover in galleries %}
-  {% call tile(url_for('gallery', gallery=gallery.name), gallery.title, cover) %}
-    {% if gallery.teaser %}<div class="teaser">{{ gallery.teaser|markdown }}</div>{% endif %}
-  {% endcall %}
-  {% endfor %}
-</ul>
+{% for section, galleries in sections %}
+<section class="section">
+  {% if sections|length > 1 %}<h2>{{ section.name }}</h2>{% endif %}
+  <ul class="grid">
+    {% for gallery, cover in galleries %}
+    {% call tile(url_for('gallery', gallery=gallery.name), gallery.title, cover) %}
+      {% if gallery.teaser %}<div class="teaser">{{ gallery.teaser|markdown }}</div>{% endif %}
+    {% endcall %}
+    {% endfor %}
+  </ul>
+</section>
 {% else %}
 <p>No galleries configured.</p>
-{% endif %}
+{% endfor %}
 {% endblock %}

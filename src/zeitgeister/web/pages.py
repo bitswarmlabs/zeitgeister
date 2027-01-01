@@ -6,9 +6,40 @@ from functools import partial
 from typing import Any
 from urllib.parse import urlencode
 
-from zeitgeister.models import Gallery, Mark, MediaItem, ViewSettings, is_under
+from zeitgeister.models import (
+    Gallery,
+    Mark,
+    MediaItem,
+    Section,
+    ViewSettings,
+    is_under,
+)
+from zeitgeister.storage import Storage
 from zeitgeister.web.listing import ordered_files, paginate, split_directory
 from zeitgeister.web.navigation import ancestors, directory_url
+
+
+def front_page_sections(
+    storage: Storage, galleries: Mapping[str, Gallery]
+) -> list[tuple[Section, list[tuple[Gallery, MediaItem | None]]]]:
+    """Sections by weight then name, each with its galleries and their covers.
+
+    `galleries` are the active ones by name. Sections with none are left out.
+    """
+    grouped = []
+    for section, names in storage.list_sections():
+        members = sorted(
+            (galleries[name] for name in names if name in galleries),
+            key=lambda gallery: gallery.sort_key,
+        )
+        if members:
+            grouped.append(
+                (
+                    section,
+                    [(gallery, storage.get_cover(gallery.name)) for gallery in members],
+                )
+            )
+    return grouped
 
 
 def visible_media[T: MediaItem](

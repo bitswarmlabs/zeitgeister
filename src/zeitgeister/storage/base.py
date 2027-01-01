@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -12,6 +12,7 @@ from zeitgeister.models import (
     MediaItem,
     ScannedFile,
     ScanScope,
+    Section,
     SyncCounts,
     ViewSettings,
 )
@@ -50,7 +51,18 @@ class Storage(ABC):
     def history(self) -> list[JournalEntry]: ...
 
     @abstractmethod
-    def sync_galleries(self, galleries: list[Gallery]) -> None: ...
+    def sync_galleries(
+        self, galleries: list[Gallery], sections: Sequence[Section] = ()
+    ) -> None:
+        """Record the configured galleries and sections, and who is in which.
+
+        A gallery without `sections` joins the default section; with none given,
+        that is a built-in "Default".
+        """
+
+    @abstractmethod
+    def list_sections(self) -> list[tuple[Section, list[str]]]:
+        """Active sections by weight then name, each with its active galleries' names."""
 
     @abstractmethod
     def list_galleries(self) -> list[Gallery]: ...

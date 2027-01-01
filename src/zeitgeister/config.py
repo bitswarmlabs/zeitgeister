@@ -14,7 +14,13 @@ from pydantic import (
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
-from zeitgeister.models import Gallery, Model, NonEmptyStr
+from zeitgeister.models import (
+    DEFAULT_SECTION,
+    Gallery,
+    Model,
+    NonEmptyStr,
+    Section,
+)
 
 DEFAULT_DATABASE_URL = "sqlite:////data/zeitgeister.db"
 DEFAULT_DATA_DIR = Path("/data")
@@ -71,6 +77,7 @@ class Config(Model):
     database_url: str = DEFAULT_DATABASE_URL
     data_dir: Path = DEFAULT_DATA_DIR
     galleries: list[Gallery] = Field(default_factory=list)
+    sections: list[Section] = Field(default_factory=list)
     slideshow: SlideshowConfig = SlideshowConfig()
     thumbnails: ThumbnailConfig = ThumbnailConfig()
     static: StaticConfig = StaticConfig()
@@ -78,6 +85,19 @@ class Config(Model):
     @property
     def static_output_dir(self) -> Path:
         return self.static.output_dir or self.data_dir / "site"
+
+    @property
+    def effective_sections(self) -> list[Section]:
+        """The configured sections, plus a "Default" one if none is marked default."""
+        if any(section.is_default for section in self.sections):
+            return list(self.sections)
+        return [*self.sections, DEFAULT_SECTION]
+
+    def section_ids(self, gallery: Gallery) -> list[str]:
+        """The sections a gallery is in; without a `sections` list, the default one."""
+        if gallery.sections is not None:
+            return list(gallery.sections)
+        return [next(s.id for s in self.effective_sections if s.is_default)]
 
     @field_validator("database_url")
     @classmethod
@@ -111,6 +131,40 @@ class Config(Model):
                 f"only one gallery may be the default, got: {', '.join(defaults)}"
             )
         return value
+
+    @field_validator("sections")
+    @classmethod
+    def _valid_sections(cls, value: list[Section]) -> list[Section]:
+        for label, values in (
+            ("ids", [s.id for s in value]),
+            ("names", [s.name.lower() for s in value]),
+        ):
+            duplicates = sorted({v for v in values if values.count(v) > 1})
+            if duplicates:
+                raise ValueError(f"duplicate section {label}: {', '.join(duplicates)}")
+        defaults = [s.id for s in value if s.is_default]
+        if len(defaults) > 1:
+            raise ValueError(
+                f"only one section may be the default, got: {', '.join(defaults)}"
+            )
+        if not defaults and any(s.id == DEFAULT_SECTION.id for s in value):
+            raise ValueError(
+                f"section {DEFAULT_SECTION.id!r} must have is_default: true "
+                "(or mark another section as the default)"
+            )
+        return value
+
+    @model_validator(mode="after")
+    def _galleries_name_known_sections(self) -> Self:
+        known = {section.id for section in self.effective_sections}
+        for gallery in self.galleries:
+            unknown = [s for s in gallery.sections or [] if s not in known]
+            if unknown:
+                raise ValueError(
+                    f"gallery {gallery.name!r} names unknown sections: "
+                    f"{', '.join(unknown)}"
+                )
+        return self
 
     @model_validator(mode="after")
     def _valid_slideshow_overrides(self) -> Self:

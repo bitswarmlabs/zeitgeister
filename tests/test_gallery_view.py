@@ -252,3 +252,50 @@ def test_front_page_orders_galleries_by_weight_then_sort_value(tmp_path, make_ap
 
     order = [html.index(f'href="/{name}/"') for name in "dbac"]
     assert order == sorted(order)
+
+
+def _sections_config(tmp_path, sections, galleries):
+    body = ""
+    for name, in_sections in galleries:
+        (tmp_path / name).mkdir(exist_ok=True)
+        body += f"  - name: {name}\n    path: {tmp_path / name}\n"
+        if in_sections is not None:
+            body += f"    sections: {in_sections}\n"
+    path = tmp_path / "sections.yaml"
+    path.write_text(
+        f"name: T\ndatabase_url: sqlite:///{tmp_path}/s.db\ndata_dir: {tmp_path}/data\n"
+        f"sections:\n{sections}galleries:\n{body}",
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_front_page_groups_galleries_into_sections(tmp_path, make_app):
+    path = _sections_config(
+        tmp_path,
+        "  - {id: default, name: Default, is_default: true, weight: -10}\n"
+        "  - {id: b, name: Beta, weight: 1}\n"
+        "  - {id: a, name: Alpha, weight: 1}\n"
+        "  - {id: empty, name: Empty, weight: 2}\n",
+        [("one", "[a, default]"), ("two", "[b]"), ("three", None)],
+    )
+
+    html = make_app(path).test_client().get("/").get_data(as_text=True)
+
+    heads = [html.index(f"<h2>{n}</h2>") for n in ("Default", "Alpha", "Beta")]
+    assert heads == sorted(heads)
+    assert "<h2>Empty</h2>" not in html
+    assert html.count('href="/one/"') == 2
+    default_part = html[heads[0] : heads[1]]
+    assert 'href="/three/"' in default_part and 'href="/one/"' in default_part
+    assert 'href="/two/"' not in default_part
+
+
+def test_unknown_section_is_rejected(tmp_path):
+    import pytest
+
+    from zeitgeister.config import ConfigError, load_config
+
+    path = _sections_config(tmp_path, "  - {id: a, name: A}\n", [("one", "[nope]")])
+    with pytest.raises(ConfigError):
+        load_config(path)

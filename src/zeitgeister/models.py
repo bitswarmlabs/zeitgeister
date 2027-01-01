@@ -81,6 +81,32 @@ class SlideshowOverrides(Model):
     loop: StrictBool | None = None
 
 
+class Section(Model):
+    """A group of galleries on the front page. A gallery may be in several."""
+
+    id: NonEmptyStr
+    name: NonEmptyStr
+    is_default: StrictBool = False  # holds galleries that name no sections
+    weight: int = Field(default=0, strict=True)  # lower comes first
+
+    @field_validator("id")
+    @classmethod
+    def _slug(cls, value: str) -> str:
+        if not GALLERY_NAME.fullmatch(value):
+            raise ValueError(
+                f"{value!r} is not an identifier: use letters, digits, '-' and '_', "
+                "starting with a letter or digit"
+            )
+        return value
+
+    @property
+    def sort_key(self) -> tuple[int, str, str]:
+        return self.weight, self.name.lower(), self.name
+
+
+DEFAULT_SECTION = Section(id="default", name="Default", is_default=True)
+
+
 class Gallery(Model):
     name: NonEmptyStr
     display_name: NonEmptyStr | None = None
@@ -92,6 +118,15 @@ class Gallery(Model):
     max_per_page: int = Field(default=0, ge=0, strict=True)  # 0 is unlimited
     weight: int = Field(default=0, strict=True)  # lower comes first on the front page
     slideshow: SlideshowOverrides | None = None
+    # Ids of the sections it belongs to; None means the default section.
+    sections: list[NonEmptyStr] | None = Field(default=None, min_length=1)
+
+    @field_validator("sections")
+    @classmethod
+    def _unique_sections(cls, value: list[str] | None) -> list[str] | None:
+        if value and len(set(value)) != len(value):
+            raise ValueError("a section is listed more than once")
+        return value
 
     @field_validator("name")
     @classmethod

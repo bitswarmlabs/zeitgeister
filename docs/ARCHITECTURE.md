@@ -138,6 +138,9 @@ Migration `0004` adds `view_settings`. Rolling it back forgets the saved filter 
 Migration `0008` adds `hidden_media` (content hashes hidden for everyone) and `view_settings.show_hidden`.
 Rolling it back unhides everything.
 
+Migration `0009` adds `sections` and the `gallery_sections` association (a gallery can be in many
+sections). Both are rebuilt from the config on every sync. Rolling it back drops them.
+
 Migrations use Alembic and each one runs in a transaction. The schema `user_version` starts at 1
 and rises by one per migration (a rollback lowers it). It is recorded in each `migrations` row and
 mirrored in SQLite's `PRAGMA user_version`. On startup, pending migrations are applied in order.

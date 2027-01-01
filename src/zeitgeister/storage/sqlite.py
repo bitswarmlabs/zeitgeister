@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import asdict, fields
 from datetime import datetime
 from pathlib import Path
@@ -12,6 +12,7 @@ from sqlalchemy import (
     Engine,
     Select,
     create_engine,
+    delete,
     event,
     func,
     inspect,
@@ -23,6 +24,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from zeitgeister.models import (
+    DEFAULT_SECTION,
     ContentInfo,
     Gallery,
     Mark,
@@ -31,6 +33,7 @@ from zeitgeister.models import (
     MediaKind,
     ScannedFile,
     ScanScope,
+    Section,
     SyncCounts,
     ViewSettings,
 )
@@ -44,10 +47,12 @@ from zeitgeister.storage.base import (
 from zeitgeister.storage.schema import (
     DirectoryCover,
     GalleryRecord,
+    GallerySection,
     HiddenMedia,
     Image,
     ImageRating,
     Media,
+    SectionRecord,
     Video,
     ViewSetting,
 )
@@ -151,7 +156,13 @@ class SqliteStorage(Storage):
                 for row in connection.execute(query).mappings()
             ]
 
-    def sync_galleries(self, galleries: list[Gallery]) -> None:
+    def sync_galleries(
+        self, galleries: list[Gallery], sections: Sequence[Section] = ()
+    ) -> None:
+        sections = list(sections)
+        if not any(section.is_default for section in sections):
+            sections.append(DEFAULT_SECTION)
+        default = next(section.id for section in sections if section.is_default)
         with Session(self.engine) as session, session.begin():
             records = {
                 record.name: record for record in session.scalars(select(GalleryRecord))
@@ -169,6 +180,69 @@ class SqliteStorage(Storage):
                 record.weight = gallery.weight
                 record.sort_value = gallery.sort_value
                 record.active = True
+            session.flush()
+            self._sync_sections(session, galleries, sections, default)
+
+    @staticmethod
+    def _sync_sections(
+        session: Session,
+        galleries: list[Gallery],
+        sections: list[Section],
+        default: str,
+    ) -> None:
+        stored = {r.slug: r for r in session.scalars(select(SectionRecord))}
+        for record in stored.values():
+            record.active = False
+        for section in sections:
+            record = stored.get(section.id)
+            if record is None:
+                record = SectionRecord(slug=section.id)
+                session.add(record)
+                stored[section.id] = record
+            record.name = section.name
+            record.is_default = section.is_default
+            record.weight = section.weight
+            record.active = True
+        session.flush()
+
+        galleries_by_name = {r.name: r for r in session.scalars(select(GalleryRecord))}
+        session.execute(delete(GallerySection))
+        for gallery in galleries:
+            chosen = gallery.sections if gallery.sections is not None else [default]
+            for slug in dict.fromkeys(chosen):
+                session.add(
+                    GallerySection(
+                        gallery_id=galleries_by_name[gallery.name].id,
+                        section_id=stored[slug].id,
+                    )
+                )
+
+    def list_sections(self) -> list[tuple[Section, list[str]]]:
+        """Active sections by weight then name, with their active galleries' names."""
+        with Session(self.engine) as session:
+            members: dict[int, list[str]] = {}
+            rows = session.execute(
+                select(GallerySection.section_id, GalleryRecord.name)
+                .join(GalleryRecord, GalleryRecord.id == GallerySection.gallery_id)
+                .where(GalleryRecord.active)
+            )
+            for section_id, name in rows:
+                members.setdefault(section_id, []).append(name)
+            found = [
+                (
+                    Section(
+                        id=record.slug,
+                        name=record.name,
+                        is_default=record.is_default,
+                        weight=record.weight,
+                    ),
+                    sorted(members.get(record.id, [])),
+                )
+                for record in session.scalars(
+                    select(SectionRecord).where(SectionRecord.active)
+                )
+            ]
+        return sorted(found, key=lambda pair: pair[0].sort_key)
 
     def list_galleries(self) -> list[Gallery]:
         query = (
@@ -177,6 +251,13 @@ class SqliteStorage(Storage):
             .order_by(GalleryRecord.weight, GalleryRecord.sort_value, GalleryRecord.id)
         )
         with Session(self.engine) as session:
+            slugs: dict[int, list[str]] = {}
+            for gallery_id, slug in session.execute(
+                select(GallerySection.gallery_id, SectionRecord.slug)
+                .join(SectionRecord, SectionRecord.id == GallerySection.section_id)
+                .order_by(SectionRecord.id)
+            ):
+                slugs.setdefault(gallery_id, []).append(slug)
             # Stored rows were validated on the way in; a folder may since have gone.
             return [
                 Gallery.model_construct(
@@ -185,6 +266,7 @@ class SqliteStorage(Storage):
                     recursive=record.recursive,
                     default=record.is_default,
                     weight=record.weight,
+                    sections=slugs.get(record.id),
                 )
                 for record in session.scalars(query)
             ]

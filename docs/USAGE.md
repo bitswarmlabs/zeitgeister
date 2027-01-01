@@ -51,6 +51,12 @@ thumbnails:
 - Everything is optional, and a missing or empty file gives the defaults: `name` is `My Galleries`,
   `webserver` is `localhost:8080`, `galleries` is empty, and `slideshow` and `thumbnails` are as
   above. Unknown keys are rejected.
+- `sections` groups galleries on the front page. Each has an `id` (URL-friendly), a `name`, an optional
+  `weight` (default 0) and an optional `is_default`. Sections are shown by `weight`, then `name`;
+  empty ones are hidden, and the headings are omitted when only one section is shown. A gallery lists
+  the section ids it belongs to in `sections: [...]` (several are allowed); one without that field
+  belongs to the default section. If no section has `is_default`, a built-in "Default" is added.
+  Unknown section ids are rejected.
 - The `ZEITGEISTER_HOST` environment variable changes the default `webserver.host`. The Docker image
   sets it to `0.0.0.0`.
 - `data_dir` holds generated files and defaults to `/data`. Set it when running outside a container.
