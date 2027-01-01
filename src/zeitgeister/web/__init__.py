@@ -12,6 +12,8 @@ def create_app(config: Config) -> Flask:
         return "Zeitgeister", 200
 
     @app.get("/healthz")
+    @app.get("/livez")
+    @app.get("/readyz")
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
 

@@ -79,6 +79,12 @@ ruff check . && ruff format --check .
 zeitgeister run
 ```
 
+## Health Endpoints
+
+`/livez`, `/readyz` and `/healthz` return 200 while the server is running.
+`zeitgeister run` leaves `/livez` and `/readyz` requests out of the access log.
+`/readyz` does not yet check storage or galleries.
+
 ## Docker
 
 ```sh

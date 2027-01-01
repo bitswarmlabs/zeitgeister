@@ -23,6 +23,7 @@ manifests:
         setValueTemplates:
           volumes[0].hostPath.path: "{{.PWD}}/config.yaml"
           volumes[1].hostPath.path: "{{.PWD}}/data"
+
 portForward:
   - resourceType: service
     resourceName: zeitgeister

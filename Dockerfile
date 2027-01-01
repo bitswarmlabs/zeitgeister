@@ -6,13 +6,13 @@ FROM python:${PYTHON_VERSION}-alpine AS builder
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
-RUN python -m venv /opt/venv
+RUN python -m venv /app
 
 WORKDIR /build
 COPY pyproject.toml ./
 COPY src ./src
-RUN /opt/venv/bin/pip install . \
-    && /opt/venv/bin/pip uninstall --yes pip
+RUN /app/bin/pip install . \
+    && /app/bin/pip uninstall --yes pip
 
 FROM python:${PYTHON_VERSION}-alpine
 
@@ -24,7 +24,7 @@ RUN addgroup -S -g 10001 zeitgeister \
     && adduser -S -D -H -u 10001 -G zeitgeister zeitgeister \
     && install -d -o zeitgeister -g zeitgeister /data
 
-COPY --from=builder /opt/venv /app
+COPY --from=builder /app /app
 COPY run/config.yaml /etc/zeitgeister/config.yaml
 
 USER 10001:10001

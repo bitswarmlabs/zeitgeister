@@ -5,6 +5,7 @@ import click
 from zeitgeister.config import load_config
 from zeitgeister.storage import SqliteStorage
 from zeitgeister.web import create_app
+from zeitgeister.web.logging import QuietProbeRequestHandler
 
 
 @click.group()
@@ -27,7 +28,11 @@ def run(context: click.Context) -> None:
         raise click.ClickException(str(exc)) from exc
 
     app = create_app(config)
-    app.run(host=config.webserver.host, port=config.webserver.port)
+    app.run(
+        host=config.webserver.host,
+        port=config.webserver.port,
+        request_handler=QuietProbeRequestHandler,
+    )
 
 
 @main.command()
