@@ -1,21 +1,3 @@
-volumeMounts:
-  - name: config
-    mountPath: /etc/zeitgeister/config.yaml
-  - name: data
-    mountPath: /data
-  - name: galleries
-    mountPath: /galleries
-
-volumes:
-  - name: config
-    hostPath:
-      type: File
-      path: ./config.yaml
-  - name: data
-    hostPath:
-      type: Directory
-      path: ./data
-  - name: galleries
-    hostPath:
-      type: Directory
-      path: /Users/206623817/Library/CloudStorage/Dropbox-Personal
+# base values.yaml for zeitgeister helm chart
+---
+replicaCount: 1

@@ -10,15 +10,6 @@ build:
       docker:
         dockerfile: Dockerfile
 
-profiles:
-  - name: dev
-    activation:
-      - command: dev
-      - command: run
-    build:
-      local:
-        push: false
-
 manifests:
   helm:
     releases:
@@ -26,12 +17,43 @@ manifests:
         chartPath: charts/zeitgeister
         valuesFiles:
           - run/values.yaml
-        setValueTemplates:
-          volumes[0].hostPath.path: "{{.PWD}}/config.yaml"
-          volumes[1].hostPath.path: "{{.PWD}}/data"
 
-portForward:
-  - resourceType: service
-    resourceName: zeitgeister
-    port: 80
-    localPort: 8080
+profiles:
+  - name: dev
+    activation:
+      - command: dev
+    build:
+      local:
+        push: false
+    manifests:
+      helm:
+        releases:
+          - name: zeitgeister
+            chartPath: charts/zeitgeister
+            valuesFiles:
+              - run/values.yaml
+              - run/values-dev.yaml
+            setValueTemplates:
+              volumes[0].hostPath.path: "{{.PWD}}/config.yaml"
+              volumes[1].hostPath.path: "{{.PWD}}/data"
+
+  - name: local
+    build:
+      local:
+        push: false
+    manifests:
+      helm:
+        releases:
+          - name: zeitgeister
+            chartPath: charts/zeitgeister
+            valuesFiles:
+              - run/values.yaml
+              - run/values-local.yaml
+            setValueTemplates:
+              volumes[0].hostPath.path: "{{.PWD}}/config.yaml"
+              volumes[1].hostPath.path: "{{.PWD}}/data"
+    portForward:
+      - resourceType: service
+        resourceName: zeitgeister
+        port: 80
+        localPort: 8080
