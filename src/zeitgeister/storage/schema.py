@@ -51,12 +51,20 @@ class GalleryRecord(Base):
     # False once a gallery leaves the config; its rows are kept.
     active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
-    # Content hash, so the chosen cover survives renames and moves.
-    cover_sha256: Mapped[str | None] = mapped_column(String(64))
     weight: Mapped[int] = mapped_column(default=0, server_default="0")
     sort_value: Mapped[str] = mapped_column(default="", server_default="")
     # While locked, the gallery's static pages are frozen.
     static_locked: Mapped[bool] = mapped_column(default=False, server_default=false())
+
+
+class DirectoryCover(Base):
+    """Chosen cover per directory, so every gallery showing it agrees."""
+
+    __tablename__ = "directory_covers"
+
+    path: Mapped[str] = mapped_column(primary_key=True)  # absolute directory
+    # Content hash, so the chosen cover survives renames and moves.
+    cover_sha256: Mapped[str] = mapped_column(String(64))
 
 
 class Media(Base):

@@ -41,6 +41,7 @@ from zeitgeister.storage.base import (
     resulting_version,
 )
 from zeitgeister.storage.schema import (
+    DirectoryCover,
     GalleryRecord,
     Image,
     ImageRating,
@@ -266,36 +267,58 @@ class SqliteStorage(Storage):
             found = session.execute(query).first()
             return _details(*found) if found else None
 
-    def get_cover(self, gallery: str) -> MediaItem | None:
-        query = (
-            self._present_media(gallery)
-            .where(
-                Media.type == MediaKind.IMAGE.value,
-                Media.sha256 == GalleryRecord.cover_sha256,
-            )
-            .order_by(Media.file_path)
-            .limit(1)
-        )
+    def covers(self, gallery: str) -> dict[str, str]:
         with Session(self.engine) as session:
-            row = session.scalar(query)
-            if row:
-                return _item(row)
-        return self.first_image(gallery)
+            root = session.scalar(
+                select(GalleryRecord.path).where(
+                    GalleryRecord.name == gallery, GalleryRecord.active
+                )
+            )
+            if root is None:
+                return {}
+            root = root.rstrip("/")
+            return {
+                row.path.removeprefix(root).lstrip("/"): row.cover_sha256
+                for row in session.scalars(select(DirectoryCover))
+                if row.path == root or row.path.startswith(f"{root}/")
+            }
 
-    def set_cover(self, gallery: str, sha256: str) -> bool:
+    def get_cover(self, gallery: str, subdir: str = "") -> MediaItem | None:
+        chosen = self.covers(gallery).get(subdir)
+        scope = ScanScope(subdir, recursive=True)
+        images = [
+            item
+            for item in self.list_media(gallery, scope)
+            if item.kind is MediaKind.IMAGE
+        ]
+        for item in images:
+            if item.sha256 == chosen:
+                return item
+        if not subdir:
+            return self.first_image(gallery)
+        return min(images, key=lambda item: item.path, default=None)
+
+    def set_cover(self, gallery: str, sha256: str, subdir: str = "") -> bool:
+        scope = ScanScope(subdir, recursive=True)
         engine = self.engine.execution_options(sqlite_begin="BEGIN IMMEDIATE")
         with Session(engine) as session, session.begin():
-            image = session.scalar(
+            rows = session.execute(
                 self._present_media(gallery)
                 .where(
                     Media.type == MediaKind.IMAGE.value,
                     Media.sha256 == sha256,
                 )
-                .limit(1)
-            )
-            if image is None:
+                .with_only_columns(Media.file_path, GalleryRecord.path)
+            ).all()
+            if not any(scope.contains(path) for path, _ in rows):
                 return False
-            session.get_one(GalleryRecord, image.gid).cover_sha256 = sha256
+            root = rows[0].path.rstrip("/")
+            session.merge(
+                DirectoryCover(
+                    path=f"{root}/{subdir}" if subdir else root,
+                    cover_sha256=sha256,
+                )
+            )
             return True
 
     def find_image_source(self, sha256: str) -> tuple[Path, str] | None:

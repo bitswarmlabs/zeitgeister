@@ -103,9 +103,10 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
 - On the image page, `←` and `→` go to the previous and next file and `Esc` returns to the gallery.
   The arrow keys seek instead while a video has focus. While the Filter dialog is open these keys
   belong to it, so `Esc` only closes it.
-- "Make Cover" (images only) sets the gallery's front-page thumbnail. There is one cover per gallery;
-  subgallery tiles use their first image. The choice is stored by content hash, so it survives renames
-  and moves. If that image is gone, the first image is used.
+- "Make Cover" (images only) sets the cover of the image's directory. The choice belongs to the
+  directory, not the gallery, so the front page tile of a gallery and the subgallery tile of the same
+  directory inside another gallery show the same cover. It is stored by content hash, so it survives
+  renames and moves. If that image is gone, or none was chosen, the first image is used.
 - Gallery and image pages have a floating toolbar with "Top", "Bottom" and "Filter" (plus "Previous"
   and "Next" on the image page). It appears when scrolling down and hides when scrolling up, stays
   visible on pages too short to scroll, and needs JavaScript.

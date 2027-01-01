@@ -25,7 +25,7 @@
 - `/<gallery>/<subdir>/<image>` - the same for a file in a subdirectory
 - `/<gallery>/slideshow.html`, `/<gallery>/<subdir>/slideshow.html` - the full-screen slideshow. Optional `start=<path>`, `shuffle=0|1` and `seed=<n>`. Like the other page names, `slideshow.html` can't be a file or subdirectory name.
 - `GET /_playlist/<gallery>?dir=<subdir>` - the slideshow's JSON playlist, with the same optional parameters
-- `POST /_cover/<gallery>/<path>` - make an image the gallery's cover
+- `POST /_cover/<gallery>/<path>` - make an image the cover of its directory
 - `POST /_rate/<gallery>/<path>` - set a file's rating (`rating` is 0–5; 0 clears it)
 - `POST /_flag/<gallery>/<path>` - flag or unflag a file (`flagged` is `1` or `0`)
 - `POST /_view/<gallery>` - save the gallery's filter and sort: `min_rating` (0–5), `flagged`
@@ -128,8 +128,9 @@ Migration `0002` adds `media` and `videos`, rebuilds `images` around `mid`, and 
 `media_id`. Existing image rows keep their ids and are rehashed by the next scan (reported as
 `updated`). Rolling it back deletes all video rows.
 
-Migration `0003` adds `galleries.cover_sha256`, the content hash of the chosen cover image. Rolling it
-back forgets the chosen covers.
+Migration `0003` adds `galleries.cover_sha256`, the content hash of the chosen cover image. Migration
+`0007` replaces it with `directory_covers`, keyed by absolute directory path, so galleries that show
+the same directory share its cover. Rolling `0007` back keeps only each gallery's root cover.
 
 Migration `0004` adds `view_settings`. Rolling it back forgets the saved filter and sort choices.
 

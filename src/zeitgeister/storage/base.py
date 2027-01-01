@@ -96,12 +96,20 @@ class Storage(ABC):
         """Like `find_media`, with size, mtime and dimensions."""
 
     @abstractmethod
-    def get_cover(self, gallery: str) -> MediaItem | None:
-        """The chosen cover if still a present image, else the first image."""
+    def covers(self, gallery: str) -> dict[str, str]:
+        """Chosen cover hashes of the gallery's directories, by path relative to its root."""
 
     @abstractmethod
-    def set_cover(self, gallery: str, sha256: str) -> bool:
-        """Choose a present image of an active gallery; False if there is none."""
+    def get_cover(self, gallery: str, subdir: str = "") -> MediaItem | None:
+        """A directory's chosen cover if still a present image, else its first image."""
+
+    @abstractmethod
+    def set_cover(self, gallery: str, sha256: str, subdir: str = "") -> bool:
+        """Choose a present image under a directory of an active gallery.
+
+        The choice belongs to the directory itself, so it holds in every gallery that
+        shows it. False if there is no such image.
+        """
 
     @abstractmethod
     def find_image_source(self, sha256: str) -> tuple[Path, str] | None:

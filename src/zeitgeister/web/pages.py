@@ -36,6 +36,7 @@ def directory_context(
     page_argument: str,
     report: Any = None,
     prune: bool = False,
+    covers: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Context for gallery.html. `media` is everything at or beneath `subdir`.
 
@@ -44,7 +45,7 @@ def directory_context(
     """
     if prune:
         media = visible_media(media, marks, settings)
-    subgalleries, files = split_directory(media, subdir)
+    subgalleries, files = split_directory(media, subdir, covers)
     shown = ordered_files(files, marks, settings)
     page = paginate(shown, page_argument, current.max_per_page)
     view = "originals" if originals else ""

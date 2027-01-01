@@ -182,6 +182,7 @@ class StaticSiteBuilder:
         marks = self.storage.marks(name, scope, ADMIN_USER_ID)
         settings = self.storage.get_view_settings(name, ADMIN_USER_ID)
         shown = visible_media(media, marks, settings)
+        covers = self.storage.covers(name)
         slideshow = effective_slideshow(self.config.slideshow, gallery)
         play = options.slideshow
 
@@ -206,6 +207,7 @@ class StaticSiteBuilder:
                             originals=originals,
                             page_argument=str(number),
                             prune=True,
+                            covers=covers,
                         )
                         context["slideshow_url"] = (
                             context["slideshow_url"] if play else None

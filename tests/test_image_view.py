@@ -206,3 +206,27 @@ def test_make_cover(client, photos):
     assert front_thumbnail(client) != before
     assert "This is the cover" in client.get("/Photos/b.png").text
     assert "Make Cover" in client.get("/Photos/a.png").text
+
+
+def test_cover_belongs_to_directory_shared_by_galleries(
+    photos, config_yaml, make_app, storage
+):
+    picture(photos / "top.png", "green")
+    picture(photos / "sub" / "a.png", "red")
+    picture(photos / "sub" / "b.png", "blue")
+    text = config_yaml.read_text(encoding="utf-8")
+    config_yaml.write_text(
+        text + f"  - name: Sub\n    path: {photos / 'sub'}\n", encoding="utf-8"
+    )
+    client = make_app(config_yaml).test_client()
+    scan(client, "/Photos/", "/Photos/sub/", "/Sub/")
+
+    blue = storage.find_media("Sub", "b.png").sha256
+    assert client.post("/_cover/Photos/sub/b.png").status_code == 303
+
+    assert f"/_thumb/{blue}" in client.get("/Photos/").text
+    assert storage.get_cover("Sub").sha256 == blue
+    assert storage.get_cover("Photos", "sub").sha256 == blue
+    front = client.get("/").text
+    assert front.count(f"/_thumb/{blue}") == 1
+    assert storage.get_cover("Photos").path != "sub/b.png"

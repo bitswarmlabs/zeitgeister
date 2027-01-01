@@ -83,12 +83,23 @@ def paginate(items: Sequence[MediaItem], requested: str, per_page: int) -> Page:
     return Page(items, number, count)
 
 
+def _cover(items: Sequence[MediaItem], chosen: str | None) -> MediaItem | None:
+    images = sorted(
+        (item for item in items if item.kind is MediaKind.IMAGE),
+        key=lambda item: item.path,
+    )
+    return next(
+        (i for i in images if i.sha256 == chosen), images[0] if images else None
+    )
+
+
 def split_directory(
-    media: Sequence[MediaItem], subdir: str
+    media: Sequence[MediaItem], subdir: str, covers: Mapping[str, str] | None = None
 ) -> tuple[list[Subgallery], list[MediaItem]]:
     """Separate a directory's own files from its child directories.
 
-    `media` is everything at or beneath `subdir`.
+    `media` is everything at or beneath `subdir`. `covers` maps directory paths to
+    the content hash chosen as their cover; without a usable choice, the first image.
     """
     prefix = f"{subdir}/" if subdir else ""
     files: list[MediaItem] = []
@@ -103,11 +114,7 @@ def split_directory(
         Subgallery(
             name=name,
             path=f"{prefix}{name}",
-            cover=min(
-                (item for item in items if item.kind is MediaKind.IMAGE),
-                key=lambda item: item.path,
-                default=None,
-            ),
+            cover=_cover(items, (covers or {}).get(f"{prefix}{name}")),
         )
         for name, items in sorted(
             children.items(), key=lambda pair: (pair[0].casefold(), pair[0])

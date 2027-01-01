@@ -67,7 +67,7 @@ def register_image_routes(
         paths = [sibling.path for sibling in siblings]
         if item.path not in paths:  # removed by a scan since the lookup
             abort(404)
-        cover = storage.get_cover(gallery)
+        cover = storage.get_cover(gallery, subdir)
         return render_template(
             "image.html",
             here=url_for("image", gallery=gallery, file=item.path),
@@ -92,7 +92,18 @@ def register_image_routes(
             abort(404)
         if item.kind is not MediaKind.IMAGE:
             abort(400)
-        if not storage.set_cover(gallery, item.sha256):
+        directory = item.path.rpartition("/")[0]
+        if not storage.set_cover(gallery, item.sha256, directory):
             abort(404)
-        rebuilder.schedule(gallery)
+        # Any gallery showing this directory, and the front page, use the new cover.
+        root = str(active_galleries()[gallery].path)
+        shared = f"{root}/{directory}" if directory else root
+        for other in active_galleries().values():
+            base = str(other.path)
+            if (
+                shared == base
+                or shared.startswith(f"{base}/")
+                or base.startswith(f"{shared}/")
+            ):
+                rebuilder.schedule(other.name)
         return redirect(url_for("image", gallery=gallery, file=file), 303)
