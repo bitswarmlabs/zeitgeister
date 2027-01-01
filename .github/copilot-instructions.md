@@ -13,7 +13,7 @@ A fast, lightweight local image/video gallery maker in Python 3. It runs as a `z
 ## Stack
 
 - Python 3 (virtualenv at `.venv/`, project is an editable install: `zeitgeister` 0.1.0).
-- Flask (web), Click (CLI), Pillow (image processing), PyYAML (config), pytest (tests), ruff (lint/format).
+- Flask (web), Click (CLI), Pillow (image processing), PyYAML (config), Pydantic (validation), SQLAlchemy (ORM), Alembic (migrations), pytest (tests), ruff (lint/format).
 - SQLite is the built-in database; an ORM may be used. No external database yet, but keep the storage layer behind an interface so one can be added later.
 
 ## Architecture rules
@@ -21,12 +21,12 @@ A fast, lightweight local image/video gallery maker in Python 3. It runs as a `z
 - Use a `src/zeitgeister/` package layout with a `pyproject.toml` (console script `zeitgeister`).
 - Pluggable design: features (scanners, media handlers, storage backends, UI views) register through small interfaces/registries rather than hard-coded conditionals.
 - Keep layers separate: config → scanning → storage → web/CLI. No Flask imports in core/scanning/storage modules.
-- Config is YAML (`config.yaml`, git-ignored; see README example): `name`, `webserver.host/port`, `sqlite.type/data_dir`, `galleries[]` (`name`, `path`, `recursive`, `default`), plus slideshow settings. Validate on load with clear error messages.
+- Config is YAML (`config.yaml`, git-ignored; see README example): `name`, `webserver.host/port`, `database_url`, `galleries[]` (`name`, `path`, `recursive`, `default`), plus slideshow settings. Validate on load with clear error messages.
 - Supported media: JPEG, PNG, GIF, WebP, `.mp4`, `.webm`. Match extensions case-insensitively.
 - Per-image rating (0–5) and flagged state persist in SQLite. Filter/sort choices (rating, flagged, filename) are sticky across sessions.
 - Use a sha256 hash of each file's contents as an index key in the SQLite DB. If a file is renamed or moved, it should be recognized as the same image/video.
 - Slideshow: Ken Burns effect, configurable seconds-per-slide and pan speed, full screen with all other UI hidden, starts at the current image, honors current filter/sort, arrow-key navigation, loops.
-- Never write to or modify the user's image roots; only read from them. Generated data (DB, thumbnails) goes in `data_dir`.
+- Never write to or modify the user's image roots; only read from them. Generated data (DB, thumbnails) goes under the data directory.
 - Guard against path traversal when serving files; only serve files inside configured gallery roots.
 
 ## Conventions

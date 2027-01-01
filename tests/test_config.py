@@ -1,4 +1,6 @@
-from zeitgeister.config import load_config
+import pytest
+
+from zeitgeister.config import DEFAULT_DATABASE_URL, ConfigError, load_config
 
 
 def test_load_valid_config(config_yaml):
@@ -9,13 +11,30 @@ def test_load_valid_config(config_yaml):
     assert config.galleries[0].recursive is True
 
 
-def test_load_invalid_config(tmp_path):
+def test_database_url_defaults_to_data_db(tmp_path):
     path = tmp_path / "config.yaml"
     path.write_text("name: Test\n", encoding="utf-8")
 
-    try:
+    assert load_config(path).database_url == DEFAULT_DATABASE_URL
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        ("sqlite: {type: sqlite, data_dir: ./data}", "sqlite: Extra inputs"),
+        ("database_url: postgresql://db/z", "only sqlite"),
+        ("database_url: 'sqlite://'", "must name a database file"),
+        ("webserver: {port: '8080'}", "webserver.port"),
+        ("galleries: [{name: A, path: /no/such/dir}]", "galleries.0.path"),
+        (
+            "galleries: [{name: A, path: /}, {name: A, path: /}]",
+            "duplicate gallery names: A",
+        ),
+    ],
+)
+def test_load_invalid_config(tmp_path, body, message):
+    path = tmp_path / "config.yaml"
+    path.write_text(f"name: Test\n{body}\n", encoding="utf-8")
+
+    with pytest.raises(ConfigError, match=message):
         load_config(path)
-    except ValueError as exc:
-        assert "webserver" in str(exc)
-    else:
-        raise AssertionError("Expected invalid config to raise ValueError")

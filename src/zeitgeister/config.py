@@ -1,57 +1,57 @@
-from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
 import yaml
+from pydantic import Field, ValidationError, field_validator
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
+
+from zeitgeister.models import Gallery, Model, NonEmptyStr
+
+DEFAULT_DATABASE_URL = "sqlite:////data/db/zeitgeister.db"
 
 
 class ConfigError(ValueError):
     pass
 
 
-@dataclass(frozen=True)
-class WebserverConfig:
-    host: str = "localhost"
-    port: int = 8080
+class WebserverConfig(Model):
+    host: NonEmptyStr = "localhost"
+    port: int = Field(default=8080, ge=1, le=65535, strict=True)
 
 
-@dataclass(frozen=True)
-class SQLiteConfig:
-    type: str = "sqlite"
-    data_dir: Path = Path("./data")
+class SlideshowConfig(Model):
+    seconds_per_slide: int = Field(default=5, gt=0, strict=True)
+    pan_speed: float = Field(default=1.0, gt=0, strict=True)
 
 
-@dataclass(frozen=True)
-class GalleryConfig:
-    name: str
-    path: Path
-    recursive: bool = False
-    default: bool = False
+class Config(Model):
+    name: NonEmptyStr
+    webserver: WebserverConfig = WebserverConfig()
+    database_url: str = DEFAULT_DATABASE_URL
+    galleries: list[Gallery] = Field(default_factory=list)
+    slideshow: SlideshowConfig = SlideshowConfig()
 
+    @field_validator("database_url")
+    @classmethod
+    def _sqlite_file_url(cls, value: str) -> str:
+        try:
+            url = make_url(value)
+        except ArgumentError as exc:
+            raise ValueError("not a valid database URL") from exc
+        if url.drivername not in {"sqlite", "sqlite+pysqlite"}:
+            raise ValueError("only sqlite URLs are supported")
+        if url.database in (None, "", ":memory:"):
+            raise ValueError("must name a database file, e.g. sqlite:///./data/z.db")
+        return value
 
-@dataclass(frozen=True)
-class SlideshowConfig:
-    seconds_per_slide: int = 5
-    pan_speed: float = 1.0
-
-
-@dataclass(frozen=True)
-class Config:
-    name: str
-    webserver: WebserverConfig
-    sqlite: SQLiteConfig
-    galleries: list[GalleryConfig] = field(default_factory=list)
-    slideshow: SlideshowConfig = field(default_factory=SlideshowConfig)
-
-
-WebConfig = WebserverConfig
-SqliteConfig = SQLiteConfig
-
-
-def _require_mapping(value: Any, field_name: str) -> dict[str, Any]:
-    if not isinstance(value, dict):
-        raise ConfigError(f"{field_name} must be a mapping")
-    return value
+    @field_validator("galleries")
+    @classmethod
+    def _unique_gallery_names(cls, value: list[Gallery]) -> list[Gallery]:
+        names = [gallery.name for gallery in value]
+        duplicates = sorted({name for name in names if names.count(name) > 1})
+        if duplicates:
+            raise ValueError(f"duplicate gallery names: {', '.join(duplicates)}")
+        return value
 
 
 def load_config(path: str | Path = "./config.yaml") -> Config:
@@ -65,74 +65,14 @@ def load_config(path: str | Path = "./config.yaml") -> Config:
     except yaml.YAMLError as exc:
         raise ConfigError(f"Invalid YAML in {config_path}: {exc}") from exc
 
-    root = _require_mapping(raw, "configuration")
+    if not isinstance(raw, dict):
+        raise ConfigError("configuration must be a mapping")
 
-    name = root.get("name")
-    if not isinstance(name, str) or not name.strip():
-        raise ConfigError("name is required and must be a non-empty string")
-
-    web_raw = _require_mapping(root.get("webserver"), "webserver")
-    host = web_raw.get("host")
-    port = web_raw.get("port")
-    if not isinstance(host, str) or not host.strip():
-        raise ConfigError("webserver.host is required and must be a non-empty string")
-    if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
-        raise ConfigError("webserver.port must be an integer from 1 to 65535")
-
-    sqlite_raw = _require_mapping(root.get("sqlite"), "sqlite")
-    sqlite_type = sqlite_raw.get("type")
-    data_dir = sqlite_raw.get("data_dir")
-    if sqlite_type != "sqlite":
-        raise ConfigError("sqlite.type must be 'sqlite'")
-    if not isinstance(data_dir, str) or not data_dir.strip():
-        raise ConfigError("sqlite.data_dir is required and must be a non-empty string")
-
-    galleries_raw = root.get("galleries")
-    if not isinstance(galleries_raw, list):
-        raise ConfigError("galleries must be a list")
-    galleries: list[GalleryConfig] = []
-    for index, gallery_raw in enumerate(galleries_raw):
-        gallery = _require_mapping(gallery_raw, f"galleries[{index}]")
-        gallery_name = gallery.get("name")
-        gallery_path = gallery.get("path")
-        recursive = gallery.get("recursive", False)
-        default = gallery.get("default", False)
-        if not isinstance(gallery_name, str) or not gallery_name.strip():
-            raise ConfigError(f"galleries[{index}].name is required")
-        if not isinstance(gallery_path, str) or not gallery_path.strip():
-            raise ConfigError(f"galleries[{index}].path is required")
-        if not isinstance(recursive, bool):
-            raise ConfigError(f"galleries[{index}].recursive must be a boolean")
-        if not isinstance(default, bool):
-            raise ConfigError(f"galleries[{index}].default must be a boolean")
-        galleries.append(
-            GalleryConfig(
-                name=gallery_name,
-                path=Path(gallery_path),
-                recursive=recursive,
-                default=default,
-            )
+    try:
+        return Config.model_validate(raw)
+    except ValidationError as exc:
+        problems = "; ".join(
+            f"{'.'.join(map(str, error['loc']))}: {error['msg']}"
+            for error in exc.errors()
         )
-
-    slideshow_raw = root.get("slideshow", {})
-    slideshow = _require_mapping(slideshow_raw, "slideshow")
-    seconds = slideshow.get("seconds_per_slide", 5)
-    pan_speed = slideshow.get("pan_speed", 1.0)
-    if not isinstance(seconds, int) or isinstance(seconds, bool) or seconds <= 0:
-        raise ConfigError("slideshow.seconds_per_slide must be a positive integer")
-    if (
-        not isinstance(pan_speed, (int, float))
-        or isinstance(pan_speed, bool)
-        or pan_speed <= 0
-    ):
-        raise ConfigError("slideshow.pan_speed must be a positive number")
-
-    return Config(
-        name=name,
-        webserver=WebserverConfig(host=host, port=port),
-        sqlite=SQLiteConfig(type=sqlite_type, data_dir=Path(data_dir)),
-        galleries=galleries,
-        slideshow=SlideshowConfig(
-            seconds_per_slide=seconds, pan_speed=float(pan_speed)
-        ),
-    )
+        raise ConfigError(f"Invalid configuration: {problems}") from exc

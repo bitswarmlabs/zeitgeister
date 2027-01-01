@@ -1,9 +1,13 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import click
+from alembic.util import CommandError
+from sqlalchemy.exc import SQLAlchemyError
 
-from zeitgeister.config import load_config
-from zeitgeister.storage import SqliteStorage
+from zeitgeister.config import Config, load_config
+from zeitgeister.storage import SqliteStorage, Storage
 from zeitgeister.web import create_app
 from zeitgeister.web.logging import QuietProbeRequestHandler
 
@@ -18,15 +22,36 @@ def main(context: click.Context, config_path: Path) -> None:
     context.obj["config_path"] = config_path
 
 
-@main.command()
-@click.pass_context
-def run(context: click.Context) -> None:
-    config_path = context.find_root().obj["config_path"]
+def _load(context: click.Context) -> Config:
     try:
-        config = load_config(config_path)
+        return load_config(context.find_root().obj["config_path"])
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
 
+
+@contextmanager
+def _storage(config: Config) -> Iterator[Storage]:
+    try:
+        storage = SqliteStorage(config.database_url)
+        try:
+            yield storage
+        finally:
+            storage.close()
+    except (OSError, SQLAlchemyError, CommandError) as exc:
+        raise click.ClickException(f"Database error: {exc}") from exc
+
+
+def _prepare_database(config: Config) -> None:
+    with _storage(config) as storage:
+        storage.migrate()
+        storage.sync_galleries(config.galleries)
+
+
+@main.command()
+@click.pass_context
+def run(context: click.Context) -> None:
+    config = _load(context)
+    _prepare_database(config)
     app = create_app(config)
     app.run(
         host=config.webserver.host,
@@ -38,13 +63,42 @@ def run(context: click.Context) -> None:
 @main.command()
 @click.pass_context
 def build(context: click.Context) -> None:
-    config_path = context.find_root().obj["config_path"]
-    try:
-        config = load_config(config_path)
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
-
-    storage = SqliteStorage(config.sqlite.data_dir)
-    storage.close()
+    config = _load(context)
+    _prepare_database(config)
     names = ", ".join(gallery.name for gallery in config.galleries) or "(none)"
     click.echo(f"Loaded galleries: {names}")
+
+
+@main.group()
+def db() -> None:
+    """Inspect and manage database migrations."""
+
+
+@db.command()
+@click.pass_context
+def upgrade(context: click.Context) -> None:
+    """Apply pending migrations."""
+    with _storage(_load(context)) as storage:
+        storage.migrate()
+
+
+@db.command()
+@click.pass_context
+def history(context: click.Context) -> None:
+    """Show the migration journal."""
+    with _storage(_load(context)) as storage:
+        for entry in storage.history():
+            click.echo(
+                f"{entry.id}  {entry.applied_at:%Y-%m-%d %H:%M:%S} UTC  "
+                f"{entry.action:9}  {entry.revision}  {entry.name}"
+            )
+
+
+@db.command()
+@click.option("--revision", default="-1", help="Target revision, or 'base'.")
+@click.confirmation_option(prompt="Rolling back can delete data. Continue?")
+@click.pass_context
+def rollback(context: click.Context, revision: str) -> None:
+    """Revert migrations (one step by default)."""
+    with _storage(_load(context)) as storage:
+        storage.rollback(revision)

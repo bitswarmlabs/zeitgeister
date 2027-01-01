@@ -7,13 +7,15 @@ A simple, fast, and lightweight image gallery maker for your local images.  Buil
 
 The project is at the scaffold stage. The feature sections below are requirements, not all implemented.
 
-- **Working:** config loading and validation, the `run` and `build` commands, a placeholder home page,
-  health endpoints, Docker image, Helm chart and Skaffold config.
-- **`build` today:** creates an empty `zeitgeister.db` in `data_dir` and lists the configured galleries.
+- **Working:** config loading and validation, the database schema and migrations, the `run`, `build`
+  and `db` commands, a placeholder home page, health endpoints, Docker image, Helm chart and
+  Skaffold config.
+- **`build` today:** migrates the database, records the configured galleries and lists them.
 - **Not yet implemented:** media scanning, gallery views, ratings, flags, filtering, sorting and the slideshow.
 
 Next steps are written as Copilot prompts in `.github/prompts/`:
-`00-bootstrap.md` (done, except IntelliJ setup), `01-datamodel.md` and `02-media-scanning.md` (not yet run).
+`00-bootstrap.md` (done, except IntelliJ setup), `01-datamodel.md` (done) and `02-media-scanning.md`
+(not yet run; its schema section predates the data model below).
 
 ## Application Architecture
 
@@ -56,8 +58,9 @@ Next steps are written as Copilot prompts in `.github/prompts/`:
 src/zeitgeister/
   cli.py          Click commands
   config.py       YAML loading and validation
+  models.py       shared Pydantic models (Gallery)
   media/          supported media extensions
-  storage/        storage interface and SQLite backend
+  storage/        storage interface, SQLite backend, ORM schema, migrations/
   web/            Flask app, access-log handler, templates/, static/
 tests/            pytest suite
 charts/zeitgeister/  Helm chart
@@ -70,16 +73,14 @@ config.example.yaml
 
 ## Configuration
 
-YAML config defines multiple image roots (name + path), host, port, data dir, slideshow seconds. `config.yaml` example:
+YAML config defines the image roots, web server, database and slideshow settings. `config.yaml` example:
 
 ```yaml
 name: 'My Galleries'
 webserver:
   host: localhost
   port: 8080
-sqlite:
-  type: sqlite
-  data_dir: ./data
+database_url: sqlite:///./data/db/zeitgeister.db
 galleries:
   - name: 'My Pictures 1'
     path: '/home/user/Pictures/foo'
@@ -88,18 +89,51 @@ galleries:
   - name: 'My Pictures 2'
     path: '/home/user/Pictures/bar'
     recursive: true
-slideshow:            # optional
+slideshow:
   seconds_per_slide: 5
   pan_speed: 1.0
 ```
 
-- `name`, `webserver`, `sqlite` and `galleries` are required; `galleries` may be an empty list.
-- `webserver.port` is 1–65535, `sqlite.type` must be `sqlite`, and slideshow values must be positive
-  (`seconds_per_slide` is a whole number).
-- Each gallery needs `name` and `path`; `recursive` and `default` default to `false`.
+- Only `name` is required. `webserver` defaults to `localhost:8080`, `galleries` to an empty list,
+  and `slideshow` to the values above. Unknown keys are rejected.
+- `database_url` must be a SQLite file URL and defaults to `sqlite:////data/db/zeitgeister.db`
+  (four slashes for an absolute path, three for a relative one). Set it when running outside a container.
+- The older `sqlite.type` / `sqlite.data_dir` keys were removed. Replace them with `database_url`.
+- `webserver.port` is 1–65535 and slideshow values must be positive (`seconds_per_slide` is a whole number).
+- Each gallery needs a unique `name` and a `path` that is an existing directory;
+  `recursive` and `default` default to `false`.
 - Relative paths resolve against the current working directory, and `~` is not expanded.
 - The default file is `./config.yaml`. To use another, put `--config` before the command:
   `zeitgeister --config other.yaml run`.
+
+## Database
+
+SQLite, accessed through SQLAlchemy. `run` and `build` apply pending migrations and then sync the
+`galleries` table with the config. A gallery removed from the config is marked inactive, not deleted.
+
+| Table | Contents |
+|---|---|
+| `users` | `0` = `anonymous`, `1` = `admin` (the default user) |
+| `galleries` | one row per configured gallery |
+| `images` | gallery, relative path, SHA-256, JSON metadata |
+| `labels`, `image_labels` | labels and their assignment to content hashes |
+| `image_ratings` | per user and content hash: rating (0–5) and flag |
+| `migrations` | journal of every migration applied or reverted |
+
+Labels, ratings and flags are keyed by SHA-256, so they survive a file being moved or renamed.
+Identical files share them. `image_id` is cleared if its image row is deleted.
+
+Migrations use Alembic and each one runs in a transaction:
+
+```sh
+zeitgeister db upgrade      # apply pending migrations
+zeitgeister db history      # show the journal
+zeitgeister db rollback     # revert one step (asks first; can delete data)
+```
+
+`run` and `build` upgrade again, so after a rollback, switch to the older application version before
+running them. To change the schema, edit `storage/schema.py` and add a numbered revision in
+`storage/migrations/versions/`; a test checks that the two match.
 
 ## Development
 
@@ -139,7 +173,7 @@ direnv allow
 
 Jinja templates live in `src/zeitgeister/web/templates/` and static files in
 `src/zeitgeister/web/static/`. Both are installed with the package.
-Generated files such as thumbnails belong in `data_dir`.
+Generated files such as thumbnails belong under `data/`, never in an image root.
 
 ## Health Endpoints
 
@@ -162,7 +196,7 @@ The image is a two-stage Alpine build with the app installed in `/app`. Its defa
 `run/config.yaml`, and its healthcheck calls `/healthz`.
 
 In the mounted `config.yaml`, set `webserver.host: 0.0.0.0`, `webserver.port: 8080`,
-`sqlite.data_dir: /data`, and use container paths such as `/galleries/pictures`.
+`database_url: sqlite:////data/db/zeitgeister.db`, and use container paths such as `/galleries/pictures`.
 Without a mounted config, the image serves no galleries.
 
 The container runs as UID 10001, which needs read access to galleries and write access to `/data`.

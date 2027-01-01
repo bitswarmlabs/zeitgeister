@@ -3,7 +3,5 @@ name: "My Galleries"
 webserver:
   host: 0.0.0.0
   port: 8080
-sqlite:
-  type: sqlite
-  data_dir: /data
+database_url: sqlite:////data/zeitgeister.db
 galleries: []

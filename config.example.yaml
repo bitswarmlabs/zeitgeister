@@ -2,9 +2,7 @@ name: "My Galleries"
 webserver:
   host: localhost
   port: 8080
-sqlite:
-  type: sqlite
-  data_dir: ./data
+database_url: sqlite:///./data/db/zeitgeister.db
 galleries:
   - name: "My Pictures 1"
     path: "/home/user/Pictures/foo"

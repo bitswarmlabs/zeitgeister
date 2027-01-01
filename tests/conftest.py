@@ -3,18 +3,18 @@ import pytest
 
 @pytest.fixture
 def config_yaml(tmp_path):
+    photos = tmp_path / "photos"
+    photos.mkdir()
     path = tmp_path / "config.yaml"
     path.write_text(
-        """name: Test
+        f"""name: Test
 webserver:
   host: 127.0.0.1
   port: 8081
-sqlite:
-  type: sqlite
-  data_dir: ./test-data
+database_url: sqlite:///{tmp_path}/db/test.db
 galleries:
   - name: Photos
-    path: /tmp/photos
+    path: {photos}
     recursive: true
     default: true
 """,
