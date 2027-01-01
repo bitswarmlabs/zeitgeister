@@ -1,11 +1,13 @@
-SUPPORTED_MEDIA_EXTENSIONS = frozenset(
-    {"jpg", "jpeg", "png", "gif", "webp", "mp4", "webm"}
+from zeitgeister.media.registry import (
+    MediaType,
+    is_supported_media,
+    media_type_for,
+    register_media_type,
 )
 
-
-def is_supported_media(path: str) -> bool:
-    return (
-        path.lower().rsplit(".", 1)[-1] in SUPPORTED_MEDIA_EXTENSIONS
-        if "." in path.lower()
-        else False
-    )
+__all__ = [
+    "MediaType",
+    "is_supported_media",
+    "media_type_for",
+    "register_media_type",
+]

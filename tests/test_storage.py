@@ -11,7 +11,15 @@ from sqlalchemy.orm import Session
 from zeitgeister.models import Gallery
 from zeitgeister.storage import MigrationError, SqliteStorage
 from zeitgeister.storage import sqlite as sqlite_module
-from zeitgeister.storage.schema import Base, GalleryRecord, Image, ImageRating, User
+from zeitgeister.storage.schema import (
+    Base,
+    GalleryRecord,
+    Image,
+    ImageRating,
+    Media,
+    User,
+    Video,
+)
 
 SHA = "a" * 64
 
@@ -25,18 +33,18 @@ def storage(tmp_path):
 
 
 @pytest.fixture
-def second_revision(tmp_path, monkeypatch):
-    """Add a 0002 revision, with the given upgrade body, to a copy of the scripts."""
+def next_revision(tmp_path, monkeypatch):
+    """Add a 0003 revision, with the given upgrade body, to a copy of the scripts."""
 
     def add(body: str) -> None:
         scripts = tmp_path / "migrations"
         shutil.copytree(sqlite_module.MIGRATIONS_DIR, scripts)
-        (scripts / "versions" / "0002_test.py").write_text(
+        (scripts / "versions" / "0003_test.py").write_text(
             '"""test"""\n'
             "import sqlalchemy as sa\n"
             "from alembic import op\n"
-            "revision = '0002'\n"
-            "down_revision = '0001'\n"
+            "revision = '0003'\n"
+            "down_revision = '0002'\n"
             f"def upgrade():\n    {body}\n"
         )
         monkeypatch.setattr(sqlite_module, "MIGRATIONS_DIR", scripts)
@@ -49,61 +57,132 @@ def _pragma_version(storage) -> int:
         return connection.exec_driver_sql("PRAGMA user_version").scalar_one()
 
 
-def test_migrations_match_orm_and_seed_users(storage):
+def _schema_differences(storage) -> list:
     with storage.engine.connect() as connection:
         context = MigrationContext.configure(connection)
-        differences = [
+        return [
             diff
             for diff in compare_metadata(context, Base.metadata)
             # The journal is deliberately outside the ORM.
             if not (diff[0] == "remove_table" and diff[1].name == "migrations")
         ]
+
+
+def test_migrations_match_orm_and_seed_users(storage):
     with Session(storage.engine) as session:
         users = session.execute(select(User.id, User.username).order_by(User.id))
         assert users.all() == [(0, "anonymous"), (1, "admin")]
-    assert differences == []
+    assert _schema_differences(storage) == []
 
 
 def test_journal_records_versions_for_upgrade_and_rollback(storage):
     storage.migrate()  # already current: nothing new is journaled
-    assert storage.current_version() == _pragma_version(storage) == 1
+    assert storage.current_version() == _pragma_version(storage) == 2
 
     storage.rollback()
 
-    assert not inspect(storage.engine).has_table("images")
+    assert not inspect(storage.engine).has_table("media")
     assert [(e.action, e.user_version) for e in storage.history()] == [
         ("upgrade", 1),
-        ("downgrade", 0),
+        ("upgrade", 2),
+        ("downgrade", 1),
     ]
-    assert _pragma_version(storage) == 0
+    assert _pragma_version(storage) == 1
 
 
-def test_pending_migration_increments_version(storage, second_revision):
-    second_revision("op.create_table('extra', sa.Column('id', sa.Integer))")
+def test_media_migration_keeps_data_both_ways(tmp_path):
+    storage = SqliteStorage(f"sqlite:///{tmp_path}/test.db")
+    storage.migrate("0001")
+    with storage.engine.begin() as connection:
+        for statement in (
+            "INSERT INTO galleries VALUES (1, 'A', '/a', 0, 0, 1, '2026-01-01')",
+            (
+                f"INSERT INTO images VALUES (7, 1, 'x/cat.PNG', '{SHA}', "
+                """'{"k": 1}', '2026-01-01', '2026-01-01')"""
+            ),
+            (
+                "INSERT INTO image_ratings VALUES "
+                f"(1, 1, 7, '{SHA}', 4, 1, '2026-01-01', '2026-01-01')"
+            ),
+        ):
+            connection.exec_driver_sql(statement)
 
     storage.migrate()
 
-    assert storage.current_version() == _pragma_version(storage) == 2
+    with Session(storage.engine) as session:
+        media = session.get(Media, 7)
+        assert (media.type, media.file_path, media.mime_type, media.uid) == (
+            "image",
+            "x/cat.PNG",
+            "image/png",
+            1,
+        )
+        assert (media.size, media.mtime_ns) == (0, 0)
+        assert session.get(Image, 7).image_metadata == {"k": 1}
+        assert session.scalars(select(ImageRating)).one().media_id == 7
+
+    with Session(storage.engine) as session, session.begin():
+        video = Media(
+            gid=1,
+            type="video",
+            file_path="v.mp4",
+            mime_type="video/mp4",
+            size=1,
+            mtime_ns=1,
+            sha256="b" * 64,
+        )
+        session.add(video)
+        session.flush()
+        session.add(Video(mid=video.mid))
+        session.add(
+            ImageRating(user_id=1, media_id=video.mid, image_sha256="b" * 64, rating=2)
+        )
+
+    storage.rollback()
+
+    with storage.engine.connect() as connection:
+        images = connection.exec_driver_sql(
+            "SELECT id, gallery_id, file_path, sha256, metadata FROM images"
+        ).all()
+        links = connection.exec_driver_sql(
+            "SELECT image_id, rating FROM image_ratings ORDER BY id"
+        ).all()
+        broken = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
+    assert images == [(7, 1, "x/cat.PNG", SHA, '{"k": 1}')]
+    assert links == [(7, 4), (None, 2)]
+    assert broken == []
+
+    storage.migrate()
+    assert _schema_differences(storage) == []
+    storage.close()
 
 
-def test_failed_migration_is_logged_and_rolled_back(storage, second_revision, caplog):
-    second_revision(
+def test_pending_migration_increments_version(storage, next_revision):
+    next_revision("op.create_table('extra', sa.Column('id', sa.Integer))")
+
+    storage.migrate()
+
+    assert storage.current_version() == _pragma_version(storage) == 3
+
+
+def test_failed_migration_is_logged_and_rolled_back(storage, next_revision, caplog):
+    next_revision(
         "op.create_table('extra', sa.Column('id', sa.Integer)); op.execute('NOT SQL')"
     )
 
-    with pytest.raises(MigrationError, match="user_version 1"):
+    with pytest.raises(MigrationError, match="user_version 2"):
         storage.migrate()
 
     assert "Migration failed" in caplog.text
     assert not inspect(storage.engine).has_table("extra")
-    assert storage.current_version() == _pragma_version(storage) == 1
+    assert storage.current_version() == _pragma_version(storage) == 2
 
 
 def test_database_newer_than_application_is_refused(
-    storage, second_revision, monkeypatch
+    storage, next_revision, monkeypatch
 ):
     original = sqlite_module.MIGRATIONS_DIR
-    second_revision("pass")
+    next_revision("pass")
     storage.migrate()
     monkeypatch.setattr(sqlite_module, "MIGRATIONS_DIR", original)
 
@@ -118,8 +197,8 @@ def test_unversioned_journal_is_backfilled(storage):
 
     storage.migrate()
 
-    assert [e.user_version for e in storage.history()] == [1]
-    assert _pragma_version(storage) == 1
+    assert [e.user_version for e in storage.history()] == [1, 2]
+    assert _pragma_version(storage) == 2
 
 
 def test_failed_migration_leaves_no_partial_schema(tmp_path, monkeypatch):
@@ -149,21 +228,31 @@ def test_sync_galleries_updates_and_deactivates(storage, tmp_path):
         assert session.scalar(select(func.count(GalleryRecord.id))) == 2
 
 
-def test_rating_outlives_its_image_row(storage, tmp_path):
+def test_rating_outlives_its_media_row(storage, tmp_path):
     storage.sync_galleries([Gallery(name="A", path=tmp_path)])
     with Session(storage.engine) as session, session.begin():
-        image = Image(gallery_id=1, file_path="cat.jpg", sha256=SHA)
-        session.add(image)
+        media = Media(
+            gid=1,
+            type="image",
+            file_path="cat.jpg",
+            mime_type="image/jpeg",
+            size=1,
+            mtime_ns=1,
+            sha256=SHA,
+        )
+        session.add(media)
         session.flush()
+        session.add(Image(mid=media.mid))
         session.add(
-            ImageRating(user_id=1, image_id=image.id, image_sha256=SHA, rating=5)
+            ImageRating(user_id=1, media_id=media.mid, image_sha256=SHA, rating=5)
         )
         session.flush()
-        session.delete(image)
+        session.delete(media)
 
     with Session(storage.engine) as session:
         rating = session.scalars(select(ImageRating)).one()
-        assert (rating.image_id, rating.image_sha256, rating.rating) == (None, SHA, 5)
+        assert (rating.media_id, rating.image_sha256, rating.rating) == (None, SHA, 5)
+        assert session.scalar(select(func.count(Image.mid))) == 0
 
 
 def test_rating_out_of_range_is_rejected(storage):

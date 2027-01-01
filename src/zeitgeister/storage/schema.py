@@ -7,6 +7,7 @@ from sqlalchemy import (
     JSON,
     CheckConstraint,
     ForeignKey,
+    Index,
     MetaData,
     String,
     UniqueConstraint,
@@ -51,22 +52,56 @@ class GalleryRecord(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
-class Image(Base):
-    __tablename__ = "images"
-    __table_args__ = (UniqueConstraint("gallery_id", "file_path"),)
+class Media(Base):
+    """Index of every media file; type-specific details live in Image and Video."""
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    gallery_id: Mapped[int] = mapped_column(
-        ForeignKey("galleries.id", ondelete="CASCADE")
+    __tablename__ = "media"
+    __table_args__ = (
+        UniqueConstraint("gid", "file_path"),
+        CheckConstraint("type IN ('image', 'video')", name="type"),
+        Index("ix_media_gid_missing", "gid", "missing"),
     )
+
+    mid: Mapped[int] = mapped_column(primary_key=True)
+    gid: Mapped[int] = mapped_column(ForeignKey("galleries.id", ondelete="CASCADE"))
+    uid: Mapped[int] = mapped_column(ForeignKey("users.id"), default=1)
+    type: Mapped[str]
     file_path: Mapped[str]
+    mime_type: Mapped[str]
+    size: Mapped[int]
+    mtime_ns: Mapped[int]
     sha256: Mapped[str] = mapped_column(String(64), index=True)
+    missing: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+
+class _Details:
+    mid: Mapped[int] = mapped_column(
+        ForeignKey("media.mid", ondelete="CASCADE"),
+        primary_key=True,
+        autoincrement=False,
+    )
+    width: Mapped[int | None]
+    height: Mapped[int | None]
+
+
+class Image(_Details, Base):
+    __tablename__ = "images"
+
     # `metadata` is reserved by SQLAlchemy for the attribute name only.
     image_metadata: Mapped[dict[str, Any]] = mapped_column(
         "metadata", JSON, default=dict
     )
-    created_at: Mapped[datetime] = mapped_column(default=utcnow)
-    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+
+class Video(_Details, Base):
+    __tablename__ = "videos"
+
+    duration_ms: Mapped[int | None]
+    video_metadata: Mapped[dict[str, Any]] = mapped_column(
+        "metadata", JSON, default=dict
+    )
 
 
 class Label(Base):
@@ -87,8 +122,8 @@ class ImageLabel(Base):
     label_id: Mapped[int] = mapped_column(
         ForeignKey("labels.id", ondelete="CASCADE"), primary_key=True
     )
-    image_id: Mapped[int | None] = mapped_column(
-        ForeignKey("images.id", ondelete="SET NULL"), index=True
+    media_id: Mapped[int | None] = mapped_column(
+        ForeignKey("media.mid", ondelete="SET NULL"), index=True
     )
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
@@ -104,8 +139,8 @@ class ImageRating(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    image_id: Mapped[int | None] = mapped_column(
-        ForeignKey("images.id", ondelete="SET NULL"), index=True
+    media_id: Mapped[int | None] = mapped_column(
+        ForeignKey("media.mid", ondelete="SET NULL"), index=True
     )
     image_sha256: Mapped[str] = mapped_column(String(64), index=True)
     rating: Mapped[int] = mapped_column(default=0)

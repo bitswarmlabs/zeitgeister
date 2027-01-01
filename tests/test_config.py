@@ -30,10 +30,29 @@ def test_database_url_defaults_to_data_db(tmp_path):
             "galleries: [{name: A, path: /}, {name: A, path: /}]",
             "duplicate gallery names: A",
         ),
+        (
+            "galleries: [{name: A, path: /}, {name: B, display_name: A, path: /}]",
+            "duplicate gallery display names: A",
+        ),
+        (
+            (
+                "galleries: [{name: A, path: /, default: true},"
+                " {name: B, path: /, default: true}]"
+            ),
+            "only one gallery may be the default, got: A, B",
+        ),
+        (
+            (
+                "database_url: sqlite:///{tmp}/data/z.db\n"
+                "galleries: [{name: A, path: {tmp}}]"
+            ),
+            "must not be inside gallery 'A'",
+        ),
     ],
 )
 def test_load_invalid_config(tmp_path, body, message):
     path = tmp_path / "config.yaml"
+    body = body.replace("{tmp}", str(tmp_path))
     path.write_text(f"name: Test\n{body}\n", encoding="utf-8")
 
     with pytest.raises(ConfigError, match=message):

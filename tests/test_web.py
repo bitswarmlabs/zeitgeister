@@ -4,13 +4,11 @@ from urllib.request import urlopen
 
 from werkzeug.serving import make_server
 
-from zeitgeister.config import load_config
-from zeitgeister.web import create_app
 from zeitgeister.web.logging import QuietProbeRequestHandler
 
 
-def test_index_renders_template_with_stylesheet(config_yaml):
-    client = create_app(load_config(config_yaml)).test_client()
+def test_index_renders_template_with_stylesheet(config_yaml, make_app):
+    client = make_app(config_yaml).test_client()
 
     page = client.get("/")
 
@@ -19,11 +17,11 @@ def test_index_renders_template_with_stylesheet(config_yaml):
         assert stylesheet.status_code == 200
 
 
-def test_probes_return_200_without_access_log(config_yaml, caplog):
+def test_probes_return_200_without_access_log(config_yaml, make_app, caplog):
     server = make_server(
         "127.0.0.1",
         0,
-        create_app(load_config(config_yaml)),
+        make_app(config_yaml),
         request_handler=QuietProbeRequestHandler,
     )
     thread = Thread(target=server.serve_forever)
@@ -45,8 +43,19 @@ def test_probes_return_200_without_access_log(config_yaml, caplog):
     assert "GET / " in caplog.text
 
 
-def test_healthz(config_yaml):
-    app = create_app(load_config(config_yaml))
+def test_gallery_page_shows_display_name(config_yaml, make_app):
+    text = config_yaml.read_text(encoding="utf-8")
+    config_yaml.write_text(
+        text.replace("name: Photos", "name: Photos\n    display_name: Holiday Snaps"),
+        encoding="utf-8",
+    )
+    client = make_app(config_yaml).test_client()
+
+    assert "<h1>Holiday Snaps</h1>" in client.get("/Photos/").text
+
+
+def test_healthz(config_yaml, make_app):
+    app = make_app(config_yaml)
 
     response = app.test_client().get("/healthz")
 

@@ -1,7 +1,8 @@
 from pathlib import Path
+from typing import Self
 
 import yaml
-from pydantic import Field, ValidationError, field_validator
+from pydantic import Field, ValidationError, field_validator, model_validator
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
@@ -51,7 +52,28 @@ class Config(Model):
         duplicates = sorted({name for name in names if names.count(name) > 1})
         if duplicates:
             raise ValueError(f"duplicate gallery names: {', '.join(duplicates)}")
+        titles = [gallery.title for gallery in value]
+        duplicates = sorted({title for title in titles if titles.count(title) > 1})
+        if duplicates:
+            raise ValueError(
+                f"duplicate gallery display names: {', '.join(duplicates)}"
+            )
+        defaults = [gallery.name for gallery in value if gallery.default]
+        if len(defaults) > 1:
+            raise ValueError(
+                f"only one gallery may be the default, got: {', '.join(defaults)}"
+            )
         return value
+
+    @model_validator(mode="after")
+    def _database_outside_galleries(self) -> Self:
+        database = Path(make_url(self.database_url).database).resolve()
+        for gallery in self.galleries:
+            if database.is_relative_to(gallery.path.resolve()):
+                raise ValueError(
+                    f"database_url must not be inside gallery {gallery.name!r}"
+                )
+        return self
 
 
 def load_config(path: str | Path = "./config.yaml") -> Config:

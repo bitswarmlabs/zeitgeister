@@ -67,10 +67,27 @@ Media is described by three tables:
 They relate as `galleries.id = media.gid`, and `media.mid = images.mid` when `media.type = 'image'` or `media.mid = videos.mid` when `media.type = 'video'`.
 
 - A file is rehashed only when it is new or its size or modification time changed.
-- Files that disappear are marked `missing`, not deleted. A directory that can't be read is reported as a warning and its files are not marked missing.
-- A file moved or renamed within a gallery is recognized by its SHA-256 hash and keeps its ratings, flags and labels, which are keyed by hash. Identical files share them.
-- Hidden files and directories, and symlinks leading outside the gallery root, are skipped.
-- `zeitgeister build` runs the same scan for every gallery and prints per-gallery counts. It exits non-zero if a gallery root can't be read.
+- Files that disappear are marked `missing`, not deleted, and are restored if they come back. Only files
+  within the scanned directory are affected. A directory that can't be read is reported as a warning
+  and its files are not marked missing.
+- A file moved or renamed within a gallery is recognized by its SHA-256 hash, keeps its `mid`, and keeps
+  its ratings, flags and labels, which are keyed by hash. Identical files share them.
+- Editing a file's content gives it a new hash, so it starts without ratings. The old ones are kept and
+  apply again if that content reappears.
+- Hidden files and directories, directory symlinks, and file symlinks leading outside the gallery root
+  are skipped.
+- `/<gallery>/` and `/<gallery>/<subdir>/` work as well as the `index.html` forms. Unknown galleries and
+  invalid or nonexistent subdirectories return 404; a non-recursive gallery has no subdirectories.
+- The page currently lists filenames, types, counts and warnings only.
+- `zeitgeister build` runs the same scan for every gallery and prints, per gallery:
+
+  ```
+  My Pictures 1: added 3, updated 0, moved 0, restored 0, missing 0, total 3
+    warning: locked: cannot read directory: Permission denied
+  ```
+
+  `total` counts the files present in the scanned directory. `build` exits non-zero, after processing
+  the other galleries, if a gallery root can't be read.
 
 
 ## Theming and Styling
@@ -105,8 +122,9 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
 src/zeitgeister/
   cli.py          Click commands
   config.py       YAML loading and validation
-  models.py       shared Pydantic models (Gallery)
-  media/          supported media extensions
+  models.py       shared models (Gallery, scan records)
+  media/          media type registry
+  scanning/       filesystem scanner and scan service
   storage/        storage interface, SQLite backend, ORM schema, migrations/
   web/            Flask app, access-log handler, templates/, static/
 tests/            pytest suite
@@ -147,8 +165,11 @@ slideshow:
   (four slashes for an absolute path, three for a relative one). Set it when running outside a container.
 - The older `sqlite.type` / `sqlite.data_dir` keys were removed. Replace them with `database_url`.
 - `webserver.port` is 1–65535 and slideshow values must be positive (`seconds_per_slide` is a whole number).
+- `display_name` is optional and shown as the gallery title; it defaults to `name` and must be unique.
 - Each gallery needs a unique `name` and a `path` that is an existing directory;
-  `recursive` and `default` default to `false`.
+  `recursive` and `default` default to `false`. At most one gallery can be the default.
+  The name is the URL path segment, so a name containing `/` can't be browsed.
+- The database file must not be inside any gallery root.
 - Relative paths resolve against the current working directory, and `~` is not expanded.
 - The default file is `./config.yaml`. To use another, put `--config` before the command:
   `zeitgeister --config other.yaml run`.
@@ -162,13 +183,19 @@ SQLite, accessed through SQLAlchemy. `run` and `build` apply pending migrations 
 |---|---|
 | `users` | `0` = `anonymous`, `1` = `admin` (the default user) |
 | `galleries` | one row per configured gallery |
-| `images` | gallery, relative path, SHA-256, JSON metadata |
+| `media` | every media file: gallery, owner, type, relative path, MIME type, size, mtime, SHA-256, `missing` |
+| `images`, `videos` | type-specific details for a `media` row: dimensions, duration (videos), JSON metadata |
 | `labels`, `image_labels` | labels and their assignment to content hashes |
-| `image_ratings` | per user and content hash: rating (0–5) and flag |
+| `image_ratings` | per user and content hash: rating (0–5) and flag, for images and videos |
 | `migrations` | journal of every migration applied or reverted |
 
 Labels, ratings and flags are keyed by SHA-256, so they survive a file being moved or renamed.
-Identical files share them. `image_id` is cleared if its image row is deleted.
+Identical files share them. Their `media_id` points at a current `media` row with that content and
+is cleared if there is none.
+
+Migration `0002` adds `media` and `videos`, rebuilds `images` around `mid`, and renames `image_id` to
+`media_id`. Existing image rows keep their ids and are rehashed by the next scan (reported as
+`updated`). Rolling it back deletes all video rows.
 
 Migrations use Alembic and each one runs in a transaction. The schema `user_version` starts at 1
 and rises by one per migration (a rollback lowers it). It is recorded in each `migrations` row and
@@ -184,7 +211,7 @@ zeitgeister db rollback     # revert one step (asks first; can delete data)
 
 `run` and `build` upgrade again, so after a rollback, switch to the older application version before
 running them. To change the schema, edit `storage/schema.py` and add the next numbered revision
-(`0002`, `0003`, …; the number is the `user_version`) in
+(`0003`, `0004`, …; the number is the `user_version`) in
 `storage/migrations/versions/`; a test checks that the two match.
 
 ## Development

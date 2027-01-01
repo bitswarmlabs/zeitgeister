@@ -47,6 +47,16 @@ ruff check . && ruff format .
 zeitgeister run
 ```
 
+### Final test
+
+After `pytest` and `ruff` pass, finish by deploying to the local cluster:
+
+```sh
+skaffold run -p dev
+```
+
+`-p dev` is required: the `dev` profile only auto-activates for `skaffold dev`, and without it the image may be pushed to the registry. Check that the pod becomes ready and its logs show no errors before reporting the task done.
+
 ## IntelliJ IDEA
 
 - Project SDK: the interpreter at `.venv/bin/python`. Mark `src/` as Sources Root and `tests/` as Test Sources Root.

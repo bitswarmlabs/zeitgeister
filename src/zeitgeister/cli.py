@@ -1,6 +1,7 @@
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import asdict
 from pathlib import Path
 
 import click
@@ -8,6 +9,7 @@ from alembic.util import CommandError
 from sqlalchemy.exc import SQLAlchemyError
 
 from zeitgeister.config import Config, load_config
+from zeitgeister.scanning import ScanService
 from zeitgeister.storage import MigrationError, SqliteStorage, Storage
 from zeitgeister.web import create_app
 from zeitgeister.web.logging import QuietProbeRequestHandler
@@ -65,21 +67,40 @@ def _prepare_database(config: Config) -> None:
 def run(context: click.Context) -> None:
     config = _load(context)
     _prepare_database(config)
-    app = create_app(config)
-    app.run(
-        host=config.webserver.host,
-        port=config.webserver.port,
-        request_handler=QuietProbeRequestHandler,
-    )
+    storage = SqliteStorage(config.database_url)
+    try:
+        create_app(config, storage).run(
+            host=config.webserver.host,
+            port=config.webserver.port,
+            request_handler=QuietProbeRequestHandler,
+        )
+    finally:
+        storage.close()
 
 
 @main.command()
 @click.pass_context
 def build(context: click.Context) -> None:
+    """Scan every gallery and record its media."""
     config = _load(context)
     _prepare_database(config)
-    names = ", ".join(gallery.name for gallery in config.galleries) or "(none)"
-    click.echo(f"Loaded galleries: {names}")
+    unreadable = []
+    with _storage(config) as storage:
+        scans = ScanService(storage)
+        galleries = storage.list_galleries()
+        if not galleries:
+            click.echo("No galleries configured")
+        for gallery in galleries:
+            report = scans.scan(gallery)
+            counts = asdict(report.counts)
+            summary = ", ".join(f"{name} {value}" for name, value in counts.items())
+            click.echo(f"{gallery.name}: {summary}")
+            for warning in report.warnings:
+                click.echo(f"  warning: {warning}")
+            if report.root_unreadable:
+                unreadable.append(gallery.name)
+    if unreadable:
+        raise click.ClickException(f"Unreadable gallery root: {', '.join(unreadable)}")
 
 
 @main.group()

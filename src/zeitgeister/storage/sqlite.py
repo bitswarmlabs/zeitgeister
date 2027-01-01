@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Collection
 from datetime import datetime
 from pathlib import Path
 
@@ -10,14 +11,23 @@ from sqlalchemy import Engine, create_engine, event, inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from zeitgeister.models import Gallery
+from zeitgeister.models import (
+    ContentInfo,
+    Gallery,
+    MediaItem,
+    MediaKind,
+    ScannedFile,
+    ScanScope,
+    SyncCounts,
+)
+from zeitgeister.storage import sync
 from zeitgeister.storage.base import (
     JournalEntry,
     MigrationError,
     Storage,
     resulting_version,
 )
-from zeitgeister.storage.schema import GalleryRecord
+from zeitgeister.storage.schema import GalleryRecord, Media
 
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 
@@ -36,7 +46,8 @@ def _engine(url: str, *, foreign_keys: bool) -> Engine:
 
     @event.listens_for(engine, "begin")
     def _begin(connection) -> None:
-        connection.exec_driver_sql("BEGIN")
+        options = connection.get_execution_options()
+        connection.exec_driver_sql(options.get("sqlite_begin", "BEGIN"))
 
     return engine
 
@@ -149,6 +160,65 @@ class SqliteStorage(Storage):
                 )
                 for record in session.scalars(query)
             ]
+
+    def media_stats(self, gallery: str, scope: ScanScope) -> dict[str, tuple[int, int]]:
+        with Session(self.engine) as session:
+            rows = session.execute(
+                select(Media.file_path, Media.size, Media.mtime_ns)
+                .join(GalleryRecord, GalleryRecord.id == Media.gid)
+                .where(GalleryRecord.name == gallery)
+            )
+            return {
+                path: (size, mtime_ns)
+                for path, size, mtime_ns in rows
+                if scope.contains(path)
+            }
+
+    def apply_scan(
+        self,
+        gallery: str,
+        scope: ScanScope,
+        files: Collection[ScannedFile],
+        hashed: dict[str, ContentInfo],
+        *,
+        unreadable_dirs: Collection[str] = (),
+        skipped: Collection[str] = (),
+    ) -> SyncCounts:
+        # Take the write lock up front: upgrading a read lock fails without waiting.
+        engine = self.engine.execution_options(sqlite_begin="BEGIN IMMEDIATE")
+        with Session(engine) as session, session.begin():
+            gid = session.scalar(
+                select(GalleryRecord.id).where(
+                    GalleryRecord.name == gallery, GalleryRecord.active
+                )
+            )
+            if gid is None:
+                raise LookupError(f"No active gallery named {gallery!r}")
+            return sync.apply_scan(
+                session, gid, scope, files, hashed, unreadable_dirs, skipped
+            )
+
+    def list_media(self, gallery: str, scope: ScanScope) -> list[MediaItem]:
+        query = (
+            select(Media)
+            .join(GalleryRecord, GalleryRecord.id == Media.gid)
+            .where(GalleryRecord.name == gallery, GalleryRecord.active, ~Media.missing)
+        )
+        with Session(self.engine) as session:
+            items = [
+                MediaItem(
+                    path=row.file_path,
+                    kind=MediaKind(row.type),
+                    mime_type=row.mime_type,
+                    sha256=row.sha256,
+                )
+                for row in session.scalars(query)
+                if scope.contains(row.file_path)
+            ]
+        return sorted(
+            items,
+            key=lambda item: (item.path.rpartition("/")[2].casefold(), item.path),
+        )
 
     def close(self) -> None:
         self.engine.dispose()

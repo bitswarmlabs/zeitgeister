@@ -1,5 +1,27 @@
 import pytest
 
+from zeitgeister.config import load_config
+from zeitgeister.storage import SqliteStorage
+from zeitgeister.web import create_app
+
+
+@pytest.fixture
+def make_app():
+    """Build the app for a config file, with a migrated and synced database."""
+    opened = []
+
+    def make(config_path):
+        config = load_config(config_path)
+        storage = SqliteStorage(config.database_url)
+        opened.append(storage)
+        storage.migrate()
+        storage.sync_galleries(config.galleries)
+        return create_app(config, storage)
+
+    yield make
+    for storage in opened:
+        storage.close()
+
 
 @pytest.fixture
 def config_yaml(tmp_path):

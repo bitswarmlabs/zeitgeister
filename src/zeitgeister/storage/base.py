@@ -1,8 +1,16 @@
 from abc import ABC, abstractmethod
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 
-from zeitgeister.models import Gallery
+from zeitgeister.models import (
+    ContentInfo,
+    Gallery,
+    MediaItem,
+    ScannedFile,
+    ScanScope,
+    SyncCounts,
+)
 
 
 @dataclass(frozen=True)
@@ -42,6 +50,30 @@ class Storage(ABC):
 
     @abstractmethod
     def list_galleries(self) -> list[Gallery]: ...
+
+    @abstractmethod
+    def media_stats(self, gallery: str, scope: ScanScope) -> dict[str, tuple[int, int]]:
+        """Stored (size, mtime_ns) by path, for every media row in scope."""
+
+    @abstractmethod
+    def apply_scan(
+        self,
+        gallery: str,
+        scope: ScanScope,
+        files: Collection[ScannedFile],
+        hashed: dict[str, ContentInfo],
+        *,
+        unreadable_dirs: Collection[str] = (),
+        skipped: Collection[str] = (),
+    ) -> SyncCounts:
+        """Record a scan of an active gallery in one transaction.
+
+        `hashed` must cover every file that is new or whose stats changed.
+        """
+
+    @abstractmethod
+    def list_media(self, gallery: str, scope: ScanScope) -> list[MediaItem]:
+        """Present media in scope, ordered by filename."""
 
     @abstractmethod
     def close(self) -> None: ...
