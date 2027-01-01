@@ -491,3 +491,7 @@ forms the container port by appending `80` to `service.port` (giving 8080), so c
 `Jenkinsfile` builds a multi-architecture image and publishes it to Docker Hub as
 `bitswarm/zeitgeister`. The tag comes from the `IMAGE_TAG` parameter, then the Git tag,
 then `latest`. It relies on the `cloudbees-shared-lib` Jenkins library.
+
+GitHub Actions runs on pushed `vX.Y.Z` tags: `release.yaml` creates a GitHub release, and
+`semver.yaml` points `vX.Y` and `vX` at the highest release in each series. Those two tags move, so
+run `git fetch --tags --force` to update local copies.
