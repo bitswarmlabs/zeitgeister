@@ -34,17 +34,17 @@ def storage(tmp_path):
 
 @pytest.fixture
 def next_revision(tmp_path, monkeypatch):
-    """Add a 0003 revision, with the given upgrade body, to a copy of the scripts."""
+    """Add a 0004 revision, with the given upgrade body, to a copy of the scripts."""
 
     def add(body: str) -> None:
         scripts = tmp_path / "migrations"
         shutil.copytree(sqlite_module.MIGRATIONS_DIR, scripts)
-        (scripts / "versions" / "0003_test.py").write_text(
+        (scripts / "versions" / "0004_test.py").write_text(
             '"""test"""\n'
             "import sqlalchemy as sa\n"
             "from alembic import op\n"
-            "revision = '0003'\n"
-            "down_revision = '0002'\n"
+            "revision = '0004'\n"
+            "down_revision = '0003'\n"
             f"def upgrade():\n    {body}\n"
         )
         monkeypatch.setattr(sqlite_module, "MIGRATIONS_DIR", scripts)
@@ -77,17 +77,40 @@ def test_migrations_match_orm_and_seed_users(storage):
 
 def test_journal_records_versions_for_upgrade_and_rollback(storage):
     storage.migrate()  # already current: nothing new is journaled
-    assert storage.current_version() == _pragma_version(storage) == 2
+    assert storage.current_version() == _pragma_version(storage) == 3
 
-    storage.rollback()
+    storage.rollback("0001")
 
     assert not inspect(storage.engine).has_table("media")
     assert [(e.action, e.user_version) for e in storage.history()] == [
         ("upgrade", 1),
         ("upgrade", 2),
+        ("upgrade", 3),
+        ("downgrade", 2),
         ("downgrade", 1),
     ]
     assert _pragma_version(storage) == 1
+
+
+def test_cover_migration_keeps_galleries_both_ways(tmp_path):
+    storage = SqliteStorage(f"sqlite:///{tmp_path}/test.db")
+    storage.migrate("0002")
+    with storage.engine.begin() as connection:
+        connection.exec_driver_sql(
+            "INSERT INTO galleries VALUES (1, 'A', '/a', 0, 0, 1, '2026-01-01')"
+        )
+
+    storage.migrate()
+    with Session(storage.engine) as session:
+        assert session.get(GalleryRecord, 1).cover_sha256 is None
+
+    storage.rollback()
+    columns = {c["name"] for c in inspect(storage.engine).get_columns("galleries")}
+    assert "cover_sha256" not in columns
+    with storage.engine.connect() as connection:
+        rows = connection.exec_driver_sql("SELECT id, name FROM galleries").all()
+    assert rows == [(1, "A")]
+    storage.close()
 
 
 def test_media_migration_keeps_data_both_ways(tmp_path):
@@ -138,7 +161,7 @@ def test_media_migration_keeps_data_both_ways(tmp_path):
             ImageRating(user_id=1, media_id=video.mid, image_sha256="b" * 64, rating=2)
         )
 
-    storage.rollback()
+    storage.rollback("0001")
 
     with storage.engine.connect() as connection:
         images = connection.exec_driver_sql(
@@ -162,7 +185,7 @@ def test_pending_migration_increments_version(storage, next_revision):
 
     storage.migrate()
 
-    assert storage.current_version() == _pragma_version(storage) == 3
+    assert storage.current_version() == _pragma_version(storage) == 4
 
 
 def test_failed_migration_is_logged_and_rolled_back(storage, next_revision, caplog):
@@ -170,12 +193,12 @@ def test_failed_migration_is_logged_and_rolled_back(storage, next_revision, capl
         "op.create_table('extra', sa.Column('id', sa.Integer)); op.execute('NOT SQL')"
     )
 
-    with pytest.raises(MigrationError, match="user_version 2"):
+    with pytest.raises(MigrationError, match="user_version 3"):
         storage.migrate()
 
     assert "Migration failed" in caplog.text
     assert not inspect(storage.engine).has_table("extra")
-    assert storage.current_version() == _pragma_version(storage) == 2
+    assert storage.current_version() == _pragma_version(storage) == 3
 
 
 def test_database_newer_than_application_is_refused(
@@ -197,8 +220,8 @@ def test_unversioned_journal_is_backfilled(storage):
 
     storage.migrate()
 
-    assert [e.user_version for e in storage.history()] == [1, 2]
-    assert _pragma_version(storage) == 2
+    assert [e.user_version for e in storage.history()] == [1, 2, 3]
+    assert _pragma_version(storage) == 3
 
 
 def test_failed_migration_leaves_no_partial_schema(tmp_path, monkeypatch):

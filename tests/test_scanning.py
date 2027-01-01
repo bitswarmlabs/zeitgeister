@@ -104,7 +104,7 @@ def test_page_records_media_once(site, monkeypatch):
 
     page = site.get()
 
-    assert 'href="/_media/Photos/cat.png"' in page
+    assert 'href="/Photos/cat.png"' in page
     assert 'href="/Photos/trip/"' in page
     assert "added 2, updated 0" in page
     rows = site.media()
@@ -204,7 +204,7 @@ def test_directory_urls_and_unknown_pages(site):
 
     assert 'href="/Photos/sub/"' in site.get("/Photos/")
     for url in ("/Photos/sub/", "/Photos/sub/index.html"):
-        assert 'href="/_media/Photos/sub/a.jpg"' in site.get(url)
+        assert 'href="/Photos/sub/a.jpg"' in site.get(url)
     for url in ("/Nope/index.html", "/Photos/nope/", "/Photos/.git/index.html"):
         assert site.client.get(url).status_code == 404
 

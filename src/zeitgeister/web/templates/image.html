@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}{{ heading }} - {{ gallery.title }} - {{ site_name }}{% endblock %}
+
+{% block content %}
+{% include "partials/breadcrumb.html" %}
+<h1>{{ heading }}</h1>
+
+<nav class="siblings" aria-label="Files">
+  {% if previous %}<a rel="prev" href="{{ url_for('image', gallery=gallery.name, file=previous) }}">Previous</a>{% endif %}
+  <span>{{ position }} of {{ total }}</span>
+  {% if following %}<a rel="next" href="{{ url_for('image', gallery=gallery.name, file=following) }}">Next</a>{% endif %}
+  <a class="back" href="{{ back }}">Back to gallery</a>
+</nav>
+
+<div class="viewer">
+  {% set source = url_for('media.original', gallery=gallery.name, file=item.path) %}
+  {% if item.kind == 'video' %}
+  <video controls preload="metadata" src="{{ source }}" aria-label="{{ heading }}"></video>
+  {% else %}
+  <img src="{{ source }}" alt="{{ heading }}">
+  {% endif %}
+</div>
+
+<dl class="details">
+  <dt>Filename</dt><dd>{{ heading }}</dd>
+  <dt>Type</dt><dd>{{ item.mime_type }}</dd>
+  <dt>Size</dt><dd>{{ item.size|filesizeformat }}</dd>
+  {% if item.width and item.height %}
+  <dt>Dimensions</dt><dd>{{ item.width }} &times; {{ item.height }}</dd>
+  {% endif %}
+</dl>
+
+{% if item.kind == 'image' %}
+{% if is_cover %}
+<p class="cover">This is the cover</p>
+{% else %}
+<form class="cover" method="post" action="{{ url_for('cover', gallery=gallery.name, file=item.path) }}">
+  <button type="submit">Make Cover</button>
+</form>
+{% endif %}
+{% endif %}
+
+{% include "partials/toolbar.html" %}
+<script src="{{ url_for('static', filename='js/image.js') }}" defer></script>
+{% endblock %}

@@ -7,7 +7,7 @@ description: Build the front page, gallery and subgallery views, media file serv
 
 Read `README.md` (Status, Open Questions, Gallery Navigation, Thumbnail Generation) and `.github/copilot-instructions.md` first. This builds on `00`–`02`, which are implemented: check the current code and extend it rather than re-creating anything.
 
-Scope: a browsable gallery. Serve the original files, generate thumbnails, and render the front page and gallery/subgallery views with breadcrumbs and pagination. No image view page, ratings, flags, filter/sort controls, slideshow, themes, HTML caching, "Make Cover" or Prometheus. Those come later.
+Scope: a browsable gallery. Serve the original files, generate thumbnails, and render the front page and gallery/subgallery views, each with a **Thumbnails** tab and an **Originals** tab, plus breadcrumbs and pagination. No image view page, ratings, flags, filter/sort controls, slideshow, themes, HTML caching, "Make Cover" or Prometheus. Those come later.
 
 ## What already exists (do not redo)
 
@@ -24,6 +24,8 @@ These settle the README's Open Questions for serving, thumbnails and the data di
 - **Thumbnails:** `GET /_thumb/<sha256>.webp`, addressed by content hash, so renames and moves keep the same thumbnail and responses can be cached forever.
 - **Data directory:** a new config key `data_dir`, for generated files. Thumbnails live in `<data_dir>/thumbnails/`.
 - **Video posters:** not generated (Pillow can't read video). Videos show a static placeholder tile with a "video" badge. Poster frames are a later stage.
+- **Tabs:** every gallery and subgallery directory has two views, a thumbnail grid and a vertical list of originals. Their URLs are `/<gallery>/thumbnails.html` and `/<gallery>/originals.html`, and `/<gallery>/<subdir>/thumbnails.html` and `/<gallery>/<subdir>/originals.html`. The existing `index.html` (and the trailing-slash URL) shows the Thumbnails tab, with content identical to `thumbnails.html`. The names `index.html`, `thumbnails.html` and `originals.html` therefore can't be used for a subdirectory.
+- **Scanning:** all three URLs scan the directory on access, exactly as `index.html` does, so none of them can show stale data.
 - **Defaults:** sort by filename, case-insensitive. The gallery's cover is its first image by path. `default: true` still has no effect.
 
 ## 1. Config and models
@@ -45,8 +47,9 @@ A `ThumbnailService(data_dir, max_width, max_height, quality)` with no Flask imp
 
 ## 3. Storage
 
-Add to the `Storage` interface and `SqliteStorage`, all read-only:
+Add a frozen dataclass `MediaDetails` to `models.py` (a `MediaItem` plus `size`, `mtime_ns`, and `width`/`height`, which may be `None`). Add to the `Storage` interface and `SqliteStorage`, all read-only:
 
+- `list_media_details(gallery: str, scope: ScanScope) -> list[MediaDetails]`: like `list_media`, with size, mtime and dimensions (from `images` or `videos`). Used by the Originals tab.
 - `first_image(gallery: str) -> MediaItem | None`: the non-missing image with the smallest path in an active gallery.
 - `find_media(gallery: str, path: str) -> MediaItem | None`: a non-missing row of an active gallery.
 - `find_image_source(sha256: str) -> tuple[Path, str] | None`: a gallery root and relative path for a non-missing image with that hash, in an active gallery.
@@ -64,14 +67,17 @@ Flask code stays in `web/`.
 - `/` and `/index.html` (currently only `/` works) show a grid of the active galleries: cover thumbnail (`first_image`, or a placeholder when the gallery has no scanned images), `title`, and `teaser` rendered as Markdown. Each links to its gallery view.
 - The front page does not scan. Galleries not yet scanned show the placeholder until their page is visited.
 
-## 6. Gallery and subgallery view
+## 6. Gallery and subgallery views
 
-Keep scan-on-access and the existing 404 rules. Render with Jinja templates in `web/templates/` (a shared `base.html` plus partials).
+Keep scan-on-access and the existing 404 rules. Render with Jinja templates in `web/templates/` (a shared `base.html` plus partials). The Thumbnails and Originals tabs share everything below except the media area, so share one route function and one page layout, and switch only the media partial.
 
+- **Routes:** `/<gallery>/`, `/<gallery>/index.html`, `/<gallery>/thumbnails.html`, `/<gallery>/originals.html`, and the same four for `/<gallery>/<subdir>/`. Use distinct endpoint names so `url_for` can build each. An unknown gallery, invalid subdirectory or non-recursive subdirectory is a 404 on every one of them.
+- **Tab bar:** directly under the heading, a `<nav aria-label="View">` with two links, **Thumbnails** (`thumbnails.html`) and **Originals** (`originals.html`), for the current directory. Mark the active tab with `aria-current="page"` and a style; `index.html` marks Thumbnails. Tab links drop `?page`.
 - **Header:** breadcrumb (`Home` › gallery title › each subdirectory segment, the last one not a link), then `body` rendered as Markdown on the gallery root only.
-- **Subgalleries:** the immediate child directories that contain non-missing media (directly or deeper), as tiles using the first image beneath each as its thumbnail, with the directory name. Only for `recursive` galleries.
-- **Media grid:** the files directly in this directory (list with a non-recursive scope), sorted by filename. Images show their thumbnail; videos show the placeholder tile with a "video" badge. Each tile shows the filename and links to its original at `/_media/...` for now (the image page replaces this later). Use `loading="lazy"` and explicit CSS sizing so the layout doesn't jump.
-- **Pagination:** when `max_per_page > 0` and there are more items, paginate with `?page=N`. Show previous/next, numbered links and "Page X of Y", below the grid. A non-numeric or too-small `page` means 1; a too-large one means the last page. Subgallery tiles appear on every page only if they fit the design; simplest is to show them on page 1 only.
+- **Subgalleries:** the immediate child directories that contain non-missing media (directly or deeper), as tiles using the first image beneath each as its thumbnail, with the directory name. Only for `recursive` galleries. Each links to that directory's Thumbnails view (its trailing-slash URL). Shown on both tabs.
+- **Thumbnails tab, media grid:** the files directly in this directory (list with a non-recursive scope), sorted by filename. Images show their thumbnail; videos show the placeholder tile with a "video" badge. Each tile shows the filename and links to its original at `/_media/...` for now (the image page replaces this later). Use `loading="lazy"` and explicit CSS sizing so the layout doesn't jump.
+- **Originals tab, media list:** the same files in the same order (`list_media_details`), stacked vertically, one per row. Each row has the media on the left and a metadata block on the right: filename, type (MIME), file size in a human-readable form, dimensions (images, when known) and the modified date (from `mtime_ns`, shown in UTC as `YYYY-MM-DD HH:MM`). An image is the original file from `/_media/...` sized by CSS to fit the row's width (`max-width: 100%; height: auto`), using `loading="lazy"` and its `width`/`height` attributes when known so the layout doesn't jump. A video is the placeholder image with a "video" badge, as on the Thumbnails tab. The media links to its original, like tiles do. On narrow screens the metadata moves below the media.
+- **Pagination:** applies to both tabs with the same `?page=N` rules. When `max_per_page > 0` and there are more items, paginate. Show previous/next, numbered links and "Page X of Y", below the media area, with links that stay on the current tab. A non-numeric or too-small `page` means 1; a too-large one means the last page. Show subgallery tiles on page 1 only.
 - **Counts and warnings** from the scan report stay visible in a small footer, not the main content.
 - Keep scan warnings, empty state ("No media found"), and the unreadable-root 200 behavior.
 - Markdown: render with `markdown-it-py` with raw HTML disabled, so config text can't inject markup. Add the dependency to `pyproject.toml`.
@@ -79,7 +85,7 @@ Keep scan-on-access and the existing 404 rules. Render with Jinja templates in `
 
 ## 7. Styling
 
-Extend `style.css` only: a responsive CSS grid for tiles, a breadcrumb, a pagination bar, a video badge, and a placeholder tile. Light and dark via `prefers-color-scheme`. Keep it small and don't build the theming system yet. Add a static placeholder image (SVG) under `web/static/`.
+Extend `style.css` only: a responsive CSS grid for tiles, a breadcrumb, a tab bar, the Originals rows and their metadata block, a pagination bar, a video badge, and a placeholder tile. Light and dark via `prefers-color-scheme`. Keep it small and don't build the theming system yet. Add a static placeholder image (SVG) under `web/static/`.
 
 ## 8. Tests
 
@@ -90,7 +96,10 @@ Use `tmp_path` and the Flask test client, with real tiny images made by Pillow. 
 - `/_media`: serves a known file; 404 for unknown, missing, hidden and unsupported files, for `..` and encoded traversal, and for a symlink leaving the root; `Range` returns 206.
 - `/_thumb`: a valid hash serves WebP with the immutable header; a malformed or unknown hash, and a video hash, return 404; a renamed file keeps its URL.
 - Front page: `/` and `/index.html` list galleries with title, rendered teaser and cover or placeholder; raw HTML in a teaser is escaped.
+- Storage: `list_media_details` returns size, mtime and dimensions for images, with `None` dimensions for videos, and only present files in scope.
 - Gallery view: breadcrumb, subgallery tiles, direct files only, video badge, sort order, body shown on the root only, pagination (page boundaries, invalid `page`), empty state and the unreadable-root warning.
+- Tabs: `index.html`, the trailing-slash URL and `thumbnails.html` return identical content; `originals.html` lists the same files in the same order; the tab bar links to both views with the right `aria-current`; the same URLs work under a subdirectory and 404 for a non-recursive gallery's subdirectory or an unknown gallery; each of the three URLs scans (a file added on disk appears on a first request to `originals.html`).
+- Originals tab: image rows use `/_media/...` with lazy loading and width/height attributes; a video row shows the placeholder and badge; filename, type, human-readable size, dimensions and modified date are shown and HTML-escaped; pagination and subgallery tiles behave as on the Thumbnails tab and stay on the current tab.
 
 ## 9. Verify
 
@@ -101,14 +110,14 @@ pytest
 ruff check . && ruff format --check .
 ```
 
-Then run `zeitgeister --config <temp config> run` against a temporary recursive gallery containing a few generated images, a fake `.mp4` and a subdirectory. With `curl`, report: `/`, the gallery page, a subgallery page, a `/_media/...` request (including one with a `Range` header), a `/_thumb/...` request (status, type and headers), and a traversal attempt. Confirm that nothing was written inside the gallery root. Open the pages in a browser and check that the layout renders (use the IDE browser tools if available).
+Then run `zeitgeister --config <temp config> run` against a temporary recursive gallery containing a few generated images, a fake `.mp4` and a subdirectory. With `curl`, report: `/`, the gallery page, `thumbnails.html` and `originals.html` for the gallery and a subgallery, a `/_media/...` request (including one with a `Range` header), a `/_thumb/...` request (status, type and headers), and a traversal attempt. Confirm that nothing was written inside the gallery root. Open the pages in a browser and check that the layout renders (use the IDE browser tools if available).
 
 ## 10. Document
 
 Update `README.md`:
 
-- Status table (front page, media serving, thumbnails, gallery view, breadcrumbs and pagination done; image view, "Make Cover" and video posters not started).
-- Endpoints: `/`, `/index.html`, `/_media/...`, `/_thumb/...`. Note `/index.html` now works, and remove it from the known gaps along with the name-validation gap.
+- Status table (front page, media serving, thumbnails, gallery view with Thumbnails and Originals tabs, breadcrumbs and pagination done; image view, "Make Cover" and video posters not started).
+- Endpoints: `/`, `/index.html`, `/<gallery>/thumbnails.html`, `/<gallery>/originals.html` (and the subgallery forms, noting that `index.html` is the Thumbnails tab, all three scan, and those three names can't be subdirectories), `/_media/...`, `/_thumb/...`. Note `/index.html` now works, and remove it from the known gaps along with the name-validation gap.
 - Configuration: `data_dir`, `thumbnails`, the new gallery keys, the name rules and reserved names.
 - Source layout (`thumbnails/`), Web Assets, and the Docker and Skaffold notes about `data_dir`.
 - Move the resolved items out of Open Questions (serving URLs, data directory, the thumbnail sizes and format; keep video posters open).

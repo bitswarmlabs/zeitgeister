@@ -7,13 +7,23 @@ from alembic import command
 from alembic.config import Config as AlembicConfig
 from alembic.script import ScriptDirectory
 from alembic.util import CommandError
-from sqlalchemy import Engine, Select, create_engine, event, inspect, select, text
+from sqlalchemy import (
+    Engine,
+    Select,
+    create_engine,
+    event,
+    func,
+    inspect,
+    select,
+    text,
+)
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from zeitgeister.models import (
     ContentInfo,
     Gallery,
+    MediaDetails,
     MediaItem,
     MediaKind,
     ScannedFile,
@@ -27,7 +37,7 @@ from zeitgeister.storage.base import (
     Storage,
     resulting_version,
 )
-from zeitgeister.storage.schema import GalleryRecord, Media
+from zeitgeister.storage.schema import GalleryRecord, Image, Media, Video
 
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 
@@ -227,6 +237,62 @@ class SqliteStorage(Storage):
         with Session(self.engine) as session:
             row = session.scalar(query)
             return _item(row) if row else None
+
+    def media_details(self, gallery: str, path: str) -> MediaDetails | None:
+        query = (
+            self._present_media(gallery)
+            .add_columns(
+                func.coalesce(Image.width, Video.width),
+                func.coalesce(Image.height, Video.height),
+            )
+            .outerjoin(Image, Image.mid == Media.mid)
+            .outerjoin(Video, Video.mid == Media.mid)
+            .where(Media.file_path == path)
+        )
+        with Session(self.engine) as session:
+            found = session.execute(query).first()
+            if found is None:
+                return None
+            row, width, height = found
+            return MediaDetails(
+                **vars(_item(row)),
+                size=row.size,
+                mtime_ns=row.mtime_ns,
+                width=width,
+                height=height,
+            )
+
+    def get_cover(self, gallery: str) -> MediaItem | None:
+        query = (
+            self._present_media(gallery)
+            .where(
+                Media.type == MediaKind.IMAGE.value,
+                Media.sha256 == GalleryRecord.cover_sha256,
+            )
+            .order_by(Media.file_path)
+            .limit(1)
+        )
+        with Session(self.engine) as session:
+            row = session.scalar(query)
+            if row:
+                return _item(row)
+        return self.first_image(gallery)
+
+    def set_cover(self, gallery: str, sha256: str) -> bool:
+        engine = self.engine.execution_options(sqlite_begin="BEGIN IMMEDIATE")
+        with Session(engine) as session, session.begin():
+            image = session.scalar(
+                self._present_media(gallery)
+                .where(
+                    Media.type == MediaKind.IMAGE.value,
+                    Media.sha256 == sha256,
+                )
+                .limit(1)
+            )
+            if image is None:
+                return False
+            session.get_one(GalleryRecord, image.gid).cover_sha256 = sha256
+            return True
 
     def find_image_source(self, sha256: str) -> tuple[Path, str] | None:
         query = (

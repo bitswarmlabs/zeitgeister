@@ -1,0 +1,197 @@
+import re
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from zeitgeister.config import load_config
+from zeitgeister.storage import SqliteStorage
+
+
+def picture(path: Path, color: str = "red") -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (8, 6), color).save(path)
+
+
+@pytest.fixture
+def photos(tmp_path, config_yaml):
+    return tmp_path / "photos"
+
+
+@pytest.fixture
+def client(photos, config_yaml, make_app):
+    text = config_yaml.read_text(encoding="utf-8")
+    config_yaml.write_text(
+        text.replace("name: Photos", "name: Photos\n    max_per_page: 2"),
+        encoding="utf-8",
+    )
+    return make_app(config_yaml).test_client()
+
+
+@pytest.fixture
+def storage(client, config_yaml):
+    storage = SqliteStorage(load_config(config_yaml).database_url)
+    yield storage
+    storage.close()
+
+
+def scan(client, *urls: str) -> None:
+    for url in urls or ("/Photos/",):
+        assert client.get(url).status_code == 200
+
+
+def link(html: str, attribute: str) -> str | None:
+    found = re.search(rf'<a {attribute} href="([^"]+)"', html)
+    return found and found[1]
+
+
+def front_thumbnail(client) -> str:
+    return re.search(r'src="(/_thumb/[^"]+)"', client.get("/").text)[1]
+
+
+def test_storage_details_and_cover(client, photos, storage):
+    picture(photos / "a.png", "red")
+    picture(photos / "b.png", "blue")
+    (photos / "clip.mp4").write_bytes(b"video")
+    scan(client)
+
+    image = storage.media_details("Photos", "a.png")
+    assert (image.width, image.height, image.mime_type) == (8, 6, "image/png")
+    assert image.size == (photos / "a.png").stat().st_size
+    video = storage.media_details("Photos", "clip.mp4")
+    assert (video.size, video.width) == (5, None)
+    assert storage.media_details("Photos", "nope.png") is None
+    assert storage.media_details("Nope", "a.png") is None
+
+    blue = storage.find_media("Photos", "b.png").sha256
+    assert storage.get_cover("Photos").path == "a.png"
+    assert not storage.set_cover("Photos", video.sha256)
+    assert not storage.set_cover("Photos", "0" * 64)
+    assert not storage.set_cover("Nope", blue)
+    assert storage.set_cover("Photos", blue)
+    assert storage.get_cover("Photos").path == "b.png"
+
+    storage.sync_galleries(storage.list_galleries())
+    assert storage.get_cover("Photos").path == "b.png"
+
+    (photos / "b.png").rename(photos / "z.png")
+    scan(client)
+    assert storage.get_cover("Photos").path == "z.png"
+    (photos / "z.png").unlink()
+    scan(client)
+    assert storage.get_cover("Photos").path == "a.png"
+
+
+def test_image_urls_and_directory_routes(client, photos):
+    picture(photos / "a.png")
+    picture(photos / "trip/b.png")
+    picture(photos / "gone.png", "blue")
+    picture(photos / ".hidden/c.png")
+    scan(client)
+    (photos / "gone.png").unlink()
+    scan(client)
+
+    for url in ("/Photos/a.png", "/Photos/trip/b.png"):
+        assert '<div class="viewer">' in client.get(url).text
+
+    redirected = client.get("/Photos/trip?page=2")
+    assert redirected.status_code == 308
+    assert redirected.location == "/Photos/trip/?page=2"
+    for url in ("/Photos/trip/", "/Photos/trip/index.html", "/Photos/index.html"):
+        assert '<ul class="grid' in client.get(url).text
+
+    for url in (
+        "/Nope/a.png",
+        "/Photos/nope.png",
+        "/Photos/gone.png",
+        "/Photos/.hidden/c.png",
+        "/Photos/.hidden",
+        "/Photos/%2e%2e/photos",
+        "/Photos/a.png/",
+        "/_cover/Photos/a.png",
+    ):
+        assert client.get(url).status_code == 404, url
+
+    assert client.get("/healthz").is_json
+    with client.get("/_media/Photos/a.png") as original:
+        assert original.mimetype == "image/png"
+    with client.get("/static/js/image.js") as script:
+        assert script.status_code == 200
+    with client.get(front_thumbnail(client)) as thumbnail:
+        assert thumbnail.mimetype == "image/webp"
+
+
+def test_image_page_content_and_navigation(client, photos):
+    for name in ("c.png", "a.png", "B.png", "trip/d.png"):
+        picture(photos / name)
+    (photos / "clip.mp4").write_bytes(b"video")
+    scan(client)
+
+    first = client.get("/Photos/a.png").text
+    assert '<img src="/_media/Photos/a.png" alt="a.png">' in first
+    assert "<dd>image/png</dd>" in first
+    assert "8 &times; 6" in first
+    assert "1 of 4" in first
+    assert '<a href="/Photos/">Photos</a>' in first
+    assert link(first, 'rel="prev"') is None
+    assert link(first, 'rel="next"') == "/Photos/B.png"
+    assert link(first, 'class="back"') == "/Photos/"
+    assert 'class="toolbar"' in first
+
+    last = client.get("/Photos/clip.mp4").text
+    assert '<video controls preload="metadata" src="/_media/Photos/clip.mp4"' in last
+    assert link(last, 'rel="next"') is None
+    assert link(last, 'class="back"') == "/Photos/?page=2"
+    assert "Make Cover" not in last
+
+    nested = client.get("/Photos/trip/d.png").text
+    assert '<a href="/Photos/trip/">trip</a>' in nested
+    assert link(nested, 'class="back"') == "/Photos/trip/"
+
+    gallery = client.get("/Photos/").text
+    assert 'href="/Photos/a.png"' in gallery
+    assert 'class="toolbar"' in gallery
+
+
+def test_special_filenames_link_and_resolve(client, photos):
+    picture(photos / "sub #1/a b?%é.png")
+    scan(client, "/Photos/sub%20%231/")
+
+    page = client.get("/Photos/sub%20%231/").text
+    url = re.search(r'href="(/Photos/sub%20%231/a%20b[^"]+)"', page)[1]
+    image = client.get(url)
+
+    assert image.status_code == 200
+    source = re.search(r'<img src="([^"]+)"', image.text)[1]
+    with client.get(source) as original:
+        assert original.status_code == 200
+
+
+def test_make_cover(client, photos):
+    picture(photos / "a.png", "red")
+    picture(photos / "b.png", "blue")
+    (photos / "clip.mp4").write_bytes(b"video")
+    scan(client)
+    before = front_thumbnail(client)
+
+    for headers in (
+        {"Origin": "http://evil.example"},
+        {"Origin": "null"},
+        {"Sec-Fetch-Site": "cross-site"},
+    ):
+        response = client.post("/_cover/Photos/b.png", headers=headers)
+        assert response.status_code == 403, headers
+    assert client.post("/_cover/Photos/clip.mp4").status_code == 400
+    assert client.post("/_cover/Photos/nope.png").status_code == 404
+    assert client.post("/_cover/Nope/b.png").status_code == 404
+    assert front_thumbnail(client) == before
+
+    for _ in range(2):
+        response = client.post(
+            "/_cover/Photos/b.png",
+            headers={"Origin": "http://localhost", "Sec-Fetch-Site": "same-origin"},
+        )
+        assert (response.status_code, response.location) == (303, "/Photos/b.png")
+    assert front_thumbnail(client) != before
+    assert "This is the cover" in client.get("/Photos/b.png").text
+    assert "Make Cover" in client.get("/Photos/a.png").text

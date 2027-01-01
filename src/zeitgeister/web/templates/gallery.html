@@ -20,7 +20,7 @@
 <ul class="grid media">
   {% for item in page.items %}
   {{ tile(
-    url_for('media.original', gallery=gallery.name, file=item.path),
+    url_for('image', gallery=gallery.name, file=item.path),
     item.path.rsplit('/', 1)[-1],
     item if item.kind == 'image' else none,
     'video' if item.kind == 'video' else none,
@@ -44,4 +44,5 @@
   </ul>
   {% endif %}
 </footer>
+{% include "partials/toolbar.html" %}
 {% endblock %}

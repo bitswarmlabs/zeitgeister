@@ -39,8 +39,19 @@ class Scanner(ABC):
     @abstractmethod
     def scan(self, gallery: Gallery, subdir: str = "") -> ScanResult: ...
 
+    @abstractmethod
+    def has_directory(self, gallery: Gallery, subdir: str) -> bool:
+        """Whether `subdir` is a directory that could be scanned."""
+
 
 class FilesystemScanner(Scanner):
+    def has_directory(self, gallery: Gallery, subdir: str) -> bool:
+        try:
+            subdir = self._check_subdir(gallery, subdir)
+            return (Path(gallery.path) / subdir).is_dir()
+        except InvalidSubdirError, OSError:
+            return False
+
     def scan(self, gallery: Gallery, subdir: str = "") -> ScanResult:
         subdir = self._check_subdir(gallery, subdir)
         result = ScanResult(ScanScope(subdir, gallery.recursive))

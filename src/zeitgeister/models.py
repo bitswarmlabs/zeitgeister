@@ -98,6 +98,14 @@ class MediaItem:
 
 
 @dataclass(frozen=True)
+class MediaDetails(MediaItem):
+    size: int
+    mtime_ns: int
+    width: int | None = None
+    height: int | None = None
+
+
+@dataclass(frozen=True)
 class SyncCounts:
     added: int = 0
     updated: int = 0

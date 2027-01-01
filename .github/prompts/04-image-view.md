@@ -33,7 +33,7 @@ Migration `0003`, with the ORM in `storage/schema.py` updated so the consistency
 
 Add to `Storage` and `SqliteStorage`:
 
-- `media_details(gallery: str, path: str) -> MediaDetails | None`: `MediaItem` fields plus `size`, `mtime_ns`, and `width`/`height` (from `images` or `videos`, possibly `None`). A new frozen dataclass in `models.py`.
+- `media_details(gallery: str, path: str) -> MediaDetails | None`: `MediaItem` fields plus `size`, `mtime_ns`, and `width`/`height` (from `images` or `videos`, possibly `None`). Define the frozen `MediaDetails` dataclass in `models.py` unless `03-gallery-view.md` already added it, in which case reuse it.
 - `get_cover(gallery: str) -> MediaItem | None`: the stored cover if it is a non-missing image in that active gallery, otherwise `first_image(gallery)`.
 - `set_cover(gallery: str, sha256: str) -> bool`: set it only if a non-missing **image** with that hash exists in that active gallery; return whether it did. Keep all SQL in the storage layer.
 

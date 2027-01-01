@@ -83,6 +83,70 @@ footer {
   opacity: 0.7;
 }
 
+.siblings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.viewer img,
+.viewer video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+.details dd {
+  margin: 0;
+}
+
+.cover {
+  margin: 1rem 0;
+}
+
+.toolbar {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #000c;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.toolbar[hidden] {
+  display: none;
+}
+
+.toolbar.visible,
+.toolbar:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.toolbar a {
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar {
+    transition: none;
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   body {
     background: #16161a;

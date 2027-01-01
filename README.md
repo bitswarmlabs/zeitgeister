@@ -13,29 +13,30 @@ This README describes the target application. Not all of it exists yet.
 | Media scanning, `display_name` | done |
 | Front-page gallery selection, gallery and subgallery views, thumbnails, serving original files | done |
 | Breadcrumbs, pagination, `teaser`, `body`, `max_per_page` | done |
-| Image view, "Make Cover", video poster frames, floating toolbar | not started |
+| Image and video view, "Make Cover", floating toolbar (top, bottom, previous, next) | done |
+| Video poster frames | not started |
 | Ratings, flags, filtering and sorting | tables only |
 | Slideshow | config only |
 | Theming, static generation and caching, Prometheus | not started |
 
-Suggested next steps: `04-image-view`, then `05-ratings-filter-sort`.
+Suggested next step: `05-ratings-filter-sort`.
 
 Known gaps in what exists:
 
 - CI builds and publishes the image without running tests or lint.
+- Stored dimensions ignore EXIF orientation, so the image view can show width and height swapped for
+  rotated photos.
 
 ## Open Questions
 
 Decide these before building the features that depend on them:
 
 - **Default gallery:** what does `default: true` change?
-- **Image view:** what URL shows `/<gallery>/<image>`, and how is it told apart from
-  `/<gallery>/<subdir>`?
 - **Videos:** how they get a poster frame and duration (Pillow reads neither).
 - **Caching:** pages are scanned on every request, so cached HTML should be served only after a scan
   reports no change. Rating and flag changes must also invalidate it.
 - **Static pages:** are rating and flag controls read-only without the server?
-- **Users:** without login, are edits made as `admin` or `anonymous`, and who may make them?
+- **Users:** who may make edits once there are accounts?
 - **Sticky settings:** stored in the browser or the database, per gallery or global?
 - **Videos in slideshows:** play to the end, or use the slide duration?
 - **Themes:** where user themes live and how the chosen theme is remembered.
@@ -80,8 +81,9 @@ Decide these before building the features that depend on them:
 - `/index.html` - front page with gallery selection by thumbnail and gallery name
 - `/<gallery>/index.html` - gallery view with filter/sort controls, thumbnails, and rating/flag controls.  Requesting it scans the gallery's source directory.
 - `/<gallery>/<subdir>/index.html` - subgallery view.  each directory within gallery root becomes a subgallery, and requesting it scans that directory.  Subgalleries inherit the gallery's filter/sort settings and rating/flag controls. 
-- `/<gallery>/<image>` - image view with slideshow controls, rating/flag controls,
-- `/<gallery>/<subdir>/<image>` - subgallery image view with slideshow controls, rating/flag controls
+- `/<gallery>/<image>` - view of one image or video (slideshow and rating/flag controls are planned)
+- `/<gallery>/<subdir>/<image>` - the same for a file in a subdirectory
+- `POST /_cover/<gallery>/<path>` - make an image the gallery's cover
 - `/prometheus` - Prometheus metrics endpoint
 - `/livez` - returns 200 while the server is running
 - `/readyz` - returns 200 while the server is running
@@ -90,6 +92,16 @@ Decide these before building the features that depend on them:
 - `/_thumb/<sha256>.webp` - a thumbnail
 
 (Note `index.html` should be an assumed default for each directory, so that the user can navigate to a gallery or subgallery by simply entering the path in the browser address bar.)
+
+An image URL has no trailing slash and names the file's indexed relative path, such as
+`/trips/2024/IMG_001.jpg`. If the index has no file at that path but it is a subdirectory of a
+recursive gallery, the server redirects to the URL with a trailing slash; otherwise it returns 404.
+Image pages do not scan, so a new file appears after its gallery page is requested or
+`zeitgeister build` is run.
+
+There is no login yet. Anyone who can reach the server can use write actions such as "Make Cover",
+which are not tied to a user. Cross-site requests are rejected, but this is still a development
+server that must not face untrusted networks.
 
 
 ## Media Scanning
@@ -132,14 +144,24 @@ They relate as `galleries.id = media.gid`, and `media.mid = images.mid` when `me
 
 ## Gallery View
 
-- The front page lists each gallery with its cover, title and `teaser`. The cover is the first
-  indexed image by path, so a gallery shows a placeholder until it has been opened or
-  `zeitgeister build` has run.
+- The front page lists each gallery with its cover, title and `teaser`. The cover is the image chosen
+  with "Make Cover", or else the first indexed image by path, so a gallery shows a placeholder until
+  it has been opened or `zeitgeister build` has run.
 - A gallery page shows a breadcrumb, the `body` (root page only), its subdirectories (first page only,
   for `recursive` galleries) and the directory's own files, sorted by filename ignoring case.
   Directories containing no media are not shown.
 - `?page=N` selects a page when `max_per_page` is set. Values out of range show the nearest page.
-- Clicking a file opens the original. Videos have a placeholder tile with a "video" badge.
+- Clicking a file opens its image page. Videos have a placeholder tile with a "video" badge.
+- The image page shows the image or a video player, the file's type, size and dimensions, its position
+  in the directory ("3 of 12"), previous and next links (no wrap-around) and a link back to the
+  gallery page containing it.
+- On the image page, `←` and `→` go to the previous and next file and `Esc` returns to the gallery.
+  The arrow keys seek instead while a video has focus.
+- "Make Cover" (images only) sets the gallery's front-page thumbnail. There is one cover per gallery;
+  subgallery tiles use their first image. The choice is stored by content hash, so it survives renames
+  and moves. If that image is gone, the first image is used.
+- Gallery and image pages have a floating toolbar with "Top" and "Bottom" (plus "Previous" and "Next"
+  on the image page). It appears when scrolling down, hides when scrolling up, and needs JavaScript.
 - `teaser` and `body` are Markdown (CommonMark); raw HTML is escaped.
 - Only indexed files inside a gallery root are served. Originals support range requests and are
   revalidated by the browser.
@@ -196,7 +218,8 @@ src/zeitgeister/
   scanning/       filesystem scanner and scan service
   storage/        storage interface, SQLite backend, ORM schema, migrations/
   thumbnails/     thumbnail generation and cache
-  web/            Flask app, media routes, page listing, access-log handler, templates/, static/
+  web/            Flask app, media and image routes, page listing, navigation, access-log handler,
+                  templates/, static/ (css/, js/)
 tests/            pytest suite
 charts/zeitgeister/  Helm chart
 run/              container default config and Skaffold Helm values
@@ -282,6 +305,9 @@ Migration `0002` adds `media` and `videos`, rebuilds `images` around `mid`, and 
 `media_id`. Existing image rows keep their ids and are rehashed by the next scan (reported as
 `updated`). Rolling it back deletes all video rows.
 
+Migration `0003` adds `galleries.cover_sha256`, the content hash of the chosen cover image. Rolling it
+back forgets the chosen covers.
+
 Migrations use Alembic and each one runs in a transaction. The schema `user_version` starts at 1
 and rises by one per migration (a rollback lowers it). It is recorded in each `migrations` row and
 mirrored in SQLite's `PRAGMA user_version`. On startup, pending migrations are applied in order.
@@ -296,7 +322,7 @@ zeitgeister db rollback     # revert one step (asks first; can delete data)
 
 `run` and `build` upgrade again, so after a rollback, switch to the older application version before
 running them. To change the schema, edit `storage/schema.py` and add the next numbered revision
-(`0003`, `0004`, …; the number is the `user_version`) in
+(`0004`, `0005`, …; the number is the `user_version`) in
 `storage/migrations/versions/`; a test checks that the two match.
 
 ## Development

@@ -7,6 +7,7 @@ from pathlib import Path
 from zeitgeister.models import (
     ContentInfo,
     Gallery,
+    MediaDetails,
     MediaItem,
     ScannedFile,
     ScanScope,
@@ -83,6 +84,18 @@ class Storage(ABC):
     @abstractmethod
     def find_media(self, gallery: str, path: str) -> MediaItem | None:
         """A present media row of an active gallery."""
+
+    @abstractmethod
+    def media_details(self, gallery: str, path: str) -> MediaDetails | None:
+        """Like `find_media`, with size, mtime and dimensions."""
+
+    @abstractmethod
+    def get_cover(self, gallery: str) -> MediaItem | None:
+        """The chosen cover if still a present image, else the first image."""
+
+    @abstractmethod
+    def set_cover(self, gallery: str, sha256: str) -> bool:
+        """Choose a present image of an active gallery; False if there is none."""
 
     @abstractmethod
     def find_image_source(self, sha256: str) -> tuple[Path, str] | None:

@@ -2,18 +2,21 @@ from flask import Flask, abort, render_template, request
 
 from zeitgeister.config import Config
 from zeitgeister.models import Gallery, ScanScope
-from zeitgeister.scanning import InvalidSubdirError, ScanService
+from zeitgeister.scanning import FilesystemScanner, InvalidSubdirError, ScanService
 from zeitgeister.storage import Storage
 from zeitgeister.thumbnails import ThumbnailService
+from zeitgeister.web.image import register_image_routes
 from zeitgeister.web.listing import paginate, split_directory
 from zeitgeister.web.markdown import render_markdown
 from zeitgeister.web.media import media_blueprint
+from zeitgeister.web.navigation import ancestors
 
 
 def create_app(config: Config, storage: Storage) -> Flask:
     app = Flask(__name__)
     app.config["ZEITGEISTER_CONFIG"] = config
-    scans = ScanService(storage)
+    scanner = FilesystemScanner()
+    scans = ScanService(storage, scanner)
     thumbnails = ThumbnailService(config.data_dir, **config.thumbnails.model_dump())
     app.register_blueprint(media_blueprint(storage, thumbnails))
     app.jinja_env.filters["markdown"] = render_markdown
@@ -32,7 +35,7 @@ def create_app(config: Config, storage: Storage) -> Flask:
     @app.get("/")
     def index() -> str:
         galleries = [
-            (gallery, storage.first_image(name))
+            (gallery, storage.get_cover(name))
             for name, gallery in active_galleries().items()
         ]
         return render_template("index.html", galleries=galleries)
@@ -68,13 +71,12 @@ def create_app(config: Config, storage: Storage) -> Flask:
             gallery=current,
             subdir=subdir,
             heading=parts[-1] if parts else current.title,
-            crumbs=[
-                (part, "/".join(parts[: index + 1])) for index, part in enumerate(parts)
-            ],
+            trail=ancestors(current, parts[:-1]) if parts else [],
             subgalleries=subgalleries if page.number == 1 else [],
             empty=not files and not subgalleries,
             page=page,
             report=report,
         )
 
+    register_image_routes(app, storage, scanner, active_galleries)
     return app

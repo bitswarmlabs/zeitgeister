@@ -50,6 +50,8 @@ class GalleryRecord(Base):
     # False once a gallery leaves the config; its rows are kept.
     active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    # Content hash, so the chosen cover survives renames and moves.
+    cover_sha256: Mapped[str | None] = mapped_column(String(64))
 
 
 class Media(Base):

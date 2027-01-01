@@ -36,7 +36,7 @@ def thumbnails(html: str) -> list[str]:
 
 
 def media_links(html: str) -> list[str]:
-    return re.findall(r'href="/_media/Photos/([^"]+)"', html)
+    return re.findall(r'href="/Photos/([^"?]+\.(?:png|mp4))"', html)
 
 
 def test_front_page_lists_galleries_with_covers(client, photos):
