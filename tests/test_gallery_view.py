@@ -1,3 +1,4 @@
+import os
 import re
 from pathlib import Path
 
@@ -84,6 +85,84 @@ def test_subgallery_breadcrumb_and_empty_gallery(client, photos):
     assert "<em>notes</em>" not in page
     assert media_links(page) == ["trip/deep%20%231/d.png"]
     assert '<a href="/">Home</a>' in page
+
+
+def test_tabs_share_directories_and_mark_the_active_one(client, photos):
+    for name in ("b.png", "a.png", "trip/c.png"):
+        picture(photos / name)
+
+    # The first request for each URL kind scans.
+    assert media_links(client.get("/Photos/originals.html").text) == ["a.png", "b.png"]
+    picture(photos / "c.png")
+    assert "Page 1 of 2" in client.get("/Photos/thumbnails.html").text
+
+    for base in ("/Photos/", "/Photos/trip/"):
+        client.get(base)
+        thumbs = client.get(f"{base}thumbnails.html").text
+        originals = client.get(f"{base}originals.html").text
+
+        assert client.get(base).text == thumbs
+        assert client.get(f"{base}index.html").text == thumbs
+        assert media_links(originals) == media_links(thumbs)
+        for html, tab in ((thumbs, "thumbnails"), (originals, "originals")):
+            assert f'href="{base}thumbnails.html"' in html
+            assert f'href="{base}originals.html"' in html
+            assert f'href="{base}{tab}.html" aria-current="page"' in html
+    assert 'href="/Photos/trip/"' in client.get("/Photos/originals.html").text
+
+    for url in ("/Nope/", "/Photos/nope/"):
+        for page in ("thumbnails.html", "originals.html"):
+            assert client.get(url + page).status_code == 404
+
+
+def test_non_recursive_gallery_has_no_subdirectory_tabs(config_yaml, photos, make_app):
+    text = config_yaml.read_text(encoding="utf-8")
+    config_yaml.write_text(
+        text.replace("recursive: true", "recursive: false"), encoding="utf-8"
+    )
+    picture(photos / "trip/a.png")
+    client = make_app(config_yaml).test_client()
+
+    assert client.get("/Photos/originals.html").status_code == 200
+    for page in ("thumbnails.html", "originals.html"):
+        assert client.get(f"/Photos/trip/{page}").status_code == 404
+
+
+def test_originals_rows_show_media_and_metadata(client, photos):
+    picture(photos / "a<&b.png")
+    (photos / "clip.mp4").write_bytes(b"video")
+    os.utime(photos / "a<&b.png", (0, 86_460))
+
+    html = client.get("/Photos/originals.html").text
+
+    assert 'src="/_media/Photos/a%3C&amp;b.png" width="8" height="6">' in html
+    assert 'loading="lazy"' in html
+    assert 'href="/Photos/a%3C&amp;b.png"' in html
+    assert "<dd>a&lt;&amp;b.png</dd>" in html
+    assert "a<&b" not in html
+    assert "<dd>image/png</dd>" in html
+    assert "<dd>video/mp4</dd>" in html
+    assert "<dd>5 Bytes</dd>" in html
+    assert "<dd>8 &times; 6</dd>" in html
+    assert "<dd>1970-01-02 00:01 UTC</dd>" in html
+    assert 'src="/static/img/placeholder.svg"' in html
+    assert 'class="badge">video<' in html
+
+
+def test_originals_pagination_stays_on_the_tab(client, photos):
+    for name in ("a.png", "b.png", "c.png", "trip/d.png"):
+        picture(photos / name)
+
+    first = client.get("/Photos/originals.html").text
+    last = client.get("/Photos/originals.html?page=9").text
+
+    assert media_links(first) == ["a.png", "b.png"]
+    assert 'href="/Photos/originals.html?page=2"' in first
+    assert 'href="/Photos/trip/"' in first
+    assert media_links(last) == ["c.png"]
+    assert 'href="/Photos/originals.html"' in last
+    assert "Page 2 of 2" in last
+    assert 'href="/Photos/trip/"' not in last
 
 
 def test_serves_indexed_originals_with_ranges(client, photos):

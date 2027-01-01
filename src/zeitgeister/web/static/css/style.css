@@ -112,6 +112,64 @@ footer {
   margin: 1rem 0;
 }
 
+.tabs {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #8884;
+}
+
+.tabs a {
+  padding: 0.5rem 0;
+  border-bottom: 2px solid transparent;
+}
+
+.tabs [aria-current] {
+  border-bottom-color: currentColor;
+  font-weight: bold;
+}
+
+.originals {
+  padding: 0;
+  list-style: none;
+}
+
+.originals li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: 1rem;
+  align-items: start;
+  margin-bottom: 2rem;
+}
+
+.originals a {
+  position: relative;
+  justify-self: start;
+  max-width: 100%;
+}
+
+.originals img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.originals .poster {
+  width: 20rem;
+  background: #8882;
+}
+
+.originals .details {
+  margin: 0;
+  align-content: start;
+}
+
+@media (max-width: 40rem) {
+  .originals li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .toolbar {
   position: fixed;
   right: 1rem;

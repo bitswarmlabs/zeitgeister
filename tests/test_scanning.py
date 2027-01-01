@@ -41,6 +41,18 @@ def test_scanner_recursion_case_and_ignored_files(tmp_path):
         scanned(tmp_path, "sub", recursive=False)
 
 
+def test_reserved_directory_names_are_skipped(tmp_path):
+    write(tmp_path / "originals.html/a.jpg")
+    gallery = Gallery(name="A", path=tmp_path, recursive=True)
+
+    result = FilesystemScanner().scan(gallery)
+
+    assert result.files == []
+    assert [warning.path for warning in result.warnings] == ["originals.html"]
+    with pytest.raises(InvalidSubdirError):
+        scanned(tmp_path, "originals.html")
+
+
 def test_scanner_symlinks_and_rejected_subdirs(tmp_path):
     root = tmp_path / "root"
     write(root / "real/a.jpg")

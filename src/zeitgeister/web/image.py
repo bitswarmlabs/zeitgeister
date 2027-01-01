@@ -1,5 +1,6 @@
 """The page for a single image or video, and choosing a gallery cover."""
 
+import re
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
@@ -7,7 +8,7 @@ from flask import Flask, abort, redirect, render_template, request, url_for
 from werkzeug.routing import PathConverter
 from werkzeug.wrappers import Response
 
-from zeitgeister.models import Gallery, MediaKind, ScanScope
+from zeitgeister.models import PAGE_NAMES, Gallery, MediaKind, ScanScope
 from zeitgeister.scanning import Scanner
 from zeitgeister.storage import Storage
 from zeitgeister.web.navigation import ancestors, directory_url
@@ -20,7 +21,10 @@ class FileConverter(PathConverter):
     image route is tried.
     """
 
-    regex = r"(?!(?:.*/)?index\.html$)[^/].*?(?<!/)"
+    regex = (
+        rf"(?!(?:.*/)?(?:{'|'.join(map(re.escape, sorted(PAGE_NAMES)))})$)"
+        r"[^/].*?(?<!/)"
+    )
     weight = 100  # tried before PathConverter's 200
 
 
@@ -76,7 +80,10 @@ def register_image_routes(
             position=position + 1,
             total=len(paths),
             back=directory_url(
-                current, subdir, position // per_page + 1 if per_page else 1
+                current,
+                subdir,
+                position // per_page + 1 if per_page else 1,
+                "thumbnails",
             ),
             is_cover=cover is not None and cover.sha256 == item.sha256,
         )

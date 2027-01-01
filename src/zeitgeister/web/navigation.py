@@ -16,8 +16,14 @@ def ancestors(gallery: Gallery, directories: Sequence[str]) -> list[tuple[str, s
     return trail
 
 
-def directory_url(gallery: Gallery, subdir: str, page: int = 1) -> str:
-    query = {"page": page} if page > 1 else {}
+def directory_url(gallery: Gallery, subdir: str, page: int = 1, view: str = "") -> str:
+    """URL of a directory: its trailing-slash form, or a named tab ("originals")."""
+    endpoint = "subgallery" if subdir else "gallery"
+    values: dict[str, str | int] = {"gallery": gallery.name}
+    if view:
+        endpoint = f"{endpoint}_{view}"
     if subdir:
-        return url_for("subgallery", gallery=gallery.name, subdir=subdir, **query)
-    return url_for("gallery", gallery=gallery.name, **query)
+        values["subdir"] = subdir
+    if page > 1:
+        values["page"] = page
+    return url_for(endpoint, **values)

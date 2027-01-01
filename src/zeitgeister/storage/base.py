@@ -78,6 +78,10 @@ class Storage(ABC):
         """Present media in scope, ordered by filename."""
 
     @abstractmethod
+    def list_media_details(self, gallery: str, scope: ScanScope) -> list[MediaDetails]:
+        """Like `list_media`, with size, mtime and dimensions."""
+
+    @abstractmethod
     def first_image(self, gallery: str) -> MediaItem | None:
         """The present image with the smallest path in an active gallery."""
 

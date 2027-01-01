@@ -216,10 +216,17 @@ class SqliteStorage(Storage):
                 for row in session.scalars(query)
                 if scope.contains(row.file_path)
             ]
-        return sorted(
-            items,
-            key=lambda item: (item.path.rpartition("/")[2].casefold(), item.path),
-        )
+        return sorted(items, key=_filename_order)
+
+    def list_media_details(self, gallery: str, scope: ScanScope) -> list[MediaDetails]:
+        query = self._present_details(gallery)
+        with Session(self.engine) as session:
+            items = [
+                _details(*found)
+                for found in session.execute(query)
+                if scope.contains(found[0].file_path)
+            ]
+        return sorted(items, key=_filename_order)
 
     def first_image(self, gallery: str) -> MediaItem | None:
         query = (
@@ -239,28 +246,10 @@ class SqliteStorage(Storage):
             return _item(row) if row else None
 
     def media_details(self, gallery: str, path: str) -> MediaDetails | None:
-        query = (
-            self._present_media(gallery)
-            .add_columns(
-                func.coalesce(Image.width, Video.width),
-                func.coalesce(Image.height, Video.height),
-            )
-            .outerjoin(Image, Image.mid == Media.mid)
-            .outerjoin(Video, Video.mid == Media.mid)
-            .where(Media.file_path == path)
-        )
+        query = self._present_details(gallery).where(Media.file_path == path)
         with Session(self.engine) as session:
             found = session.execute(query).first()
-            if found is None:
-                return None
-            row, width, height = found
-            return MediaDetails(
-                **vars(_item(row)),
-                size=row.size,
-                mtime_ns=row.mtime_ns,
-                width=width,
-                height=height,
-            )
+            return _details(*found) if found else None
 
     def get_cover(self, gallery: str) -> MediaItem | None:
         query = (
@@ -318,8 +307,35 @@ class SqliteStorage(Storage):
             .where(GalleryRecord.name == gallery, GalleryRecord.active, ~Media.missing)
         )
 
+    def _present_details(
+        self, gallery: str
+    ) -> Select[tuple[Media, int | None, int | None]]:
+        return (
+            self._present_media(gallery)
+            .add_columns(
+                func.coalesce(Image.width, Video.width),
+                func.coalesce(Image.height, Video.height),
+            )
+            .outerjoin(Image, Image.mid == Media.mid)
+            .outerjoin(Video, Video.mid == Media.mid)
+        )
+
     def close(self) -> None:
         self.engine.dispose()
+
+
+def _filename_order(item: MediaItem) -> tuple[str, str]:
+    return item.path.rpartition("/")[2].casefold(), item.path
+
+
+def _details(row: Media, width: int | None, height: int | None) -> MediaDetails:
+    return MediaDetails(
+        **vars(_item(row)),
+        size=row.size,
+        mtime_ns=row.mtime_ns,
+        width=width,
+        height=height,
+    )
 
 
 def _item(row: Media) -> MediaItem:

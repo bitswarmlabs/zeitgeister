@@ -12,6 +12,7 @@ This README describes the target application. Not all of it exists yet.
 | Config, database, migrations, health endpoints, Docker, Skaffold | done |
 | Media scanning, `display_name` | done |
 | Front-page gallery selection, gallery and subgallery views, thumbnails, serving original files | done |
+| Thumbnails and Originals tabs | done |
 | Breadcrumbs, pagination, `teaser`, `body`, `max_per_page` | done |
 | Image and video view, "Make Cover", floating toolbar (top, bottom, previous, next) | done |
 | Video poster frames | not started |
@@ -19,13 +20,14 @@ This README describes the target application. Not all of it exists yet.
 | Slideshow | config only |
 | Theming, static generation and caching, Prometheus | not started |
 
-Suggested next step: `05-ratings-filter-sort`.
+Suggested next step: `05-ratings-filter-sort`, whose controls and Filter dialog must apply to both
+tabs.
 
 Known gaps in what exists:
 
 - CI builds and publishes the image without running tests or lint.
-- Stored dimensions ignore EXIF orientation, so the image view can show width and height swapped for
-  rotated photos.
+- Stored dimensions ignore EXIF orientation, so the image view and Originals tab can show width and
+  height swapped for rotated photos, and the layout can shift as they load on the Originals tab.
 
 ## Open Questions
 
@@ -81,6 +83,8 @@ Decide these before building the features that depend on them:
 - `/index.html` - front page with gallery selection by thumbnail and gallery name
 - `/<gallery>/index.html` - gallery view with filter/sort controls, thumbnails, and rating/flag controls.  Requesting it scans the gallery's source directory.
 - `/<gallery>/<subdir>/index.html` - subgallery view.  each directory within gallery root becomes a subgallery, and requesting it scans that directory.  Subgalleries inherit the gallery's filter/sort settings and rating/flag controls. 
+- `/<gallery>/thumbnails.html`, `/<gallery>/<subdir>/thumbnails.html` - the Thumbnails tab, identical to `index.html` and the trailing-slash URL
+- `/<gallery>/originals.html`, `/<gallery>/<subdir>/originals.html` - the Originals tab.  All of these URLs scan the directory, so `index.html`, `thumbnails.html` and `originals.html` can't be subdirectory names: such directories are skipped with a warning.
 - `/<gallery>/<image>` - view of one image or video (slideshow and rating/flag controls are planned)
 - `/<gallery>/<subdir>/<image>` - the same for a file in a subdirectory
 - `POST /_cover/<gallery>/<path>` - make an image the gallery's cover
@@ -127,7 +131,7 @@ They relate as `galleries.id = media.gid`, and `media.mid = images.mid` when `me
 - Editing a file's content gives it a new hash, so it starts without ratings. The old ones are kept and
   apply again if that content reappears.
 - Hidden files and directories, directory symlinks, and file symlinks leading outside the gallery root
-  are skipped.
+  are skipped, as are directories named `index.html`, `thumbnails.html` or `originals.html`.
 - `/<gallery>/` and `/<gallery>/<subdir>/` work as well as the `index.html` forms. Unknown galleries and
   invalid or nonexistent subdirectories return 404; a non-recursive gallery has no subdirectories.
 - The page's footer shows the scan counts and any warnings.
@@ -151,10 +155,14 @@ They relate as `galleries.id = media.gid`, and `media.mid = images.mid` when `me
   for `recursive` galleries) and the directory's own files, sorted by filename ignoring case.
   Directories containing no media are not shown.
 - `?page=N` selects a page when `max_per_page` is set. Values out of range show the nearest page.
-- Clicking a file opens its image page. Videos have a placeholder tile with a "video" badge.
+- Each directory has two tabs with the same files, order and pages. **Thumbnails** (the default) is a
+  grid. **Originals** lists one file per row: the full image fitted to the row (or a video
+  placeholder), with its filename, MIME type, size, dimensions and modified date (UTC) on the right,
+  or underneath on narrow screens. Images load lazily. Subdirectory tiles open the Thumbnails tab.
+- Clicking a file on either tab opens its image page. Videos have a placeholder with a "video" badge.
 - The image page shows the image or a video player, the file's type, size and dimensions, its position
   in the directory ("3 of 12"), previous and next links (no wrap-around) and a link back to the
-  gallery page containing it.
+  Thumbnails page containing it, even if you came from Originals.
 - On the image page, `←` and `→` go to the previous and next file and `Esc` returns to the gallery.
   The arrow keys seek instead while a video has focus.
 - "Make Cover" (images only) sets the gallery's front-page thumbnail. There is one cover per gallery;

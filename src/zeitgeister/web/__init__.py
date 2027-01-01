@@ -1,3 +1,6 @@
+from datetime import UTC, datetime
+from functools import partial
+
 from flask import Flask, abort, render_template, request
 
 from zeitgeister.config import Config
@@ -9,7 +12,12 @@ from zeitgeister.web.image import register_image_routes
 from zeitgeister.web.listing import paginate, split_directory
 from zeitgeister.web.markdown import render_markdown
 from zeitgeister.web.media import media_blueprint
-from zeitgeister.web.navigation import ancestors
+from zeitgeister.web.navigation import ancestors, directory_url
+
+
+def _utc_minute(mtime_ns: int) -> str:
+    moment = datetime.fromtimestamp(mtime_ns // 1_000_000_000, UTC)
+    return moment.strftime("%Y-%m-%d %H:%M")
 
 
 def create_app(config: Config, storage: Storage) -> Flask:
@@ -20,6 +28,7 @@ def create_app(config: Config, storage: Storage) -> Flask:
     thumbnails = ThumbnailService(config.data_dir, **config.thumbnails.model_dump())
     app.register_blueprint(media_blueprint(storage, thumbnails))
     app.jinja_env.filters["markdown"] = render_markdown
+    app.jinja_env.filters["utc_minute"] = _utc_minute
     app.jinja_env.globals.update(
         site_name=config.name,
         thumbnail_version=thumbnails.version,
@@ -50,6 +59,12 @@ def create_app(config: Config, storage: Storage) -> Flask:
     @app.get("/<gallery>/index.html", endpoint="gallery_html")
     @app.get("/<gallery>/<path:subdir>/", endpoint="subgallery")
     @app.get("/<gallery>/<path:subdir>/index.html", endpoint="subgallery_html")
+    @app.get("/<gallery>/thumbnails.html", endpoint="gallery_thumbnails")
+    @app.get("/<gallery>/originals.html", endpoint="gallery_originals")
+    @app.get(
+        "/<gallery>/<path:subdir>/thumbnails.html", endpoint="subgallery_thumbnails"
+    )
+    @app.get("/<gallery>/<path:subdir>/originals.html", endpoint="subgallery_originals")
     def gallery_page(gallery: str, subdir: str = "") -> str:
         current = active_galleries().get(gallery)
         if current is None:
@@ -61,8 +76,10 @@ def create_app(config: Config, storage: Storage) -> Flask:
         if not report.found:
             abort(404)
         subdir = report.scope.subdir
+        originals = request.endpoint.endswith("_originals")
+        list_media = storage.list_media_details if originals else storage.list_media
         subgalleries, files = split_directory(
-            storage.list_media(gallery, ScanScope(subdir, current.recursive)), subdir
+            list_media(gallery, ScanScope(subdir, current.recursive)), subdir
         )
         page = paginate(files, request.args.get("page", "1"), current.max_per_page)
         parts = subdir.split("/") if subdir else []
@@ -76,6 +93,11 @@ def create_app(config: Config, storage: Storage) -> Flask:
             empty=not files and not subgalleries,
             page=page,
             report=report,
+            tab="originals" if originals else "thumbnails",
+            tab_url=partial(directory_url, current, subdir, 1),
+            page_url=partial(
+                directory_url, current, subdir, view="originals" if originals else ""
+            ),
         )
 
     register_image_routes(app, storage, scanner, active_galleries)

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from zeitgeister.media import media_type_for
-from zeitgeister.models import Gallery, ScannedFile, ScanScope
+from zeitgeister.models import PAGE_NAMES, Gallery, ScannedFile, ScanScope
 
 
 class InvalidSubdirError(ValueError):
@@ -67,7 +67,7 @@ class FilesystemScanner(Scanner):
             raise InvalidSubdirError(subdir)
         parts = [part for part in subdir.split("/") if part not in ("", ".")]
         # ".." is covered by the hidden-name check.
-        if any(part.startswith(".") for part in parts):
+        if any(part.startswith(".") or part in PAGE_NAMES for part in parts):
             raise InvalidSubdirError(subdir)
         if parts and not gallery.recursive:
             raise InvalidSubdirError(subdir)
@@ -102,7 +102,13 @@ class FilesystemScanner(Scanner):
             path = f"{directory}/{entry.name}" if directory else entry.name
             try:
                 if entry.is_dir(follow_symlinks=False):
-                    if result.scope.recursive:
+                    if not result.scope.recursive:
+                        continue
+                    if entry.name in PAGE_NAMES:
+                        result.warnings.append(
+                            ScanWarning(path, "skipped: reserved directory name")
+                        )
+                    else:
                         pending.append(path)
                     continue
                 file = self._examine(root, path, entry)

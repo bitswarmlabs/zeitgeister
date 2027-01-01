@@ -5,6 +5,7 @@ import pytest
 from PIL import Image
 
 from zeitgeister.config import load_config
+from zeitgeister.models import ScanScope
 from zeitgeister.storage import SqliteStorage
 
 
@@ -62,6 +63,12 @@ def test_storage_details_and_cover(client, photos, storage):
     assert (video.size, video.width) == (5, None)
     assert storage.media_details("Photos", "nope.png") is None
     assert storage.media_details("Nope", "a.png") is None
+    root = ScanScope("", recursive=False)
+    assert storage.list_media_details("Photos", root) == [
+        image,
+        storage.media_details("Photos", "b.png"),
+        video,
+    ]
 
     blue = storage.find_media("Photos", "b.png").sha256
     assert storage.get_cover("Photos").path == "a.png"
@@ -80,6 +87,10 @@ def test_storage_details_and_cover(client, photos, storage):
     (photos / "z.png").unlink()
     scan(client)
     assert storage.get_cover("Photos").path == "a.png"
+    assert [i.path for i in storage.list_media_details("Photos", root)] == [
+        "a.png",
+        "clip.mp4",
+    ]
 
 
 def test_image_urls_and_directory_routes(client, photos):
@@ -135,18 +146,18 @@ def test_image_page_content_and_navigation(client, photos):
     assert '<a href="/Photos/">Photos</a>' in first
     assert link(first, 'rel="prev"') is None
     assert link(first, 'rel="next"') == "/Photos/B.png"
-    assert link(first, 'class="back"') == "/Photos/"
+    assert link(first, 'class="back"') == "/Photos/thumbnails.html"
     assert 'class="toolbar"' in first
 
     last = client.get("/Photos/clip.mp4").text
     assert '<video controls preload="metadata" src="/_media/Photos/clip.mp4"' in last
     assert link(last, 'rel="next"') is None
-    assert link(last, 'class="back"') == "/Photos/?page=2"
+    assert link(last, 'class="back"') == "/Photos/thumbnails.html?page=2"
     assert "Make Cover" not in last
 
     nested = client.get("/Photos/trip/d.png").text
     assert '<a href="/Photos/trip/">trip</a>' in nested
-    assert link(nested, 'class="back"') == "/Photos/trip/"
+    assert link(nested, 'class="back"') == "/Photos/trip/thumbnails.html"
 
     gallery = client.get("/Photos/").text
     assert 'href="/Photos/a.png"' in gallery

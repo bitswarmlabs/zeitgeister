@@ -6,6 +6,11 @@
 {% block content %}
 {% include "partials/breadcrumb.html" %}
 <h1>{{ heading }}</h1>
+<nav class="tabs" aria-label="View">
+  {% for name, label in [('thumbnails', 'Thumbnails'), ('originals', 'Originals')] %}
+  <a href="{{ tab_url(name) }}"{% if tab == name %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
 {% if not subdir and gallery.body %}<div class="body">{{ gallery.body|markdown }}</div>{% endif %}
 
 {% if subgalleries %}
@@ -17,16 +22,7 @@
 {% endif %}
 
 {% if page.items %}
-<ul class="grid media">
-  {% for item in page.items %}
-  {{ tile(
-    url_for('image', gallery=gallery.name, file=item.path),
-    item.path.rsplit('/', 1)[-1],
-    item if item.kind == 'image' else none,
-    'video' if item.kind == 'video' else none,
-  ) }}
-  {% endfor %}
-</ul>
+{% include "partials/" ~ tab ~ ".html" %}
 {% endif %}
 
 {% if empty %}<p>No media found</p>{% endif %}

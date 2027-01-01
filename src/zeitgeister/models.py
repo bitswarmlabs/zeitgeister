@@ -17,6 +17,8 @@ NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length
 
 GALLERY_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 RESERVED_NAMES = frozenset({"static", "livez", "readyz", "healthz", "prometheus"})
+# Page URLs inside a directory, so no subdirectory may use them.
+PAGE_NAMES = frozenset({"index.html", "thumbnails.html", "originals.html"})
 
 
 class Model(BaseModel):
