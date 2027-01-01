@@ -250,3 +250,15 @@ def test_thumbnail_menu_offers_actions_by_kind(client, photos):
     assert ">Flag</button>" in html
     assert ">Hide</button>" in html
     assert 'aria-label="Rate 5 stars"' in html
+
+
+def test_thumbnails_carry_lightbox_data(client, photos):
+    (photos / "clip.mp4").write_bytes(b"video")
+    client.get("/Photos/")
+    html = client.get("/Photos/?page=2").text
+    assert 'data-full="/_media/Photos/clip.mp4" data-kind="video"' in html
+    html = client.get("/Photos/?page=3").text
+
+    assert 'data-full="/_media/Photos/trip/d.png" data-kind="image"' in html
+    assert 'data-key="trip/d.png"' in html
+    assert "js/lightbox.js" in html

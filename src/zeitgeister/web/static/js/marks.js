@@ -3,6 +3,17 @@
 // Save stars and flags in place; without this the forms submit and redirect.
 (() => {
   function update(container, mark) {
+    // The lightbox shows a copy of a tile's menu; keep both in step.
+    const key = container.dataset.key;
+    const copies = key
+      ? [...document.querySelectorAll(".marks[data-key]")].filter(
+          (other) => other.dataset.key === key,
+        )
+      : [container];
+    copies.forEach((copy) => apply(copy, mark));
+  }
+
+  function apply(container, mark) {
     container.dataset.flagged = String(mark.flagged);
     container.querySelectorAll('[name="rating"]').forEach((button, index) => {
       const number = index + 1;

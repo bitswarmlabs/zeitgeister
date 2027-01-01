@@ -1,0 +1,88 @@
+"use strict";
+
+// Open a thumbnail's full-size media in a modal with previous/next navigation.
+(() => {
+  const grid = document.querySelector(".grid.media");
+  if (!grid || !window.HTMLDialogElement) return;
+
+  const links = [...grid.querySelectorAll(".tile > a[data-full]")];
+  if (!links.length) return;
+
+  const dialog = document.createElement("dialog");
+  dialog.className = "lightbox";
+  dialog.setAttribute("aria-label", "Media viewer");
+  dialog.innerHTML = `
+    <figure>
+      <div class="holder"></div>
+      <figcaption><a class="page"></a></figcaption>
+    </figure>
+    <button type="button" class="control close" aria-label="Close">&times;</button>
+    <button type="button" class="control previous" aria-label="Previous">&lsaquo;</button>
+    <button type="button" class="control next" aria-label="Next">&rsaquo;</button>`;
+  document.body.append(dialog);
+
+  const figure = dialog.querySelector("figure");
+  const holder = dialog.querySelector(".holder");
+  const page = dialog.querySelector(".page");
+  const previous = dialog.querySelector(".previous");
+  const next = dialog.querySelector(".next");
+  let index = 0;
+
+  function show(position) {
+    index = position;
+    const link = links[index];
+    const media = document.createElement(
+      link.dataset.kind === "video" ? "video" : "img",
+    );
+    media.className = "stage";
+    media.src = link.dataset.full;
+    if (media.tagName === "VIDEO") media.controls = true;
+    else media.alt = link.querySelector(".label")?.textContent ?? "";
+    holder.replaceChildren(media);
+
+    page.href = link.href;
+    page.textContent = link.querySelector(".label")?.textContent ?? "";
+
+    figure.querySelector(".item-menu")?.remove();
+    const menu = link.parentElement.querySelector(".item-menu");
+    if (menu) {
+      const copy = menu.cloneNode(true);
+      copy.querySelector("details").open = false;
+      figure.append(copy);
+    }
+    previous.disabled = index === 0;
+    next.disabled = index === links.length - 1;
+  }
+
+  function step(delta) {
+    const target = index + delta;
+    if (target >= 0 && target < links.length) show(target);
+  }
+
+  grid.addEventListener("click", (event) => {
+    const link = event.target.closest(".tile > a[data-full]");
+    if (!link || event.button !== 0) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    show(links.indexOf(link));
+    dialog.showModal();
+  });
+
+  previous.addEventListener("click", () => step(-1));
+  next.addEventListener("click", () => step(1));
+  dialog.querySelector(".close").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("keydown", (event) => {
+    if (event.target.closest("video")) return;
+    if (event.key === "ArrowLeft") step(-1);
+    else if (event.key === "ArrowRight") step(1);
+    else return;
+    event.preventDefault();
+  });
+  dialog.addEventListener("close", () => {
+    holder.replaceChildren();
+    links[index].focus();
+  });
+})();

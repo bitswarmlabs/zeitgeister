@@ -1,6 +1,6 @@
 {% macro menu(gallery, item, mark, here) %}
 {% set locked = is_locked(gallery) %}
-<div class="marks item-menu" data-flagged="{{ 'true' if mark.flagged else 'false' }}" data-hidden="{{ 'true' if mark.hidden else 'false' }}">
+<div class="marks item-menu" data-key="{{ item.path }}" data-flagged="{{ 'true' if mark.flagged else 'false' }}" data-hidden="{{ 'true' if mark.hidden else 'false' }}">
   <details class="more">
     <summary aria-label="More actions" title="More actions">&hellip;</summary>
     <div class="menu">

@@ -1,6 +1,6 @@
-{% macro tile(url, label, cover, badge=none) %}
+{% macro tile(url, label, cover, badge=none, full=none, kind=none) %}
 <li class="tile">
-  <a href="{{ url }}">
+  <a href="{{ url }}"{% if full %} data-full="{{ full }}" data-kind="{{ kind }}"{% endif %}>
     {% if cover %}
     <img class="thumb" loading="lazy" alt="{{ label }}" src="{{ url_for('media.thumbnail', sha256=cover.sha256, v=thumbnail_version) }}">
     {% else %}
