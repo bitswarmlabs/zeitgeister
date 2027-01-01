@@ -79,10 +79,16 @@ ruff check . && ruff format --check .
 zeitgeister run
 ```
 
+## Web Assets
+
+Jinja templates live in `src/zeitgeister/web/templates/` and static files in
+`src/zeitgeister/web/static/`. Both are installed with the package.
+Generated files such as thumbnails belong in `data_dir`.
+
 ## Health Endpoints
 
 `/livez`, `/readyz` and `/healthz` return 200 while the server is running.
-`zeitgeister run` leaves `/livez` and `/readyz` requests out of the access log.
+`zeitgeister run` leaves requests to all three out of the access log.
 `/readyz` does not yet check storage or galleries.
 
 ## Docker

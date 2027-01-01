@@ -6,12 +6,17 @@ metadata:
 build:
   artifacts:
     - image: bitswarm/zeitgeister
+      context: .
       docker:
         dockerfile: Dockerfile
-      sync:
-        manual:
-          - src: 'src/**'
-            dest: .
+
+profiles:
+  - name: dev
+    activation:
+      - command: dev
+    build:
+      local:
+        push: false
 
 manifests:
   helm:
