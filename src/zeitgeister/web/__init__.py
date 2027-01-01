@@ -118,8 +118,8 @@ def create_app(
             **directory_context(
                 current,
                 subdir,
-                media=list_media(gallery, ScanScope(subdir, current.recursive)),
-                marks=storage.marks(gallery, ScanScope(subdir, recursive=False), user),
+                media=list_media(gallery, ScanScope(subdir, recursive=True)),
+                marks=storage.marks(gallery, ScanScope(subdir, recursive=True), user),
                 settings=storage.get_view_settings(gallery, user),
                 originals=originals,
                 page_argument=request.args.get("page", "1"),

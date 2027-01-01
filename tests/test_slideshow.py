@@ -51,7 +51,7 @@ def paths(data: dict) -> list[str]:
     return [slide["path"] for slide in data["slides"]]
 
 
-def test_playlist_lists_directory_then_subdirectories_in_sort_order(client):
+def test_playlist_lists_all_files_beneath_in_sort_order(client):
     data = playlist(client)
 
     assert paths(data) == [
@@ -83,9 +83,9 @@ def test_playlist_follows_the_sticky_filter_and_sort(client, storage):
     )
     assert response.status_code == 303
 
-    assert paths(playlist(client))[:3] == ["clip.mp4", "c.png", "b.png"]
+    assert paths(playlist(client))[:3] == ["trip/y.png", "clip.mp4", "c.png"]
     assert "trip/z.png" not in paths(playlist(client))
-    assert playlist(client)["slides"][2]["rating"] == 4
+    assert playlist(client)["slides"][3]["rating"] == 4
 
 
 def test_seeded_shuffle_is_repeatable_and_starts_at_the_start_item(client):

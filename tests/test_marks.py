@@ -191,7 +191,7 @@ def test_pages_follow_sticky_filter_and_sort(client, config_yaml, make_app):
     for url in ("/Photos/", "/Photos/originals.html"):
         page = restarted.get(url).text
         assert names(page) == ["c.png", "b.png"]
-        assert "2 of 3 shown" in page
+        assert "2 of 4 shown" in page
         assert "Page 1 of" not in page
         assert "Clear filter" in page
         assert 'aria-label="Filter (active)"' in page

@@ -38,14 +38,17 @@ def directory_context(
     prune: bool = False,
     covers: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Context for gallery.html. `media` is everything at or beneath `subdir`.
+    """Context for gallery.html. `media` is everything at or beneath `subdir`. A recursive gallery lists all of it
+    as files; otherwise only the directory's own files. Subgalleries come after the
+    files, so they are on the last page.
 
     With `prune`, files the filter hides are dropped before anything is counted,
     so a directory with nothing left to show gets no tile.
     """
     if prune:
         media = visible_media(media, marks, settings)
-    subgalleries, files = split_directory(media, subdir, covers)
+    subgalleries, own = split_directory(media, subdir, covers)
+    files = list(media) if current.recursive else own
     shown = ordered_files(files, marks, settings)
     page = paginate(shown, page_argument, current.max_per_page)
     view = "originals" if originals else ""
@@ -55,7 +58,7 @@ def directory_context(
         "subdir": subdir,
         "heading": parts[-1] if parts else current.title,
         "trail": ancestors(current, parts[:-1]) if parts else [],
-        "subgalleries": subgalleries if page.number == 1 else [],
+        "subgalleries": subgalleries if page.number == page.count else [],
         "empty": not files and not subgalleries,
         "page": page,
         "report": report,

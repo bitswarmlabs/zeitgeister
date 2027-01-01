@@ -177,7 +177,7 @@ class StaticSiteBuilder:
 
     def _gallery(self, app: StaticApp, gallery: Gallery, emit, options) -> None:
         name = gallery.name
-        scope = ScanScope("", gallery.recursive)
+        scope = ScanScope("", recursive=True)
         media = self.storage.list_media_details(name, scope)
         marks = self.storage.marks(name, scope, ADMIN_USER_ID)
         settings = self.storage.get_view_settings(name, ADMIN_USER_ID)

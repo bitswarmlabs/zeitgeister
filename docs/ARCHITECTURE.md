@@ -48,8 +48,8 @@ requests 403.
 (Note `index.html` should be an assumed default for each directory, so that the user can navigate to a gallery or subgallery by simply entering the path in the browser address bar.)
 
 An image URL has no trailing slash and names the file's indexed relative path, such as
-`/trips/2024/IMG_001.jpg`. If the index has no file at that path but it is a subdirectory of a
-recursive gallery, the server redirects to the URL with a trailing slash; otherwise it returns 404.
+`/trips/2024/IMG_001.jpg`. If the index has no file at that path but it is a subdirectory of the
+gallery, the server redirects to the URL with a trailing slash; otherwise it returns 404.
 Image pages do not scan, so a new file appears after its gallery page is requested or
 `zeitgeister build` is run.
 
@@ -67,7 +67,7 @@ requests are rejected, but this is still a development server that must not face
 
 ## Media Scanning
 
-Scanning happens on access. Requesting `/<gallery>/index.html` scans the gallery's source directory, and requesting `/<gallery>/<subdir>/index.html` scans that subdirectory (and everything under it when the gallery is `recursive`). Each supported media file found is recorded in the `media` table. Files are only ever read, never written, in a gallery root.
+Scanning happens on access. Requesting `/<gallery>/index.html` scans the gallery's source directory, and requesting `/<gallery>/<subdir>/index.html` scans that subdirectory and everything under it (`recursive` only decides what a page lists, not what is indexed). Each supported media file found is recorded in the `media` table. Files are only ever read, never written, in a gallery root.
 
 Media is described by three tables:
 
@@ -90,7 +90,7 @@ They relate as `galleries.id = media.gid`, and `media.mid = images.mid` when `me
 - Hidden files and directories, directory symlinks, and file symlinks leading outside the gallery root
   are skipped, as are directories named `index.html`, `thumbnails.html`, `originals.html` or `slideshow.html`.
 - `/<gallery>/` and `/<gallery>/<subdir>/` work as well as the `index.html` forms. Unknown galleries and
-  invalid or nonexistent subdirectories return 404; a non-recursive gallery has no subdirectories.
+  invalid or nonexistent subdirectories return 404; every gallery has subdirectory pages, recursive or not.
 - The page's footer shows the scan counts and any warnings.
 - `zeitgeister build` runs the same scan for every gallery and prints, per gallery:
 

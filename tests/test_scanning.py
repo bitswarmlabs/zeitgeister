@@ -36,9 +36,8 @@ def test_scanner_recursion_case_and_ignored_files(tmp_path):
 
     assert scanned(tmp_path) == ["a.JPG", "b.webm", "sub/d.Png", "sub/deeper/e.gif"]
     assert scanned(tmp_path, "sub") == ["sub/d.Png", "sub/deeper/e.gif"]
-    assert scanned(tmp_path, recursive=False) == ["a.JPG", "b.webm"]
-    with pytest.raises(InvalidSubdirError):
-        scanned(tmp_path, "sub", recursive=False)
+    # Scanning ignores `recursive`, which only decides what a page lists.
+    assert scanned(tmp_path, recursive=False) == scanned(tmp_path)
 
 
 def test_reserved_directory_names_are_skipped(tmp_path):

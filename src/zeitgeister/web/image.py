@@ -46,11 +46,9 @@ def register_image_routes(
         current = active_galleries().get(gallery)
         if current is None:
             abort(404)
-        # A non-recursive gallery may still index files from when it was recursive.
-        shown = current.recursive or "/" not in file
-        item = storage.media_details(gallery, file) if shown else None
+        item = storage.media_details(gallery, file)
         if item is None:
-            if current.recursive and scanner.has_directory(current, file):
+            if scanner.has_directory(current, file):
                 target = url_for("subgallery", gallery=gallery, subdir=file)
                 if request.query_string:
                     target += f"?{request.query_string.decode(errors='replace')}"

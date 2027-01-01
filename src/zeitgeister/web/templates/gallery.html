@@ -14,16 +14,16 @@
 </nav>
 {% if not subdir and gallery.body %}<div class="body">{{ gallery.body|markdown }}</div>{% endif %}
 
+{% if page.items %}
+{% include "partials/" ~ tab ~ ".html" %}
+{% endif %}
+
 {% if subgalleries %}
 <ul class="grid subgalleries">
   {% for child in subgalleries %}
   {{ tile(url_for('subgallery', gallery=gallery.name, subdir=child.path), child.name, child.cover) }}
   {% endfor %}
 </ul>
-{% endif %}
-
-{% if page.items %}
-{% include "partials/" ~ tab ~ ".html" %}
 {% endif %}
 
 {% if empty %}<p>No media found</p>{% endif %}

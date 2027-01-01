@@ -86,9 +86,6 @@ def register_mark_routes(
         value = values.get(request.form.get(field, ""))
         if value is None:
             abort(400)
-        # Same rule as the image page for a once-recursive gallery.
-        if not gallery.recursive and "/" in file:
-            abort(404)
         mark = store(gallery.name, file, value, current_user_id())
         if mark is None:
             abort(404)

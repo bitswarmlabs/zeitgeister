@@ -54,7 +54,7 @@ class FilesystemScanner(Scanner):
 
     def scan(self, gallery: Gallery, subdir: str = "") -> ScanResult:
         subdir = self._check_subdir(gallery, subdir)
-        result = ScanResult(ScanScope(subdir, gallery.recursive))
+        result = ScanResult(ScanScope(subdir, recursive=True))
         root = Path(gallery.path)
         pending = [subdir]
         while pending:
@@ -68,8 +68,6 @@ class FilesystemScanner(Scanner):
         parts = [part for part in subdir.split("/") if part not in ("", ".")]
         # ".." is covered by the hidden-name check.
         if any(part.startswith(".") or part in PAGE_NAMES for part in parts):
-            raise InvalidSubdirError(subdir)
-        if parts and not gallery.recursive:
             raise InvalidSubdirError(subdir)
 
         current = Path(gallery.path)
@@ -102,8 +100,6 @@ class FilesystemScanner(Scanner):
             path = f"{directory}/{entry.name}" if directory else entry.name
             try:
                 if entry.is_dir(follow_symlinks=False):
-                    if not result.scope.recursive:
-                        continue
                     if entry.name in PAGE_NAMES:
                         result.warnings.append(
                             ScanWarning(path, "skipped: reserved directory name")

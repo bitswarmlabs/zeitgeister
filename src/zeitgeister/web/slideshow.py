@@ -1,7 +1,7 @@
 """The full-screen slideshow page and the playlist it plays."""
 
 import random
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 
 from flask import Flask, abort, jsonify, render_template, request, url_for
@@ -14,8 +14,6 @@ from zeitgeister.models import (
     MediaDetails,
     MediaKind,
     ScanScope,
-    ViewSettings,
-    is_under,
 )
 from zeitgeister.scanning import InvalidSubdirError, ScanService
 from zeitgeister.storage import Storage
@@ -59,21 +57,6 @@ def _slide(gallery: str, item: MediaDetails, mark: Mark) -> Slide:
     )
 
 
-def _in_display_order(
-    media: Sequence[MediaDetails],
-    directory: str,
-    marks: Mapping[str, Mark],
-    settings: ViewSettings,
-) -> list[MediaDetails]:
-    """A directory's filtered and sorted files, then each subdirectory's."""
-    subgalleries, files = split_directory(media, directory)
-    ordered = list(ordered_files(files, marks, settings))
-    for child in subgalleries:
-        inside = [item for item in media if is_under(item.path, child.path)]
-        ordered += _in_display_order(inside, child.path, marks, settings)
-    return ordered  # ordered_files keeps the MediaDetails it was given
-
-
 def build_playlist(
     storage: Storage,
     gallery: Gallery,
@@ -90,7 +73,7 @@ def build_playlist(
     `seed` and then turned so the start item comes first, which keeps the
     sequence the same when the page is reloaded.
     """
-    scope = ScanScope(subdir, gallery.recursive)
+    scope = ScanScope(subdir, recursive=True)
     media = [
         item
         for item in storage.list_media_details(gallery.name, scope)
@@ -98,7 +81,8 @@ def build_playlist(
     ]
     marks = storage.marks(gallery.name, scope, user_id)
     view = storage.get_view_settings(gallery.name, user_id)
-    ordered = _in_display_order(media, subdir, marks, view)
+    files = media if gallery.recursive else split_directory(media, subdir)[1]
+    ordered = list(ordered_files(files, marks, view))
     if settings.shuffle:
         random.Random(seed).shuffle(ordered)
     paths = [item.path for item in ordered]

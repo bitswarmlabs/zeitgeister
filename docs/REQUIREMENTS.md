@@ -29,8 +29,8 @@ Decide these before building the features that depend on them:
 "Start slideshow" appears at the top of every gallery page, and "Slideshow" in the image page toolbar.
 It opens a full-screen Ken Burns slideshow that hides all other UI.
 
-- Plays the current directory and every subdirectory beneath it (the gallery's `recursive` setting
-  still applies), in the order of the current filter and sort. Started from an image page, it begins
+- Plays the files the page lists (for a `recursive` gallery, the directory and everything beneath it; otherwise only
+  the directory's own files), in the order of the current filter and sort. Started from an image page, it begins
   at that image.
 - A video slide plays muted and loops until `seconds_per_slide` has passed, then the slideshow advances.
 - Arrow keys go back and forth; at the end it loops to the start when `loop` is true.
@@ -76,8 +76,10 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
 - The front page lists each gallery with its cover, title and `teaser`. The cover is the image chosen
   with "Make Cover", or else the first indexed image by path, so a gallery shows a placeholder until
   it has been opened or `zeitgeister build` has run.
-- A gallery page shows a breadcrumb, the `body` (root page only), its subdirectories (first page only,
-  for `recursive` galleries) and the directory's own files, by default sorted by filename ignoring
+- A gallery page shows a breadcrumb, the `body` (root page only), the files, then a Subgalleries
+  section. For a `recursive` gallery the files are all media in the directory and below; otherwise only
+  the directory's own. The subgalleries are the child directories that contain media (at any depth), in
+  either case, and appear after the files, on the last page. Files are sorted by filename ignoring
   case. Directories containing no media are not shown.
 - Both tabs and the image page have five stars and a flag button for each file. Clicking the current
   rating clears it. With JavaScript they save in place; without it the page reloads. Flagged files

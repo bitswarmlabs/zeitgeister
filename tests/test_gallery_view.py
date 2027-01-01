@@ -62,16 +62,18 @@ def test_gallery_shows_own_files_subgalleries_and_pages(client, photos):
     first = client.get("/Photos/").text
 
     assert "<em>notes</em>" in first
-    assert 'href="/Photos/trip/"' in first
+    assert 'href="/Photos/trip/"' not in first
     assert media_links(first) == ["a.png", "B.png"]
-    assert "Page 1 of 2" in first
+    assert "Page 1 of 3" in first
 
     last = client.get("/Photos/?page=99").text
 
-    assert media_links(last) == ["c.png", "clip.mp4"]
-    assert 'class="badge">video<' in last
-    assert 'href="/Photos/trip/"' not in last
+    assert media_links(last) == ["trip/deep/d.png"]
+    assert 'href="/Photos/trip/"' in last
+    assert last.index("trip/deep/d.png") < last.index('href="/Photos/trip/"')
     assert media_links(client.get("/Photos/?page=x").text) == ["a.png", "B.png"]
+    assert media_links(client.get("/Photos/?page=2").text) == ["c.png", "clip.mp4"]
+    assert 'class="badge">video<' in client.get("/Photos/?page=2").text
 
 
 def test_subgallery_breadcrumb_and_empty_gallery(client, photos):
@@ -95,6 +97,7 @@ def test_tabs_share_directories_and_mark_the_active_one(client, photos):
     assert media_links(client.get("/Photos/originals.html").text) == ["a.png", "b.png"]
     picture(photos / "c.png")
     assert "Page 1 of 2" in client.get("/Photos/thumbnails.html").text
+    assert "Page 2 of 2" in client.get("/Photos/thumbnails.html?page=2").text
 
     for base in ("/Photos/", "/Photos/trip/"):
         client.get(base)
@@ -108,24 +111,33 @@ def test_tabs_share_directories_and_mark_the_active_one(client, photos):
             assert f'href="{base}thumbnails.html"' in html
             assert f'href="{base}originals.html"' in html
             assert f'href="{base}{tab}.html" aria-current="page"' in html
-    assert 'href="/Photos/trip/"' in client.get("/Photos/originals.html").text
+    assert 'href="/Photos/trip/"' in client.get("/Photos/originals.html?page=2").text
 
     for url in ("/Nope/", "/Photos/nope/"):
         for page in ("thumbnails.html", "originals.html"):
             assert client.get(url + page).status_code == 404
 
 
-def test_non_recursive_gallery_has_no_subdirectory_tabs(config_yaml, photos, make_app):
+def test_non_recursive_gallery_shows_own_files_then_subgalleries(
+    config_yaml, photos, make_app
+):
     text = config_yaml.read_text(encoding="utf-8")
     config_yaml.write_text(
         text.replace("recursive: true", "recursive: false"), encoding="utf-8"
     )
+    picture(photos / "top.png")
     picture(photos / "trip/a.png")
+    picture(photos / "trip/deep/b.png")
     client = make_app(config_yaml).test_client()
 
-    assert client.get("/Photos/originals.html").status_code == 200
-    for page in ("thumbnails.html", "originals.html"):
-        assert client.get(f"/Photos/trip/{page}").status_code == 404
+    root = client.get("/Photos/").text
+    assert media_links(root) == ["top.png"]
+    assert root.index("top.png") < root.index('href="/Photos/trip/"')
+
+    trip = client.get("/Photos/trip/").text
+    assert media_links(trip) == ["trip/a.png"]
+    assert 'href="/Photos/trip/deep/"' in trip
+    assert media_links(client.get("/Photos/trip/deep/").text) == ["trip/deep/b.png"]
 
 
 def test_originals_rows_show_media_and_metadata(client, photos):
@@ -158,11 +170,11 @@ def test_originals_pagination_stays_on_the_tab(client, photos):
 
     assert media_links(first) == ["a.png", "b.png"]
     assert 'href="/Photos/originals.html?page=2"' in first
-    assert 'href="/Photos/trip/"' in first
-    assert media_links(last) == ["c.png"]
+    assert 'href="/Photos/trip/"' not in first
+    assert media_links(last) == ["c.png", "trip/d.png"]
     assert 'href="/Photos/originals.html"' in last
     assert "Page 2 of 2" in last
-    assert 'href="/Photos/trip/"' not in last
+    assert 'href="/Photos/trip/"' in last
 
 
 def test_serves_indexed_originals_with_ranges(client, photos):
