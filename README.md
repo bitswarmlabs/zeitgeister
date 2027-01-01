@@ -501,7 +501,8 @@ Before running `skaffold dev`:
    `hostPath.path` to a directory on your machine. Gallery paths must be under `/galleries`. The
    committed values are specific to one machine. `run/values-local.yaml` does the same for the
    `local` profile, which replaces `values-dev.yaml`: run `skaffold dev -p local` to redeploy when
-   you edit it. Plain `skaffold dev` ignores it.
+   you edit it. Plain `skaffold dev` ignores it. The file is git-ignored, so create it (for example
+   by copying `values-dev.yaml`) before using the profile.
 2. Create the data directory: `mkdir -p data`.
 
 The chart renders the `config` value into a ConfigMap mounted at `/etc/zeitgeister/config.yaml`,
