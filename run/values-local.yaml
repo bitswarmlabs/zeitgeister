@@ -10,6 +10,10 @@ config:
       display_name: "Vintage"
       path: "/galleries/Vintage"
       recursive: true
+    - name: "sydney-sweeney"
+      display_name: "Sydney Sweeney"
+      path: "/galleries/SydneySweeney"
+      recursive: true
     - name: "wallpaper"
       display_name: "Wallpaper"
       path: "/galleries/Wallpaper"

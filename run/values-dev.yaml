@@ -37,4 +37,4 @@ volumes:
   - name: galleries
     hostPath:
       type: Directory
-      path: /Users/206623817/Library/CloudStorage/Dropbox-Personal
+      path: ./galleries

@@ -1,3 +1,11 @@
 # base values.yaml for zeitgeister helm chart
 ---
-replicaCount: 1
+# Application config.yaml
+config:
+  name: "My Galleries"
+  webserver:
+    host: 0.0.0.0
+    port: 8080
+  database_url: sqlite:////data/zeitgeister.db
+  data_dir: /data
+  galleries: [ ]
