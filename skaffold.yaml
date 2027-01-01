@@ -34,8 +34,7 @@ profiles:
               - run/values.yaml
               - run/values-dev.yaml
             setValueTemplates:
-              volumes[0].hostPath.path: "{{.PWD}}/config.yaml"
-              volumes[1].hostPath.path: "{{.PWD}}/data"
+              volumes[0].hostPath.path: "{{.PWD}}/data"
 
   - name: local
     build:
@@ -50,8 +49,7 @@ profiles:
               - run/values.yaml
               - run/values-local.yaml
             setValueTemplates:
-              volumes[0].hostPath.path: "{{.PWD}}/config.yaml"
-              volumes[1].hostPath.path: "{{.PWD}}/data"
+              volumes[0].hostPath.path: "{{.PWD}}/data"
     portForward:
       - resourceType: service
         resourceName: zeitgeister

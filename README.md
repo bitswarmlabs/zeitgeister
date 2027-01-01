@@ -496,11 +496,16 @@ The server is currently Flask's development server; do not expose it to untruste
 
 Before running `skaffold dev`:
 
-1. Create `config.yaml` in the project root using the container settings above. It replaces the
-   image's default config, and gallery paths must be under `/galleries`.
+1. In `run/values-dev.yaml`, set your galleries under `config:` and set the `galleries` volume's
+   `hostPath.path` to a directory on your machine. Gallery paths must be under `/galleries`. The
+   committed values are specific to one machine. `run/values-local.yaml` does the same for the
+   `local` profile (`skaffold run -p local`).
 2. Create the data directory: `mkdir -p data`.
-3. In `run/values.yaml`, set the `galleries` volume's `hostPath.path` to a directory on your machine.
-   The committed value is specific to one machine.
+
+The chart renders the `config` value into a ConfigMap mounted at `/etc/zeitgeister/config.yaml`,
+replacing the image's default. Settings you omit come from the chart's `values.yaml`, and changing
+them restarts the pod. The root `config.yaml` is only used when running outside Kubernetes. Set
+`config: null` to skip the ConfigMap and mount your own file.
 
 ```sh
 skaffold dev

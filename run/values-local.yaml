@@ -1,16 +1,35 @@
+config:
+  name: "My Galleries"
+  galleries:
+    - name: "my-pictures"
+      display_name: "My Pictures"
+      path: "/galleries/Pictures"
+      recursive: false
+      default: true
+    - name: "vintage"
+      display_name: "Vintage"
+      path: "/galleries/Vintage"
+      recursive: true
+    - name: "wallpaper"
+      display_name: "Wallpaper"
+      path: "/galleries/Wallpaper"
+      recursive: true
+  slideshow:
+    seconds_per_slide: 5
+    pan_speed: 1.0  # 0.5 pans half as fast
+    max_zoom: 1.25  # zoom at the start of each image; 1.0 turns zoom and pan off
+    transition_seconds: 1.0  # crossfade; must be less than seconds_per_slide
+    shuffle: false
+    include_videos: true
+    loop: true
+
 volumeMounts:
-  - name: config
-    mountPath: /etc/zeitgeister/config.yaml
   - name: data
     mountPath: /data
   - name: galleries
     mountPath: /galleries
 
 volumes:
-  - name: config
-    hostPath:
-      type: File
-      path: ./config.yaml
   - name: data
     hostPath:
       type: Directory

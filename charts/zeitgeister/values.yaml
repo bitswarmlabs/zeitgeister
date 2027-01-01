@@ -2,6 +2,16 @@
 # This is a YAML-formatted file.
 # Declare variables to be passed into your templates.
 
+# Default config, this should be stored in a configmap and mounted into the container.
+config:
+  name: "My Galleries"
+  webserver:
+    host: 0.0.0.0
+    port: 8080
+  database_url: sqlite:////data/zeitgeister.db
+  data_dir: /data
+  galleries: [ ]
+
 # This will set the replicaset count more information can be found here: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
 replicaCount: 1
 
