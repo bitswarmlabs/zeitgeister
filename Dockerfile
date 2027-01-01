@@ -14,10 +14,9 @@ COPY src ./src
 RUN /opt/venv/bin/pip install . \
     && /opt/venv/bin/pip uninstall --yes pip
 
-
 FROM python:${PYTHON_VERSION}-alpine
 
-ENV PATH="/opt/venv/bin:${PATH}" \
+ENV PATH="/app/bin:${PATH}" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
@@ -25,8 +24,8 @@ RUN addgroup -S -g 10001 zeitgeister \
     && adduser -S -D -H -u 10001 -G zeitgeister zeitgeister \
     && install -d -o zeitgeister -g zeitgeister /data
 
-COPY --from=builder /opt/venv /opt/venv
-COPY docker/config.yaml /etc/zeitgeister/config.yaml
+COPY --from=builder /opt/venv /app
+COPY run/config.yaml /etc/zeitgeister/config.yaml
 
 USER 10001:10001
 WORKDIR /data

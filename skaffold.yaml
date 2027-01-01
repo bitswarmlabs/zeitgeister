@@ -8,9 +8,23 @@ build:
     - image: bitswarm/zeitgeister
       docker:
         dockerfile: Dockerfile
+      sync:
+        manual:
+          - src: 'src/**'
+            dest: .
 
 manifests:
   helm:
     releases:
       - name: zeitgeister
         chartPath: charts/zeitgeister
+        valuesFiles:
+          - run/values.yaml
+        setValueTemplates:
+          volumes[0].hostPath.path: "{{.PWD}}/config.yaml"
+          volumes[1].hostPath.path: "{{.PWD}}/data"
+portForward:
+  - resourceType: service
+    resourceName: zeitgeister
+    port: 80
+    localPort: 8080

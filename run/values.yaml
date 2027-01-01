@@ -1,0 +1,14 @@
+volumeMounts:
+  - name: config
+    mountPath: /etc/zeitgeister/config.yaml
+  - name: data
+    mountPath: /data
+volumes:
+  - name: config
+    hostPath:
+      type: File
+      path: ./config.yaml
+  - name: data
+    hostPath:
+      type: Directory
+      path: ./data

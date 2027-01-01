@@ -1,0 +1,9 @@
+# Default container config. Mount your own over /etc/zeitgeister/config.yaml.
+name: "My Galleries"
+webserver:
+  host: 0.0.0.0
+  port: 8080
+sqlite:
+  type: sqlite
+  data_dir: /data
+galleries: []

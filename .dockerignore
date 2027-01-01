@@ -1,0 +1,8 @@
+# Allowlist, so secrets and local data never reach the build context.
+*
+!pyproject.toml
+!src
+!run
+**/__pycache__
+**/*.egg-info
+**/.DS_Store
