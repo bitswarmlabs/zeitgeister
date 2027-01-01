@@ -163,11 +163,15 @@ class SqliteStorage(Storage):
                 record.path = str(gallery.path)
                 record.recursive = gallery.recursive
                 record.is_default = gallery.default
+                record.weight = gallery.weight
+                record.sort_value = gallery.sort_value
                 record.active = True
 
     def list_galleries(self) -> list[Gallery]:
         query = (
-            select(GalleryRecord).where(GalleryRecord.active).order_by(GalleryRecord.id)
+            select(GalleryRecord)
+            .where(GalleryRecord.active)
+            .order_by(GalleryRecord.weight, GalleryRecord.sort_value, GalleryRecord.id)
         )
         with Session(self.engine) as session:
             # Stored rows were validated on the way in; a folder may since have gone.
@@ -177,6 +181,7 @@ class SqliteStorage(Storage):
                     path=Path(record.path),
                     recursive=record.recursive,
                     default=record.is_default,
+                    weight=record.weight,
                 )
                 for record in session.scalars(query)
             ]

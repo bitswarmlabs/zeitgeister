@@ -169,6 +169,7 @@ class StaticSiteBuilder:
             for g in self.config.galleries
             if g.name in active
         ]
+        galleries.sort(key=lambda pair: pair[0].sort_key)
         with app.rendering("index.html", GLOBAL):
             emit(
                 "index.html", render_template("index.html", galleries=galleries), GLOBAL

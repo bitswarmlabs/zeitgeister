@@ -83,6 +83,7 @@ class Gallery(Model):
     teaser: str | None = None  # Markdown
     body: str | None = None  # Markdown
     max_per_page: int = Field(default=0, ge=0, strict=True)  # 0 is unlimited
+    weight: int = Field(default=0, strict=True)  # lower comes first on the front page
     slideshow: SlideshowOverrides | None = None
 
     @field_validator("name")
@@ -100,6 +101,14 @@ class Gallery(Model):
     @property
     def title(self) -> str:
         return self.display_name or self.name
+
+    @property
+    def sort_value(self) -> str:
+        return self.title.lower()
+
+    @property
+    def sort_key(self) -> tuple[int, str]:
+        return self.weight, self.sort_value
 
 
 class MediaKind(StrEnum):

@@ -80,6 +80,7 @@ def create_app(
             (gallery, storage.get_cover(name))
             for name, gallery in active_galleries().items()
         ]
+        galleries.sort(key=lambda pair: pair[0].sort_key)
         return render_template("index.html", galleries=galleries)
 
     @app.get("/healthz")

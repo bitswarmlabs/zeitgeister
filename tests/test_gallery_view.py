@@ -217,3 +217,26 @@ def test_thumbnails_are_cached_and_leave_the_root_untouched(client, photos):
     assert [path.name for path in photos.iterdir()] == ["a.png"]
     for bad in ("0" * 64, "A" * 64, "abc"):
         assert client.get(f"/_thumb/{bad}.webp").status_code == 404
+
+
+def test_front_page_orders_galleries_by_weight_then_sort_value(tmp_path, make_app):
+    config = tmp_path / "order.yaml"
+    rows = [("a", "Zed", 0), ("b", "apple", 0), ("c", None, 5), ("d", "Late", -1)]
+    galleries = ""
+    for name, display, weight in rows:
+        (tmp_path / name).mkdir()
+        galleries += (
+            f"  - name: {name}\n    path: {tmp_path / name}\n    weight: {weight}\n"
+        )
+        if display:
+            galleries += f"    display_name: {display}\n"
+    config.write_text(
+        f"name: T\ndatabase_url: sqlite:///{tmp_path}/o.db\ndata_dir: {tmp_path}/data\n"
+        f"galleries:\n{galleries}",
+        encoding="utf-8",
+    )
+
+    html = make_app(config).test_client().get("/").get_data(as_text=True)
+
+    order = [html.index(f'href="/{name}/"') for name in "dbac"]
+    assert order == sorted(order)
