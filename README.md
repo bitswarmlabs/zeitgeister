@@ -52,6 +52,20 @@ A simple, fast, and lightweight image gallery maker for your local images.  Buil
 (Note `index.html` should be an assumed default for each directory, so that the user can navigate to a gallery or subgallery by simply entering the path in the browser address bar.)
 
 
+## Theming and Styling
+
+This should support a simple theming system that allows for easy customization of the gallery's appearance.  Theming should be applied to the entire gallery, including the front page, gallery view, subgallery view, and image view.  Theming should be applied via CSS and should support both light and dark modes.  
+
+This should come shipped with a default theme, but should also allow for easy customization by the user.  The user should be able to create their own themes and apply them to the gallery.  The user should also be able to switch between themes at runtime.
+
+
+## Static page generation and caching
+
+Each time a gallery or image is requested, the rendered HTML should be saved locally to a cache output directory.  This allows for faster subsequent requests to the same gallery or image, as the cached HTML can be served directly without having to re-render the page.  The cache should be invalidated when the gallery is updated (e.g., when new images are added or existing images are removed).  The cache should also be invalidated when the user changes the theme or styling of the gallery.
+
+The directory structure should mirror the gallery structure, so that each gallery and subgallery has its own cache directory.  The cache should be stored in a separate directory from the gallery root, so that it does not interfere with the user's images.  When generating an index.html, make sure links are relative to the current directory, so that the gallery can be served from any location without breaking links.  Don't forget other static assets from the theme such as css, js, and images should also be copied to the cache directory so that they can be served from the same location as the index.html.
+
+
 ## Source Directory Structure
 
 ```
