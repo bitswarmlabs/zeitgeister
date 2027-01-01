@@ -15,6 +15,7 @@ from zeitgeister.web.markdown import render_markdown
 from zeitgeister.web.marks import register_mark_routes
 from zeitgeister.web.media import media_blueprint
 from zeitgeister.web.navigation import ancestors, directory_url
+from zeitgeister.web.slideshow import register_slideshow_routes
 
 
 def _utc_minute(mtime_ns: int) -> str:
@@ -110,8 +111,10 @@ def create_app(config: Config, storage: Storage) -> Flask:
             tab="originals" if originals else "thumbnails",
             tab_url=partial(directory_url, current, subdir, 1),
             page_url=partial(directory_url, current, subdir, view=view),
+            slideshow_url=directory_url(current, subdir, 1, "slideshow"),
         )
 
     register_image_routes(app, storage, scanner, active_galleries)
     register_mark_routes(app, storage, active_galleries)
+    register_slideshow_routes(app, config, storage, scans, active_galleries)
     return app

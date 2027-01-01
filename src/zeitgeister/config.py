@@ -2,7 +2,13 @@ from pathlib import Path
 from typing import Self
 
 import yaml
-from pydantic import Field, ValidationError, field_validator, model_validator
+from pydantic import (
+    Field,
+    StrictBool,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
@@ -24,6 +30,17 @@ class WebserverConfig(Model):
 class SlideshowConfig(Model):
     seconds_per_slide: int = Field(default=5, gt=0, strict=True)
     pan_speed: float = Field(default=1.0, gt=0, strict=True)
+    max_zoom: float = Field(default=1.25, ge=1, strict=True)
+    transition_seconds: float = Field(default=1.0, ge=0, strict=True)
+    shuffle: StrictBool = False
+    include_videos: StrictBool = True
+    loop: StrictBool = True
+
+    @model_validator(mode="after")
+    def _transition_shorter_than_slide(self) -> Self:
+        if self.transition_seconds >= self.seconds_per_slide:
+            raise ValueError("transition_seconds must be less than seconds_per_slide")
+        return self
 
 
 # These move into the theme once theming exists.
@@ -76,6 +93,18 @@ class Config(Model):
         return value
 
     @model_validator(mode="after")
+    def _valid_slideshow_overrides(self) -> Self:
+        for gallery in self.galleries:
+            try:
+                effective_slideshow(self.slideshow, gallery)
+            except ValidationError as exc:
+                problems = "; ".join(error["msg"] for error in exc.errors())
+                raise ValueError(
+                    f"gallery {gallery.name!r} slideshow: {problems}"
+                ) from exc
+        return self
+
+    @model_validator(mode="after")
     def _generated_data_outside_galleries(self) -> Self:
         generated = {
             "database_url": Path(make_url(self.database_url).database).resolve(),
@@ -89,6 +118,14 @@ class Config(Model):
                         f"{key} must not be inside gallery {gallery.name!r}"
                     )
         return self
+
+
+def effective_slideshow(defaults: SlideshowConfig, gallery: Gallery) -> SlideshowConfig:
+    """The global slideshow settings with a gallery's own values laid over them."""
+    overrides = (
+        gallery.slideshow.model_dump(exclude_none=True) if gallery.slideshow else {}
+    )
+    return SlideshowConfig.model_validate({**defaults.model_dump(), **overrides})
 
 
 def load_config(path: str | Path = "./config.yaml") -> Config:

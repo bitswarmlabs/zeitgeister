@@ -1,0 +1,314 @@
+"use strict";
+
+// The Ken Burns engine is Vegas (vegas.iife.min.js); the controls are
+// Shoelace components. This file connects them to the playlist and marks.
+(() => {
+  const body = document.body;
+  const stage = document.querySelector(".stage");
+  const controls = document.querySelector(".controls");
+  const emptyNotice = document.querySelector(".empty");
+  const hint = document.querySelector(".fullscreen-hint");
+  const status = document.querySelector(".status");
+  const rating = controls.querySelector("sl-rating");
+  const button = (action) => controls.querySelector(`[data-action="${action}"]`);
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const IDLE_MS = 2000;
+
+  let settings = null;
+  let slides = [];
+  let seed = 0;
+  let show = null; // the Vegas instance
+
+  const current = () => slides[show ? show.current() : 0];
+
+  function say(message) {
+    status.textContent = message;
+    clearTimeout(say.timer);
+    say.timer = setTimeout(() => (status.textContent = ""), 2500);
+  }
+
+  // Playlist
+
+  async function loadPlaylist({ start, shuffle, seed: wanted }) {
+    const url = new URL(body.dataset.playlist, location.href);
+    if (start) url.searchParams.set("start", start);
+    if (shuffle !== null && shuffle !== undefined) {
+      url.searchParams.set("shuffle", shuffle ? "1" : "0");
+    }
+    if (wanted !== null && wanted !== undefined) url.searchParams.set("seed", wanted);
+    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error(response.statusText);
+    return response.json();
+  }
+
+  // Vegas slides. The motion is a zoom from `max_zoom` down to 1 while
+  // panning; the pan is kept within (zoom - 1) / 2 so no edge shows.
+  function vegasSlide(slide) {
+    const millis = settings.seconds_per_slide * 1000;
+    const common = {
+      delay: millis,
+      transitionDuration: settings.transition_seconds * 1000,
+      animationDuration: millis + settings.transition_seconds * 1000,
+    };
+    if (slide.type === "video") {
+      return { ...common, src: slide.url, video: { src: [slide.url], muted: true, loop: true } };
+    }
+    return { ...common, src: slide.url, animation: reducedMotion.matches ? null : "random" };
+  }
+
+  function configureMotion() {
+    const zoom = settings.max_zoom;
+    const pan = Math.min(2 * settings.pan_speed * settings.seconds_per_slide, ((zoom - 1) / 2) * 100);
+    stage.style.setProperty("--vegas-kenburns-scale", zoom);
+    stage.style.setProperty("--vegas-kenburns-translate", `${pan}%`);
+  }
+
+  function preloadNext() {
+    if (slides.length < 2) return;
+    const next = slides[(show.current() + 1) % slides.length];
+    if (next.type === "image") new Image().src = next.url;
+  }
+
+  function begin(data) {
+    settings = data.settings;
+    slides = data.slides;
+    seed = data.seed;
+    if (show) show.destroy();
+    show = null;
+    button("shuffle").toggleAttribute("data-on", settings.shuffle);
+    emptyNotice.hidden = slides.length > 0;
+    if (!slides.length) return;
+
+    configureMotion();
+    show = vegas(stage, {
+      slide: data.start_index,
+      loop: settings.loop,
+      autoplay: true,
+      shuffle: false, // the server already shuffled, so reloads keep the order
+      timer: false,
+      transition: "fade",
+      cover: true,
+      slides: slides.map(vegasSlide),
+      init: () => refresh(),
+      walk: () => {
+        refresh();
+        preloadNext();
+      },
+      end: () => setPlaying(false),
+    });
+    setPlaying(true);
+  }
+
+  // Current slide state
+
+  function refresh() {
+    const slide = current();
+    rating.value = slide.rating;
+    button("flag").toggleAttribute("data-on", slide.flagged);
+    button("flag").name = slide.flagged ? "flag-fill" : "flag";
+    remember(slide);
+  }
+
+  // Remember the position and shuffle order so a reload resumes here.
+  function remember(slide) {
+    const url = new URL(location.href);
+    url.searchParams.delete("start");
+    url.searchParams.set("shuffle", settings.shuffle ? "1" : "0");
+    url.searchParams.set("seed", seed);
+    url.hash = encodeURIComponent(slide.path);
+    history.replaceState(null, "", url);
+  }
+
+  function setPlaying(playing) {
+    if (!show) return;
+    if (playing) show.play();
+    else show.pause();
+    body.classList.toggle("paused", !playing);
+    stage.querySelectorAll("video").forEach((video) => {
+      if (playing) video.play().catch(() => {});
+      else video.pause();
+    });
+    const toggle = button("play");
+    toggle.name = playing ? "pause-fill" : "play-fill";
+    toggle.label = playing ? "Pause" : "Play";
+  }
+
+  function go(step) {
+    if (!show) return;
+    if (step > 0) show.next();
+    else show.previous();
+    if (!show.playing()) refresh();
+  }
+
+  // Ratings and flags
+
+  async function save(url, data) {
+    const slide = current();
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new URLSearchParams(data),
+      });
+      if (!response.ok) throw new Error(response.statusText);
+      const mark = await response.json();
+      slides.forEach((other) => {
+        if (other.sha256 === slide.sha256) Object.assign(other, mark);
+      });
+    } catch {
+      say("Could not save");
+    }
+    refresh();
+  }
+
+  function rate(number) {
+    if (show) save(current().rate_url, { rating: number });
+  }
+
+  function flag() {
+    if (show) save(current().flag_url, { flagged: current().flagged ? 0 : 1 });
+  }
+
+  async function toggleShuffle() {
+    if (!show) return;
+    try {
+      const data = await loadPlaylist({
+        start: current().path,
+        shuffle: !settings.shuffle,
+        seed: Math.floor(Math.random() * 2 ** 31),
+      });
+      begin(data);
+      say(settings.shuffle ? "Shuffle on" : "Shuffle off");
+    } catch {
+      say("Could not reload the playlist");
+    }
+  }
+
+  // Full screen, exit and the floating controls
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(() => {});
+  }
+
+  function exit() {
+    let target = body.dataset.back;
+    try {
+      const referrer = document.referrer && new URL(document.referrer);
+      if (referrer && referrer.origin === location.origin) target = referrer.href;
+    } catch {
+      // keep the gallery
+    }
+    location.href = target;
+  }
+
+  function wake() {
+    body.classList.add("awake");
+    clearTimeout(wake.timer);
+    wake.timer = setTimeout(sleep, IDLE_MS);
+  }
+
+  function sleep() {
+    if (controls.matches(":hover")) {
+      wake.timer = setTimeout(sleep, IDLE_MS);
+      return;
+    }
+    body.classList.remove("awake");
+  }
+
+  async function keepScreenOn() {
+    try {
+      await navigator.wakeLock?.request("screen");
+    } catch {
+      // not available or refused
+    }
+  }
+
+  const actions = {
+    previous: () => go(-1),
+    next: () => go(1),
+    play: () => setPlaying(body.classList.contains("paused")),
+    shuffle: toggleShuffle,
+    clear: () => rate(0),
+    flag,
+    fullscreen: toggleFullscreen,
+    exit,
+  };
+
+  controls.addEventListener("click", (event) => {
+    const target = event.target.closest("[data-action]");
+    if (target) actions[target.dataset.action]?.();
+  });
+  rating.addEventListener("sl-change", () => rate(rating.value));
+
+  hint.addEventListener("click", toggleFullscreen);
+  document.addEventListener("fullscreenchange", () => {
+    hint.hidden = Boolean(document.fullscreenElement);
+  });
+
+  for (const type of ["mousemove", "mousedown", "touchstart"]) {
+    document.addEventListener(type, wake, { passive: true });
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    wake();
+    const keys = {
+      ArrowLeft: () => go(-1),
+      ArrowRight: () => go(1),
+      " ": actions.play,
+      f: toggleFullscreen,
+      s: toggleShuffle,
+      Escape: exit,
+    };
+    const action = /^[0-5]$/.test(event.key)
+      ? () => rate(Number(event.key))
+      : keys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+    if (!action) return;
+    event.preventDefault();
+    action();
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") keepScreenOn();
+  });
+
+  async function start() {
+    const params = new URLSearchParams(location.search);
+    const shuffle = params.get("shuffle");
+    let first = params.get("start");
+    if (location.hash.length > 1) {
+      try {
+        first = decodeURIComponent(location.hash.slice(1));
+      } catch {
+        // keep the start parameter
+      }
+    }
+    // Shoelace elements need to be upgraded before their properties are set.
+    await Promise.all(
+      ["sl-rating", "sl-icon-button"].map((name) => customElements.whenDefined(name)),
+    );
+    try {
+      begin(
+        await loadPlaylist({
+          start: first,
+          shuffle: shuffle === null ? null : shuffle === "1",
+          seed: params.get("seed"),
+        }),
+      );
+    } catch {
+      emptyNotice.hidden = false;
+    }
+    wake();
+    keepScreenOn();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {
+        hint.classList.remove("fading");
+        hint.hidden = false;
+        setTimeout(() => hint.classList.add("fading"), 2000);
+      });
+    }
+  }
+
+  start();
+})();

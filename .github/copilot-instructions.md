@@ -21,11 +21,11 @@ A fast, lightweight local image/video gallery maker in Python 3. It runs as a `z
 - Use a `src/zeitgeister/` package layout with a `pyproject.toml` (console script `zeitgeister`).
 - Pluggable design: features (scanners, media handlers, storage backends, UI views) register through small interfaces/registries rather than hard-coded conditionals.
 - Keep layers separate: config → scanning → storage → web/CLI. No Flask imports in core/scanning/storage modules.
-- Config is YAML (`config.yaml`, git-ignored; see README example): `name`, `webserver.host/port`, `database_url`, `galleries[]` (`name`, `display_name`, `path`, `recursive`, `default`, `teaser`, `body`, `max_per_page`), `data_dir`, plus `thumbnails` and `slideshow` settings. Validate on load with clear error messages.
+- Config is YAML (`config.yaml`, git-ignored; see README example): `name`, `webserver.host/port`, `database_url`, `galleries[]` (`name`, `display_name`, `path`, `recursive`, `default`, `teaser`, `body`, `max_per_page`), `data_dir`, plus `thumbnails` and `slideshow` settings (a gallery may override `slideshow` keys). Validate on load with clear error messages.
 - Supported media: JPEG, PNG, GIF, WebP, `.mp4`, `.webm`. Match extensions case-insensitively.
 - Per-image rating (0–5) and flagged state persist in SQLite. Filter/sort choices (rating, flagged, filename) are sticky across sessions.
 - Use a sha256 hash of each file's contents as an index key in the SQLite DB. If a file is renamed or moved, it should be recognized as the same image/video.
-- Slideshow: Ken Burns effect, configurable seconds-per-slide and pan speed, full screen with all other UI hidden, starts at the current image, honors current filter/sort, arrow-key navigation, loops.
+- Slideshow: Ken Burns effect via Vegas, controls via Shoelace, both loaded from a pinned jsDelivr CDN URL (never vendored into the repo). Full screen with all other UI hidden, starts at the current image, honors current filter/sort, arrow-key navigation, loops. `slideshow.html` is a reserved page name; the playlist is `/_playlist/<gallery>`. Prefer an existing library for UI (Shoelace, Vegas) before writing our own.
 - Never write to or modify the user's image roots; only read from them. Generated data (DB, thumbnails) goes under the data directory.
 - Guard against path traversal when serving files; only serve files inside configured gallery roots.
 

@@ -30,9 +30,13 @@ persisting runtime changes made in the toolbar, caching.
 - Arrow keys move back and forth. At the end the slideshow loops to the start if `loop` is true,
   otherwise it stops on the last slide and shows the toolbar.
 - The acting user for ratings and flags is user 1 (`ADMIN_USER_ID`), as in `05`.
-- Vanilla JS and CSS only. No libraries. Ideas borrowed from Ken Burns slideshow projects
-  (for example changbowen/Ken-Burns-Slideshow): random start and end crop, slow zoom, crossfade
-  between two stacked layers, preloading the next slide.
+- Use existing libraries, loaded from the jsDelivr CDN at pinned versions and never vendored into
+  the repository: **Vegas 3.0.0** (MIT, no dependencies) for the Ken Burns engine, crossfade, video
+  slides, timing and loop, and **Shoelace 2.20.1** (MIT) for the toolbar (`sl-icon-button`,
+  `sl-rating`). Only the glue is custom. The page needs internet access.
+- `max_zoom` is Vegas's `--vegas-kenburns-scale` and the pan is `--vegas-kenburns-translate`.
+  Vegas zooms from that scale down to 1, and the pan is limited to `(max_zoom - 1) / 2` so no edge
+  shows. `max_zoom: 1.0` therefore turns zoom and pan off and leaves the crossfade.
 
 ## 1. Config
 
@@ -42,7 +46,7 @@ Extend `SlideshowConfig` in `src/zeitgeister/config.py` (keep frozen and extra=f
 |---|---|---|---|
 | `seconds_per_slide` | int > 0 | 5 | existing |
 | `pan_speed` | float > 0 | 1.0 | existing. Multiplies pan distance per second; 0.5 is half as fast |
-| `max_zoom` | float >= 1.0 | 1.25 | largest zoom reached by the motion. 1.0 means pan only |
+| `max_zoom` | float >= 1.0 | 1.25 | zoom at the start of each image, easing to 1.0. 1.0 turns zoom and pan off |
 | `transition_seconds` | float >= 0, less than `seconds_per_slide` | 1.0 | crossfade length |
 | `shuffle` | bool | false | randomize order |
 | `include_videos` | bool | true | include video files |
@@ -77,7 +81,7 @@ Add `src/zeitgeister/web/slideshow.py`:
 All follow the existing conventions (`_` prefix for non-gallery routes, 404 for unknown galleries,
 same-origin check on any POST).
 
-- `GET /<gallery>/slideshow.html`: the full-screen page. Query: `start=<sha256>` (optional),
+- `GET /<gallery>/slideshow.html`: the full-screen page. Query: `start=<path>` (optional),
   `shuffle=0|1` (optional), `seed=<int>` (optional). Renders a template with the effective settings
   embedded as `data-` attributes and no other site chrome. Add `slideshow.html` to the reserved
   file names so it cannot collide with a media file. Subgalleries work the same way.
@@ -91,61 +95,48 @@ same-origin check on any POST).
   layers, a hidden toolbar, an empty-state message ("No media to show") with a back link.
 - "Start slideshow" button in the top area of `gallery.html` (all tabs), linking to
   `slideshow.html`. Hide it when the gallery has no media.
-- A "Slideshow" button in `partials/toolbar.html` on the image page, linking with `start=<sha256>`.
+- A "Slideshow" button in `partials/toolbar.html` on the image page, linking with `start=<path>`.
 
 ## 5. JavaScript and CSS
 
-New `static/js/slideshow.js` and `static/css/slideshow.css`.
+New `static/js/slideshow.js` and `static/css/slideshow.css`. The template loads, from
+`https://cdn.jsdelivr.net/npm/...` at pinned versions: `vegas@3.0.0/dist/vegas.min.css` and
+`vegas.iife.min.js`, and `@shoelace-style/shoelace@2.20.1/cdn/themes/dark.css` and
+`shoelace-autoloader.js` (a module script). The `<html>` element has class `sl-theme-dark`.
 
-Engine:
+Engine (Vegas):
 
-- Two layers, A and B. The visible layer shows the current slide; the other preloads the next one
-  (and the previous one on demand). Crossfade by swapping opacity over `transition_seconds`.
-- Ken Burns motion per image slide, using CSS transforms (`transform: translate() scale()`) and
-  a `transition` or Web Animations API animation lasting `seconds_per_slide + transition_seconds`,
-  with linear or ease-in-out easing. Images are displayed with `object-fit: cover`.
-  - Pick a random start and end scale between 1.0 and `max_zoom` (alternate zoom-in and zoom-out),
-    and a random pan direction.
-  - Limit pan so the image never exposes empty edges: the maximum translation at scale `s` is
-    `(s - 1) / 2` of the viewport on each axis. Multiply the distance by `pan_speed`, then clamp.
-- Video slides: `<video muted loop autoplay playsinline>` filling the layer, no Ken Burns motion,
-  removed when the slide ends. Advance after `seconds_per_slide`, same as images.
-- A timer drives advancement. Pause stops the timer and the motion (`animation.pause()`), and resume
-  continues from where it stopped. Use `requestAnimationFrame` or the animation's `finished` promise
-  rather than drifting `setTimeout` chains.
-- If an image fails to load, skip it and continue; if every slide fails, show the empty state.
-- Respect `prefers-reduced-motion`: disable zoom and pan, keep the crossfade.
+- One `vegas(stage, {...})` instance over a full-screen `div`, with `timer: false`,
+  `transition: "fade"`, `shuffle: false` (the server already shuffled, so a reload keeps the order),
+  `loop` and `slide: start_index` from the playlist.
+- Each slide sets `delay` to `seconds_per_slide`, `transitionDuration` to `transition_seconds`
+  and `animationDuration` to both added together. Images use `animation: "random"` (one of Vegas's
+  eight Ken Burns directions, or none with `prefers-reduced-motion`). Videos use
+  `video: { src: [url], muted: true, loop: true }`.
+- Set `--vegas-kenburns-scale` to `max_zoom` and `--vegas-kenburns-translate` to
+  `min(2% * pan_speed * seconds_per_slide, (max_zoom - 1) / 2)` on the stage.
+- Preload the next image in the `walk` callback. Pausing calls `pause()`, adds a `paused` class
+  that sets `animation-play-state: paused` on `.vegas-slide-inner`, and pauses videos.
 - Request a screen wake lock (`navigator.wakeLock`) when available; ignore failures.
 
-Toolbar (floating, bottom center, reusing the look of the existing toolbar CSS where practical):
+Toolbar (Shoelace, floating, bottom center):
 
-- Buttons: Previous, Play/Pause, Next, Shuffle toggle, Rate (stars) and Flag for the current slide,
-  Fullscreen toggle, Exit.
-- Appears on `mousemove`, `touchstart` or any key press. Fades out after 2 seconds without
-  activity, unless the pointer is over the toolbar. The mouse cursor hides at the same time.
-- Rating and flag use `fetch` POST to `/_rate` and `/_flag`, update the current slide's state in
-  memory, and show the new value. Failures show a brief message and leave the state alone.
-- Shuffle toggle reloads the playlist with `shuffle` and a fresh `seed`, keeps the current slide
-  first, and continues. It does not persist.
+- Previous, play/pause, next, shuffle, `sl-rating` (5 stars), clear rating, flag, full screen, exit,
+  as `sl-icon-button` elements. Wait for `customElements.whenDefined` before setting properties.
+- Appears on mouse movement, touch or any key press and fades out 2 seconds later, unless the pointer
+  is over it. The cursor hides at the same time.
+- Rating and flag use `fetch` POST to the slide's `rate_url` and `flag_url`, update every slide with
+  the same sha256, and show a brief message on failure.
+- Shuffle reloads the playlist with a fresh `seed` and the current slide first, and re-creates the
+  Vegas instance. It is not persisted.
 
-Keyboard:
+Keyboard: Left and Right (previous, next), Space (play or pause), F (full screen), S (shuffle),
+Esc (exit), 1-5 (rate), 0 (clear rating).
 
-| Key | Action |
-|---|---|
-| Left, Right | previous, next (wrap if `loop`) |
-| Space | play or pause |
-| F | toggle full screen |
-| S | toggle shuffle |
-| Esc | exit (leave fullscreen first, then navigate back on a second press) |
-| 1-5, 0 | rate, clear rating |
-
-Enter fullscreen on load through the Fullscreen API (this needs the click on "Start slideshow", so
-request it from the page if allowed and otherwise show a "Click for full screen" hint).
-Exit returns to the page the user came from (`document.referrer` if it is same-origin, otherwise
-the gallery's `thumbnails.html`).
-
-Remember the current slide in `location.hash` (`#<sha256>`) with `history.replaceState` so a reload
-resumes there.
+Full screen is requested on load; when the browser refuses it, show "Click for full screen".
+Exit returns to the page the user came from (`document.referrer` if same-origin, otherwise the
+gallery's `thumbnails.html`). The URL keeps `shuffle`, `seed` and `#<path>` (with
+`history.replaceState`) so a reload resumes at the same slide in the same order.
 
 ## 6. Tests
 

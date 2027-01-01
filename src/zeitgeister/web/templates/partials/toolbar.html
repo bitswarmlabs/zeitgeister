@@ -3,6 +3,7 @@
   <button type="button" data-scroll="top" aria-label="Scroll to top">Top</button>
   <button type="button" data-scroll="bottom" aria-label="Scroll to bottom">Bottom</button>
   <button type="button" data-open-filter aria-haspopup="dialog"{% if settings.filtering %} aria-label="Filter (active)"{% endif %}>Filter{% if settings.filtering %} ●{% endif %}</button>
+  {% if item %}<a href="{{ slideshow_url }}">Slideshow</a>{% endif %}
   {% if following %}<a href="{{ url_for('image', gallery=gallery.name, file=following) }}">Next</a>{% endif %}
 </nav>
 {% include "partials/filter.html" %}

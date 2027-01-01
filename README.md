@@ -17,11 +17,10 @@ This README describes the target application. Not all of it exists yet.
 | Image and video view, "Make Cover", floating toolbar (top, bottom, previous, next) | done |
 | Video poster frames | not started |
 | Ratings, flags, filtering and sorting | done |
-| Slideshow | config only |
+| Slideshow (Ken Burns, floating controls, per-gallery settings) | done |
 | Theming, static generation and caching, Prometheus | not started |
 
-Suggested next step: `06-slideshow`, a full-screen Ken Burns view that starts from the current image
-and follows the gallery's filter and sort.
+Suggested next step: `07-video-posters` (poster frames and durations) or `07-caching`.
 
 Known gaps in what exists:
 
@@ -67,13 +66,36 @@ Decide these before building the features that depend on them:
 
 ## Slideshow Features
 
-- For a current Image Gallery, produce a "Ken Burns" style slideshow with configuration options:
-    - Seconds per slide
-    - Panning speed
-- A video slide loops until `seconds_per_slide` (default 5) has passed, then the slideshow advances.
-- When Slideshow Mode activated, the slideshow will begin with the current image within the viewframe and will also apply the current Filter and Sort settings to the slideshow.
-- Keyboard arrows can be used to navigate the slideshow forward and backward, and the slideshow will loop back to the beginning when it reaches the end of the gallery.
-- Slideshow mode should be 'full screen' and should hide all other UI elements
+"Start slideshow" appears at the top of every gallery page, and "Slideshow" in the image page toolbar.
+It opens a full-screen Ken Burns slideshow that hides all other UI.
+
+- Plays the current directory and every subdirectory beneath it (the gallery's `recursive` setting
+  still applies), in the order of the current filter and sort. Started from an image page, it begins
+  at that image.
+- A video slide plays muted and loops until `seconds_per_slide` has passed, then the slideshow advances.
+- Arrow keys go back and forth; at the end it loops to the start when `loop` is true.
+- A floating toolbar appears when the mouse moves and fades after about two seconds, along with the
+  cursor. It has previous, play/pause, next, shuffle, star rating, clear rating, flag, full screen and
+  exit. Toolbar changes (shuffle) apply to that session only.
+- Keys: Left/Right, Space (play/pause), F (full screen), S (shuffle), Esc (exit), 0-5 (rate).
+- The position and shuffle order are kept in the page URL, so reloading resumes where you were.
+- The engine is [Vegas](https://vegas.jaysalvat.com/) and the controls are
+  [Shoelace](https://shoelace.style/) components, both loaded from the jsDelivr CDN at pinned
+  versions, so the slideshow page needs internet access. Nothing is vendored in the repository.
+
+Settings (global `slideshow:` section, overridable per gallery):
+
+| Key | Default | Meaning |
+|---|---|---|
+| `seconds_per_slide` | 5 | time each slide is shown |
+| `pan_speed` | 1.0 | how far the picture drifts; 0.5 is half as fast |
+| `max_zoom` | 1.25 | zoom at the start of each image, easing to 1.0. `1.0` turns zoom and pan off, leaving the crossfade |
+| `transition_seconds` | 1.0 | crossfade; must be less than `seconds_per_slide` |
+| `shuffle` | false | random order |
+| `include_videos` | true | include video files |
+| `loop` | true | wrap around at the end |
+
+Pan distance is limited to half of the zoom, so no edge of the picture is ever shown.
 
 
 ## Primary Application Endpoints
@@ -82,9 +104,11 @@ Decide these before building the features that depend on them:
 - `/<gallery>/index.html` - gallery view with filter/sort controls, thumbnails, and rating/flag controls.  Requesting it scans the gallery's source directory.
 - `/<gallery>/<subdir>/index.html` - subgallery view.  each directory within gallery root becomes a subgallery, and requesting it scans that directory.  Subgalleries inherit the gallery's filter/sort settings and rating/flag controls. 
 - `/<gallery>/thumbnails.html`, `/<gallery>/<subdir>/thumbnails.html` - the Thumbnails tab, identical to `index.html` and the trailing-slash URL
-- `/<gallery>/originals.html`, `/<gallery>/<subdir>/originals.html` - the Originals tab.  All of these URLs scan the directory, so `index.html`, `thumbnails.html` and `originals.html` can't be subdirectory names: such directories are skipped with a warning.
-- `/<gallery>/<image>` - view of one image or video, with rating/flag controls (slideshow is planned)
+- `/<gallery>/originals.html`, `/<gallery>/<subdir>/originals.html` - the Originals tab.  All of these URLs scan the directory, so `index.html`, `thumbnails.html` and `originals.html` can't be subdirectory names (nor can `slideshow.html`): such directories are skipped with a warning.
+- `/<gallery>/<image>` - view of one image or video, with rating/flag controls and a Slideshow button
 - `/<gallery>/<subdir>/<image>` - the same for a file in a subdirectory
+- `/<gallery>/slideshow.html`, `/<gallery>/<subdir>/slideshow.html` - the full-screen slideshow. Optional `start=<path>`, `shuffle=0|1` and `seed=<n>`. Like the other page names, `slideshow.html` can't be a file or subdirectory name.
+- `GET /_playlist/<gallery>?dir=<subdir>` - the slideshow's JSON playlist, with the same optional parameters
 - `POST /_cover/<gallery>/<path>` - make an image the gallery's cover
 - `POST /_rate/<gallery>/<path>` - set a file's rating (`rating` is 0–5; 0 clears it)
 - `POST /_flag/<gallery>/<path>` - flag or unflag a file (`flagged` is `1` or `0`)
@@ -138,7 +162,7 @@ They relate as `galleries.id = media.gid`, and `media.mid = images.mid` when `me
 - Editing a file's content gives it a new hash, so it starts without ratings. The old ones are kept and
   apply again if that content reappears.
 - Hidden files and directories, directory symlinks, and file symlinks leading outside the gallery root
-  are skipped, as are directories named `index.html`, `thumbnails.html` or `originals.html`.
+  are skipped, as are directories named `index.html`, `thumbnails.html`, `originals.html` or `slideshow.html`.
 - `/<gallery>/` and `/<gallery>/<subdir>/` work as well as the `index.html` forms. Unknown galleries and
   invalid or nonexistent subdirectories return 404; a non-recursive gallery has no subdirectories.
 - The page's footer shows the scan counts and any warnings.
@@ -282,9 +306,16 @@ galleries:
     display_name: 'My Pictures 2'
     path: '/home/user/Pictures/bar'
     recursive: true
+    slideshow:  # overrides the global values below for this gallery only
+      seconds_per_slide: 8
 slideshow:
   seconds_per_slide: 5
   pan_speed: 1.0
+  max_zoom: 1.25
+  transition_seconds: 1.0
+  shuffle: false
+  include_videos: true
+  loop: true
 thumbnails:
   max_width: 320
   max_height: 320
@@ -299,7 +330,7 @@ thumbnails:
 - `database_url` must be a SQLite file URL and defaults to `sqlite:////data/db/zeitgeister.db`
   (four slashes for an absolute path, three for a relative one). Set it when running outside a container.
 - The older `sqlite.type` / `sqlite.data_dir` keys were removed. Replace them with `database_url`.
-- `webserver.port` is 1–65535 and slideshow values must be positive (`seconds_per_slide` is a whole number).
+- `webserver.port` is 1–65535 and slideshow values must be positive (`seconds_per_slide` is a whole number), `max_zoom` is at least 1 and `transition_seconds` is less than `seconds_per_slide`. A gallery's `slideshow` takes any of these keys and is checked together with the global values.
 - `display_name` is optional and shown as the gallery title; it defaults to `name` and must be unique.
 - Each gallery needs a unique `name` and a `path` that is an existing directory;
   `recursive` and `default` default to `false`. At most one gallery can be the default.

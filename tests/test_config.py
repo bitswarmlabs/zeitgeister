@@ -1,6 +1,11 @@
 import pytest
 
-from zeitgeister.config import DEFAULT_DATABASE_URL, ConfigError, load_config
+from zeitgeister.config import (
+    DEFAULT_DATABASE_URL,
+    ConfigError,
+    effective_slideshow,
+    load_config,
+)
 
 
 def test_load_valid_config(config_yaml):
@@ -62,6 +67,22 @@ def test_database_url_defaults_to_data_db(tmp_path):
         ("galleries: [{name: A, path: /, max_per_page: -1}]", "max_per_page"),
         ("thumbnails: {max_width: 0}", "thumbnails.max_width"),
         ("thumbnails: {quality: 101}", "thumbnails.quality"),
+        ("slideshow: {max_zoom: 0.9}", "slideshow.max_zoom"),
+        (
+            "slideshow: {seconds_per_slide: 2, transition_seconds: 2}",
+            "transition_seconds must be less than seconds_per_slide",
+        ),
+        (
+            "galleries: [{name: A, path: /, slideshow: {max_zoom: 0.5}}]",
+            "galleries.0.slideshow.max_zoom",
+        ),
+        (
+            (
+                "slideshow: {seconds_per_slide: 10}\n"
+                "galleries: [{name: A, path: /, slideshow: {seconds_per_slide: 1}}]"
+            ),
+            "gallery 'A' slideshow: .*transition_seconds must be less",
+        ),
     ],
 )
 def test_load_invalid_config(tmp_path, body, message):
@@ -71,3 +92,21 @@ def test_load_invalid_config(tmp_path, body, message):
 
     with pytest.raises(ConfigError, match=message):
         load_config(path)
+
+
+def test_gallery_slideshow_overrides_global_values(tmp_path):
+    path = tmp_path / "config.yaml"
+    path.write_text(
+        f"""name: Test
+slideshow: {{seconds_per_slide: 8, shuffle: true}}
+galleries:
+  - {{name: A, path: {tmp_path}, slideshow: {{seconds_per_slide: 3, loop: false}}}}
+  - {{name: B, path: {tmp_path}}}
+""",
+        encoding="utf-8",
+    )
+    config = load_config(path)
+    first, second = (effective_slideshow(config.slideshow, g) for g in config.galleries)
+
+    assert (first.seconds_per_slide, first.loop, first.shuffle) == (3, False, True)
+    assert (second.seconds_per_slide, second.loop, second.max_zoom) == (8, True, 1.25)

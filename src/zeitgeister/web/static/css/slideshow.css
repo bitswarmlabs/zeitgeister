@@ -1,0 +1,118 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-family: system-ui, sans-serif;
+}
+
+/* Vegas sets `body .vegas-container` to position: relative, which would
+   collapse the stage, so this needs more specificity than that rule. */
+body div.stage {
+  position: fixed;
+  inset: 0;
+  background: #000;
+}
+
+/* Pausing stops the Ken Burns motion as well as the timer. */
+body.paused .vegas-slide-inner {
+  animation-play-state: paused;
+}
+
+.notice {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 10;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
+
+.notice.fullscreen-hint {
+  top: 1rem;
+  right: 1rem;
+  left: auto;
+  transform: none;
+  transition: opacity 0.6s;
+}
+
+.notice.fullscreen-hint.fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.notice[hidden] {
+  display: none;
+}
+
+.notice a {
+  color: #8ab4f8;
+}
+
+.status {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  z-index: 10;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.4rem;
+  background: #000c;
+}
+
+.status:empty {
+  display: none;
+}
+
+.controls {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.6rem;
+  background: #000c;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+body.awake .controls,
+.controls:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+body:not(.awake) {
+  cursor: none;
+}
+
+.controls sl-icon-button {
+  font-size: 1.3rem;
+}
+
+.controls sl-rating {
+  margin-left: 0.5rem;
+  --symbol-size: 1.2rem;
+}
+
+.controls sl-icon-button[data-on]::part(base) {
+  color: var(--sl-color-primary-400);
+}
+
+.controls sl-icon-button[data-action="flag"][data-on]::part(base) {
+  color: var(--sl-color-danger-500);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .controls {
+    transition: none;
+  }
+}

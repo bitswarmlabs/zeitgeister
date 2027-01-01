@@ -17,9 +17,16 @@ galleries:
     display_name: "My Pictures 2"
     path: "/home/user/Pictures/bar"
     recursive: true
+    # slideshow:  # any of the slideshow keys below, for this gallery only
+    #   seconds_per_slide: 8
 slideshow:
   seconds_per_slide: 5
-  pan_speed: 1.0
+  pan_speed: 1.0  # 0.5 pans half as fast
+  max_zoom: 1.25  # zoom at the start of each image; 1.0 turns zoom and pan off
+  transition_seconds: 1.0  # crossfade; must be less than seconds_per_slide
+  shuffle: false
+  include_videos: true
+  loop: true
 thumbnails:  # will move into the theme once themes exist
   max_width: 320
   max_height: 320

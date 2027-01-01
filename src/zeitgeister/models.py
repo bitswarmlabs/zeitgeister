@@ -18,7 +18,9 @@ NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length
 GALLERY_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 RESERVED_NAMES = frozenset({"static", "livez", "readyz", "healthz", "prometheus"})
 # Page URLs inside a directory, so no subdirectory may use them.
-PAGE_NAMES = frozenset({"index.html", "thumbnails.html", "originals.html"})
+PAGE_NAMES = frozenset(
+    {"index.html", "thumbnails.html", "originals.html", "slideshow.html"}
+)
 
 # Every edit is made as this user until there are accounts.
 ADMIN_USER_ID = 1
@@ -60,6 +62,18 @@ class Model(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+class SlideshowOverrides(Model):
+    """Slideshow settings a gallery changes; the rest come from the global ones."""
+
+    seconds_per_slide: int | None = Field(default=None, gt=0, strict=True)
+    pan_speed: float | None = Field(default=None, gt=0, strict=True)
+    max_zoom: float | None = Field(default=None, ge=1, strict=True)
+    transition_seconds: float | None = Field(default=None, ge=0, strict=True)
+    shuffle: StrictBool | None = None
+    include_videos: StrictBool | None = None
+    loop: StrictBool | None = None
+
+
 class Gallery(Model):
     name: NonEmptyStr
     display_name: NonEmptyStr | None = None
@@ -69,6 +83,7 @@ class Gallery(Model):
     teaser: str | None = None  # Markdown
     body: str | None = None  # Markdown
     max_per_page: int = Field(default=0, ge=0, strict=True)  # 0 is unlimited
+    slideshow: SlideshowOverrides | None = None
 
     @field_validator("name")
     @classmethod

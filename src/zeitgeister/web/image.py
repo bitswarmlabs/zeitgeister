@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Callable
+from urllib.parse import urlencode
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 from werkzeug.routing import PathConverter
@@ -83,6 +84,9 @@ def register_image_routes(
                 position // per_page + 1 if per_page else 1,
                 "thumbnails",
             ),
+            slideshow_url=directory_url(current, subdir, 1, "slideshow")
+            + "?"
+            + urlencode({"start": item.path}),
             is_cover=cover is not None and cover.sha256 == item.sha256,
             mark=marks.get(item.sha256, Mark()),
             settings=settings,
