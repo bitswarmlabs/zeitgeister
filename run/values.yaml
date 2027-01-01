@@ -3,6 +3,9 @@ volumeMounts:
     mountPath: /etc/zeitgeister/config.yaml
   - name: data
     mountPath: /data
+  - name: galleries
+    mountPath: /galleries
+
 volumes:
   - name: config
     hostPath:
@@ -12,3 +15,7 @@ volumes:
     hostPath:
       type: Directory
       path: ./data
+  - name: galleries
+    hostPath:
+      type: Directory
+      path: /Users/206623817/Library/CloudStorage/Dropbox-Personal
