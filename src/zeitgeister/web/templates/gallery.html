@@ -21,7 +21,7 @@
 {% if subgalleries %}
 <ul class="grid subgalleries">
   {% for child in subgalleries %}
-  {{ tile(url_for('subgallery', gallery=gallery.name, subdir=child.path), child.name, child.cover) }}
+  {{ tile(url_for('subgallery', gallery=gallery.name, subdir=child.path), child.name, child.cover, count=child.count) }}
   {% endfor %}
 </ul>
 {% endif %}

@@ -1,6 +1,6 @@
 """Arrange indexed media into what a gallery page shows."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from zeitgeister.models import Mark, MediaItem, MediaKind, ViewSettings
@@ -11,6 +11,7 @@ class Subgallery:
     name: str
     path: str  # relative to the gallery root
     cover: MediaItem | None
+    count: int = 0  # files beneath it, not counting any excluded
 
 
 @dataclass(frozen=True)
@@ -95,12 +96,16 @@ def _cover(items: Sequence[MediaItem], chosen: str | None) -> MediaItem | None:
 
 
 def split_directory(
-    media: Sequence[MediaItem], subdir: str, covers: Mapping[str, str] | None = None
+    media: Sequence[MediaItem],
+    subdir: str,
+    covers: Mapping[str, str] | None = None,
+    counted: Callable[[MediaItem], bool] = lambda item: True,
 ) -> tuple[list[Subgallery], list[MediaItem]]:
     """Separate a directory's own files from its child directories.
 
     `media` is everything at or beneath `subdir`. `covers` maps directory paths to
     the content hash chosen as their cover; without a usable choice, the first image.
+    Only files for which `counted` is true are counted.
     """
     prefix = f"{subdir}/" if subdir else ""
     files: list[MediaItem] = []
@@ -116,6 +121,7 @@ def split_directory(
             name=name,
             path=f"{prefix}{name}",
             cover=_cover(items, (covers or {}).get(f"{prefix}{name}")),
+            count=sum(1 for item in items if counted(item)),
         )
         for name, items in sorted(
             children.items(), key=lambda pair: (pair[0].casefold(), pair[0])

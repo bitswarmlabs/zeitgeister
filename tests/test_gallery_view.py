@@ -308,3 +308,13 @@ def test_unknown_section_is_rejected(tmp_path):
     path = _sections_config(tmp_path, "  - {id: a, name: A}\n", [("one", "[nope]")])
     with pytest.raises(ConfigError):
         load_config(path)
+
+
+def test_subgallery_tiles_show_item_counts(client, photos):
+    for name in ("trip/b.png", "trip/deep/c.png"):
+        picture(photos / name)
+    client.get("/Photos/")
+
+    html = client.get("/Photos/").text
+
+    assert 'class="label">trip <span class="count">(2)</span>' in html

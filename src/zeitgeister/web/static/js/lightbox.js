@@ -77,6 +77,8 @@
   grid.addEventListener("click", (event) => {
     const link = event.target.closest(".tile > a[data-full]");
     if (!link || event.button !== 0) return;
+    // The file name goes to the full-size page; the image itself opens the lightbox.
+    if (event.target.closest(".label")) return;
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     show(links.indexOf(link));

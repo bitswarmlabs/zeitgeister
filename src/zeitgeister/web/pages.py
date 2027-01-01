@@ -101,7 +101,12 @@ def directory_context(
     """
     if prune:
         media = visible_media(media, marks, settings)
-    subgalleries, own = split_directory(media, subdir, covers)
+    subgalleries, own = split_directory(
+        media,
+        subdir,
+        covers,
+        lambda f: settings.show_hidden or not marks.get(f.sha256, Mark()).hidden,
+    )
     files = list(media) if current.recursive else own
     shown = ordered_files(files, marks, settings)
     page = paginate(shown, page_argument, current.max_per_page)
