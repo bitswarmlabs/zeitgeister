@@ -37,7 +37,11 @@
     );
     media.className = "stage";
     media.src = link.dataset.full;
-    if (media.tagName === "VIDEO") media.controls = true;
+    if (media.tagName === "VIDEO") {
+      media.controls = true;
+      media.autoplay = true;
+      media.playsInline = true;
+    }
     else media.alt = link.querySelector(".label")?.textContent ?? "";
     // Crossfade: the old media stays until the new one has loaded, then they swap.
     const outgoing = [...holder.children];
@@ -46,6 +50,13 @@
       requestAnimationFrame(() => {
         if (!media.isConnected) return;
         media.classList.add("ready");
+        if (media.play) {
+          // Played from a click, so sound is normally allowed; if not, start muted rather than not at all.
+          media.play().catch(() => {
+            media.muted = true;
+            media.play().catch(() => {});
+          });
+        }
         outgoing.forEach((old) => {
           old.classList.remove("ready");
           if (old.pause) old.pause();

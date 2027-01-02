@@ -175,6 +175,32 @@ h3 {
   opacity: 1;
 }
 
+.tile a {
+  position: relative;
+}
+
+/* Videos show a keyframe with a large grey play arrow; clicking opens the lightbox. */
+.tile video.thumb {
+  pointer-events: none;
+}
+
+.tile .play {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* Fills the square image area; the padding leaves the arrow itself about a third of it. */
+  width: 100%;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 33%;
+  fill: #9a9a9acc;
+  stroke: #fff6;
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 6px #0008);
+  pointer-events: none;
+}
+
 .badge {
   position: absolute;
   top: 0.5rem;
@@ -443,7 +469,7 @@ footer {
 }
 
 .tile:has(.marks[data-flagged="true"]) .thumb,
-.originals li:has(.marks[data-flagged="true"]) img {
+.originals li:has(.marks[data-flagged="true"]) :is(img, video) {
   outline: 3px solid #d93025;
   outline-offset: -3px;
 }
@@ -1040,7 +1066,7 @@ li.hiding {
 }
 
 li.hiding .thumb,
-.originals li.hiding .frame > a {
+.originals li.hiding .frame > :is(img, video) {
   opacity: 0.4;
   filter: var(--look-filter) brightness(1.6);
 }

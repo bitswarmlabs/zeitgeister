@@ -6,7 +6,7 @@
     url_for('image', gallery=gallery.name, file=item.path),
     item.path.rsplit('/', 1)[-1],
     item if item.kind == 'image' else none,
-    'video' if item.kind == 'video' else none,
+    none,
     url_for('media.original', gallery=gallery.name, file=item.path),
     item.kind,
     id=item.path|dom_id("media"),

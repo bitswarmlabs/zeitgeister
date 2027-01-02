@@ -86,7 +86,8 @@ def test_gallery_shows_own_files_subgalleries_and_pages(client, photos):
     assert last.index("trip/deep/d.png") < last.index('href="/Photos/trip/"')
     assert media_links(client.get("/Photos/?page=x").text) == ["a.png", "B.png"]
     assert media_links(client.get("/Photos/?page=2").text) == ["c.png", "clip.mp4"]
-    assert 'class="badge">video<' in client.get("/Photos/?page=2").text
+    second = client.get("/Photos/?page=2").text
+    assert '<video class="thumb"' in second and 'class="play"' in second
 
 
 def test_subgallery_breadcrumb_and_empty_gallery(client, photos):

@@ -138,10 +138,10 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
   it) pops up the MIME type, size, dimensions and modified date (UTC). Images load lazily. Subdirectory tiles open the Thumbnails tab.
 - Subgallery tiles show the number of files beneath them next to their name, like the front page.
 - Clicking a thumbnail opens a modal lightbox (translucent backdrop, close box, `Esc` or a click on
-  the backdrop closes it) with the full-size image or video, fitted within the viewport, and
+  the backdrop closes it) with the full-size image or video (a video starts playing at once), fitted within the viewport, and
   Previous/Next buttons or `←`/`→` through the page's files. It repeats the thumbnail's "…" menu, and
   links to the image page. Clicking a thumbnail's file name goes straight to the image page instead. Modified clicks and the static site without JavaScript still follow the link.
-- Clicking a file on either tab opens its image page. Videos have a placeholder with a "video" badge.
+- A video's thumbnail is a keyframe still (drawn by the browser from the file, so no server-side stills) with a large grey play arrow over it. Clicking a file name opens its image page.
 - The image page shows the image or a video player, the file's type, size and dimensions, its position
   in the directory ("3 of 12"), previous and next links (no wrap-around) and a link back to the
   Thumbnails page containing it, even if you came from Originals.

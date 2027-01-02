@@ -4,6 +4,10 @@
   <a href="{{ url }}"{% if full %} data-full="{{ full }}" data-kind="{{ kind }}"{% endif %}>
     {% if cover %}
     <img class="thumb" loading="lazy" alt="{{ label }}" src="{{ url_for('media.thumbnail', sha256=cover.sha256, v=thumbnail_version) }}">
+    {% elif kind == 'video' and full %}
+    {# The browser draws the first keyframe; the server makes no video stills. #}
+    <video class="thumb" muted playsinline preload="metadata" tabindex="-1" aria-label="{{ label }}" src="{{ full }}#t=0.1"></video>
+    <svg class="play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4l13 8-13 8z"/></svg>
     {% else %}
     <img class="thumb" alt="" src="{{ url_for('static', filename='img/placeholder.svg') }}">
     {% endif %}
