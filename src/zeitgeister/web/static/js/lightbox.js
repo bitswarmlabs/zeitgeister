@@ -6,6 +6,7 @@
   if (!grid || !window.HTMLDialogElement) return;
 
   const links = [...grid.querySelectorAll(".tile > a[data-full]")];
+  let emptied = false;
   if (!links.length) return;
 
   const dialog = document.createElement("dialog");
@@ -87,6 +88,33 @@
     if (target >= 0 && target < links.length) show(target);
   }
 
+  // Deleting from the source stays in the lightbox: on to the next item, else back to the previous one,
+  // and the lightbox closes once nothing is left.
+  dialog.addEventListener("submit", async (event) => {
+    const form = event.target;
+    if (event.defaultPrevented || !/\/_delete\//.test(form.action ?? "")) return;
+    event.preventDefault();
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new URLSearchParams(new FormData(form)),
+      });
+      if (!response.ok) throw new Error(response.statusText);
+    } catch {
+      window.alert("The file could not be deleted.");
+      return;
+    }
+    const [gone] = links.splice(index, 1);
+    gone.closest("li").remove();
+    if (!links.length) {
+      emptied = true;
+      dialog.close();
+      return;
+    }
+    show(Math.min(index, links.length - 1));
+  });
+
   grid.addEventListener("click", (event) => {
     const link = event.target.closest(".tile > a[data-full]");
     if (!link || event.button !== 0) return;
@@ -120,6 +148,10 @@
   });
   dialog.addEventListener("close", () => {
     holder.replaceChildren();
+    if (emptied) {
+      location.reload();
+      return;
+    }
     links[index].focus({ preventScroll: true });
     scrollTo({ left: opener.x, top: opener.y, behavior: "instant" });
   });
