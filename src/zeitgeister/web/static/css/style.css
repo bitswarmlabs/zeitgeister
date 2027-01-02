@@ -846,3 +846,19 @@ dialog {
   }
 }
 
+
+.viewbar .reload.busy .glyph {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewbar .reload.busy .glyph {
+    animation: none;
+  }
+}

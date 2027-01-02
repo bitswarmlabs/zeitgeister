@@ -425,3 +425,14 @@ def test_subgalleries_are_their_own_section_the_bottom_button_can_target(
     picture(photos / "sub" / "b.png", "blue")
     page = client.get("/Photos/").text
     assert '<section id="subgalleries" class="subgalleries">' in page
+
+
+def test_reindex_button_rescans_unless_the_gallery_is_locked(client, photos):
+    picture(photos / "a.png")
+    page = client.get("/Photos/").text
+    assert 'class="icon reload"' in page and "/_reindex/Photos" in page
+
+    picture(photos / "later.png", "blue")
+    result = client.post("/_reindex/Photos", headers={"Accept": "application/json"})
+    assert result.status_code == 200 and result.json["changed"] is True
+    assert client.post("/_reindex/nope").status_code == 404

@@ -51,6 +51,9 @@
   {% if locked %}
   <a class="rendered" href="{{ url_for('rendered', file=gallery.name ~ '/' ~ (subdir ~ '/' if subdir else '') ~ ('originals.html' if tab == 'originals' else '')) }}" target="_blank" rel="noopener">view rendered</a>
   {% endif %}
+  <button type="button" class="icon reload" data-url="{{ url_for('reindex', gallery=gallery.name) }}"
+    title="{{ 'Unlock the gallery to reindex it' if locked else 'Reload: reindex this gallery' }}"
+    aria-label="Reindex this gallery"{% if locked %} disabled{% endif %}>{{ icon('reload') }}</button>
   <button type="button" class="lock" data-lock="{{ 'locked' if locked else 'unlocked' }}"
     data-state-url="{{ url_for('static_state', gallery=gallery.name) }}"
     data-lock-url="{{ url_for('lock', gallery=gallery.name) }}"
@@ -61,4 +64,5 @@
 </div>
 <script src="{{ url_for('static', filename='js/marks.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/static-site.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/reindex.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/viewbar.js') }}" defer></script>

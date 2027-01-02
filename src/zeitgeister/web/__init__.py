@@ -5,6 +5,7 @@ from flask import (
     Response,
     abort,
     jsonify,
+    make_response,
     render_template,
     request,
     send_from_directory,
@@ -21,12 +22,12 @@ from zeitgeister.scanning import (
 )
 from zeitgeister.storage import Storage
 from zeitgeister.thumbnails import ThumbnailService
-from zeitgeister.web.auth import current_user_id
+from zeitgeister.web.auth import current_user_id, reject_cross_site
 from zeitgeister.web.image import register_image_routes
 from zeitgeister.web.lock import register_lock_routes
 from zeitgeister.web.look import THEME_NAME, theme_urls, themes_dir
 from zeitgeister.web.markdown import dom_id, render_markdown, utc_minute
-from zeitgeister.web.marks import register_mark_routes
+from zeitgeister.web.marks import _respond, register_mark_routes
 from zeitgeister.web.media import media_blueprint
 from zeitgeister.web.metrics import register_metrics
 from zeitgeister.web.pages import directory_context, front_page_sections
@@ -121,6 +122,18 @@ def create_app(
         response = jsonify(refresher.state())
         response.headers["Cache-Control"] = "no-store"
         return response
+
+    @app.post("/_reindex/<gallery>")
+    def reindex(gallery: str) -> Response:
+        reject_cross_site()
+        current = active_galleries().get(gallery)
+        if current is None:
+            abort(404)
+        if storage.is_static_locked(gallery):
+            abort(make_response(jsonify(error="the gallery is locked"), 409))
+        report = scans.scan(current)
+        storage.ensure_covers(gallery)
+        return _respond({"changed": report.changed}, f"/{gallery}/")
 
     @app.get("/healthz")
     @app.get("/livez")
