@@ -2,6 +2,8 @@
   color-scheme: light dark;
   --tile: 14rem;
   --page-max: 84rem; /* widest the centre column gets */
+  /* Viewport offset of the centre column's edge; floating bars align to it. */
+  --column-left: max(1rem, calc((100vw - var(--page-max)) / 2));
   --page-bg: #fff;
   --page-fg: #1a1a1a;
   --link: #0b57d0;
@@ -123,6 +125,10 @@ h3 {
   background: #000a;
   color: #fff;
   font-size: 0.75rem;
+}
+
+.breadcrumb {
+  padding-top: 4em;
 }
 
 .breadcrumb ol {
@@ -704,8 +710,8 @@ dialog {
 .viewbar {
   position: fixed;
   top: 0.75rem;
-  left: 1rem;
-  right: 1rem;
+  left: var(--column-left);
+  right: var(--column-left);
   z-index: 10;
   display: flex;
   flex-wrap: wrap;
@@ -822,7 +828,7 @@ dialog {
 
 .jumpbar {
   position: fixed;
-  right: 1rem;
+  right: var(--column-left);
   bottom: 1rem;
   z-index: 5;
   display: flex;
