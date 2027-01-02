@@ -1,6 +1,6 @@
 "use strict";
 
-// The size slider: thumbnail size in 5% steps, or how wide originals may get.
+// The size slider: thumbnail size from 80% to 150%, or how wide originals may get.
 // The choice lasts for the session, separately for each gallery and view.
 (() => {
   const slider = document.querySelector(".size-slider");
@@ -8,6 +8,7 @@
   const { gallery, view } = slider.dataset;
   const key = `zeitgeister.size.${gallery}.${view}`;
   const fallback = Number(slider.value);
+  const TILE_SCALE = [0.8, 0.9, 1, 1.25, 1.5];
 
   function apply(position) {
     const style = document.documentElement.style;
@@ -15,8 +16,8 @@
       // Position 5 is the full width; position 1 is 50% of it.
       style.setProperty("--originals-max", `${50 + (position - 1) * 12.5}%`);
     } else {
-      // Position 3 is the default size; each step is 5% either way.
-      style.setProperty("--tile", `${14 * (1 + (position - 3) * 0.05)}rem`);
+      // Position 3 is the default size; position 1 is 20% smaller and 5 is 50% larger.
+      style.setProperty("--tile", `${14 * TILE_SCALE[position - 1]}rem`);
     }
   }
 
