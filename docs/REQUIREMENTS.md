@@ -207,3 +207,12 @@ The static export is implemented; see [Static export](USAGE.md#static-export). T
 Each time a gallery or image is requested, the rendered HTML should be saved locally to a cache output directory.  This allows for faster subsequent requests to the same gallery or image, as the cached HTML can be served directly without having to re-render the page.  The cache should be invalidated when the gallery is updated (e.g., when new images are added or existing images are removed).  The cache should also be invalidated when the user changes the theme or styling of the gallery.
 
 The directory structure should mirror the gallery structure, so that each gallery and subgallery has its own cache directory.  The cache should be stored in a separate directory from the gallery root, so that it does not interfere with the user's images.  When generating an index.html, make sure links are relative to the current directory, so that the gallery can be served from any location without breaking links.  Don't forget other static assets from the theme such as css, js, and images should also be copied to the cache directory so that they can be served from the same location as the index.html.
+
+### Roadmap: publishing to Amazon S3
+
+Not started. The static export should be able to upload itself to an S3 bucket and sync it: upload new and changed
+files, delete files no longer in the site, and skip unchanged ones (the exporter's manifest already records what
+changed). Open questions: the CLI shape (for example `zeitgeister build --static --publish s3`, or a separate
+`publish` subcommand), configuration (bucket, prefix, region, credentials from the standard AWS chain or `.env`),
+whether media is uploaded or only the pages, cache-control and content-type headers, and running it automatically
+after a rebuild.
