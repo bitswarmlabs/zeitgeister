@@ -9,6 +9,22 @@ build:
       context: .
       docker:
         dockerfile: Dockerfile
+      sync:
+        infer:
+        - '**/*.html'
+        - '**/*.css'
+        - '**/*.js'
+        - '**/*.png'
+        - '**/*.jpg'
+        - '**/*.jpeg'
+        - '**/*.gif'
+        - '**/*.svg'
+        - '**/*.webp'
+        - '**/*.mp4'
+        - '**/*.mov'
+        - '**/*.avi'
+        - '**/*.mkv'
+        - '**/*.webm'
 
 manifests:
   helm:
