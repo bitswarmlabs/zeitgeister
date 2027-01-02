@@ -27,6 +27,7 @@
   const previous = dialog.querySelector(".previous");
   const next = dialog.querySelector(".next");
   let index = 0;
+  let opener = { x: 0, y: 0 };
 
   function show(position) {
     index = position;
@@ -81,6 +82,7 @@
     if (event.target.closest(".label")) return;
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    opener = { x: scrollX, y: scrollY };
     show(links.indexOf(link));
     dialog.showModal();
   });
@@ -100,6 +102,7 @@
   });
   dialog.addEventListener("close", () => {
     holder.replaceChildren();
-    links[index].focus();
+    links[index].focus({ preventScroll: true });
+    scrollTo({ left: opener.x, top: opener.y, behavior: "instant" });
   });
 })();

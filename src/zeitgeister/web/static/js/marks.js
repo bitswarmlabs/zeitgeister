@@ -35,17 +35,22 @@
   const KEEP_MS = 10000;
   const REDRAWING = /\/_(?:view|delete|hide|cover|uncover)\//;
 
-  function keepPlace() {
+  function keepPlace(ttl = KEEP_MS) {
     sessionStorage.setItem(
       KEEP_KEY,
-      JSON.stringify({ path: location.pathname, y: scrollY, at: Date.now() }),
+      JSON.stringify({ path: location.pathname, y: scrollY, at: Date.now(), ttl }),
     );
   }
+
+  // A slideshow can run for a long time; remember the place until the reader comes back.
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("a.start-slideshow, a[href*='slideshow']")) keepPlace(24 * 3600000);
+  });
 
   try {
     const saved = JSON.parse(sessionStorage.getItem(KEEP_KEY) ?? "null");
     sessionStorage.removeItem(KEEP_KEY);
-    if (saved && saved.path === location.pathname && Date.now() - saved.at < KEEP_MS) {
+    if (saved && saved.path === location.pathname && Date.now() - saved.at < (saved.ttl ?? KEEP_MS)) {
       const restore = () => scrollTo({ top: saved.y, behavior: "instant" });
       restore();
       window.addEventListener("load", restore, { once: true });
