@@ -170,6 +170,22 @@ footer {
   border-radius: 1rem;
   background: #0005;
   backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.originals .frame.rating-open .rating-overlay,
+.rating-overlay:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .rating-overlay {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .rating-overlay .marks {
