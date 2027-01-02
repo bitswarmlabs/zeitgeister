@@ -238,8 +238,11 @@
     }
   });
 
-  // Keyboard shortcuts on the Originals view: 0-5 rate, F flag, H hide, Q/A scroll between images.
-  const list = document.querySelector("ol.originals");
+  // Keyboard shortcuts: 0-5 rate, F flag, H hide, Q/A scroll. On Originals they act on the image
+  // nearest the middle of the window and Q/A step between images; on Thumbnails they act on the
+  // hovered tile and Q/A page up and down.
+  const thumbnails = document.querySelector("ol.grid.media");
+  const list = document.querySelector("ol.originals") ?? thumbnails;
   if (list) {
     const items = () => [...list.children].filter((item) => item.matches("li"));
     const middle = (item) => {
@@ -259,7 +262,17 @@
       return best;
     }
 
+    function subject() {
+      if (thumbnails) return thumbnails.querySelector(":scope > li:hover");
+      const all = items();
+      return all[nearest(all)];
+    }
+
     function step(delta) {
+      if (thumbnails) {
+        scrollBy({ top: delta * innerHeight * 0.9, behavior: "smooth" });
+        return;
+      }
       const all = items();
       if (!all.length) return;
       const index = Math.min(all.length - 1, Math.max(0, nearest(all) + delta));
@@ -269,8 +282,7 @@
     }
 
     async function rateCurrent(number) {
-      const all = items();
-      const item = all[nearest(all)];
+      const item = subject();
       const form = item?.querySelector(".item-menu form.stars");
       if (!form) return;
       try {
@@ -286,8 +298,7 @@
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
       if (event.target.closest("input, textarea, select, button, summary, a, [contenteditable]")) return;
       if (document.querySelector("dialog[open], .slideshow-overlay")) return;
-      const all = items();
-      const item = all[nearest(all)];
+      const item = subject();
       const key = event.key.toLowerCase();
       if (/^[0-5]$/.test(key)) rateCurrent(Number(key));
       else if (key === "f") item?.querySelector(".item-menu .flag")?.click();

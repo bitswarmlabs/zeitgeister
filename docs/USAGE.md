@@ -196,8 +196,11 @@ The chart probes `/livez` and `/readyz`, and its service listens on port 80. The
 forms the container port by appending `80` to `service.port` (giving 8080), so changing
 `service.port` also changes the container port.
 
-## Keyboard shortcuts (Originals view)
+## Keyboard shortcuts
 
-The shortcuts act on the image nearest the middle of the window: `0`-`5` set the star rating (`0` clears it), `F` flags or unflags,
+On the Originals view the shortcuts act on the image nearest the middle of the window: `0`-`5` set the star rating (`0` clears it), `F` flags or unflags,
 `H` hides or shows (hiding offers the usual Undo), `Q` scrolls smoothly to the previous image and `A` to the next, centring it.
+
+On the Thumbnails view `0`-`5`, `F` and `H` act on the thumbnail under the pointer, and `Q` / `A` page up / down.
+
 They are ignored while the lightbox or slideshow is open, or when a form control has focus.
