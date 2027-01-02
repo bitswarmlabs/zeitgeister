@@ -5,6 +5,7 @@
   --page-max: 84rem; /* widest the centre column gets */
   /* Viewport offset of the centre column's edge; floating bars align to it. */
   --column-left: max(1rem, calc((100vw - var(--page-max)) / 2));
+  --column-edge: max(0px, calc((100vw - var(--page-max)) / 2));
   --page-bg: #fff;
   --page-fg: #1a1a1a;
   --link: #0b57d0;
@@ -927,14 +928,19 @@ dialog {
   font-size: 0.85rem;
 }
 
+/* Empty, it would still add a flex gap after the lock button. */
+.viewbar .static-status:empty {
+  display: none;
+}
+
 .jumpbar {
   position: fixed;
-  right: var(--column-left);
+  right: var(--column-edge);
   bottom: 1rem;
   z-index: 5;
   display: flex;
   gap: 0.25rem;
-  margin: 0.75rem;
+  margin: 0;
   padding: 0.35rem 0.6rem;
   border-radius: 2rem;
   box-shadow: 0 4px 18px #0003;
@@ -957,13 +963,13 @@ dialog {
 
 .dockbar {
   position: fixed;
-  left: var(--column-left);
+  left: var(--column-edge);
   bottom: 1rem;
   z-index: 5;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin: 0.75rem;
+  margin: 0;
   padding: 0.35rem 0.6rem;
   border-radius: 2rem;
   box-shadow: 0 4px 18px #0003;
