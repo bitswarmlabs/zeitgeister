@@ -416,3 +416,12 @@ def test_user_themes_are_listed_and_served_from_the_themes_directory(client, tmp
     assert served.mimetype == "text/css"
     assert client.get("/_themes/missing.css").status_code == 404
     assert client.get("/_themes/..%2Fconfig.css").status_code == 404
+
+
+def test_subgalleries_are_their_own_section_the_bottom_button_can_target(
+    client, photos
+):
+    picture(photos / "a.png")
+    picture(photos / "sub" / "b.png", "blue")
+    page = client.get("/Photos/").text
+    assert '<section id="subgalleries" class="subgalleries">' in page

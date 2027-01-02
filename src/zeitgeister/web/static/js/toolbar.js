@@ -35,8 +35,15 @@
     }
     const button = event.target.closest("[data-scroll]");
     if (!button) return;
+    const target = document.getElementById("subgalleries");
+    let top = button.dataset.scroll === "top" ? 0 : document.body.scrollHeight;
+    if (button.dataset.scroll === "bottom" && target) {
+      // Jump to the Subgalleries section first; once there, on to the very bottom.
+      const start = target.getBoundingClientRect().top + window.scrollY;
+      if (window.scrollY < start - 1) top = start;
+    }
     window.scrollTo({
-      top: button.dataset.scroll === "top" ? 0 : document.body.scrollHeight,
+      top,
       behavior: "instant",
     });
   });

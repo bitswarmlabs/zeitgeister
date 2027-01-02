@@ -19,11 +19,13 @@
 {% endif %}
 
 {% if subgalleries %}
-<ol class="grid subgalleries">
+<section id="subgalleries" class="subgalleries">
+<ol class="grid">
   {% for child in subgalleries %}
   {{ tile(url_for('subgallery', gallery=gallery.name, subdir=child.path), child.name, child.cover, count=child.count, id=child.path|dom_id('subgallery'), position=loop) }}
   {% endfor %}
 </ol>
+</section>
 {% endif %}
 
 {% if empty %}<p>No media found</p>{% endif %}
