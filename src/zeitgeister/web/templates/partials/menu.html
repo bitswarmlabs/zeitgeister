@@ -1,5 +1,5 @@
 {% from "partials/icons.html" import icon %}
-{% macro menu(gallery, item, mark, here, is_cover=false, has_cover=false) %}
+{% macro menu(gallery, item, mark, here, is_cover=false, has_cover=false, cover_dir=none) %}
 {% set locked = is_locked(gallery) %}
 {% if mark.hidden %}<span class="hidden-mark" title="Hidden">{{ icon('eye-off') }}</span>{% endif %}
 <div class="marks item-menu" data-key="{{ item.path }}" data-flagged="{{ 'true' if mark.flagged else 'false' }}" data-hidden="{{ 'true' if mark.hidden else 'false' }}">
@@ -23,6 +23,7 @@
       {% if item.kind == 'image' %}
       <form method="post" action="{{ url_for('uncover' if is_cover else 'cover', gallery=gallery, file=item.path) }}"{% if has_cover and not is_cover %} data-confirm="This directory already has a cover photo. Replace it with this image?"{% endif %}>
         <input type="hidden" name="next" value="{{ here }}">
+        {% if cover_dir is not none %}<input type="hidden" name="dir" value="{{ cover_dir }}">{% endif %}
         <button type="submit"{% if locked %} disabled{% endif %}>{{ 'Remove cover photo' if is_cover else 'Make cover photo' }}</button>
       </form>
       {% endif %}

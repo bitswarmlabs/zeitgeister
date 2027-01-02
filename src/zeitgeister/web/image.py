@@ -90,6 +90,10 @@ def register_image_routes(
         if item.kind is not MediaKind.IMAGE:
             abort(400)
         directory = item.path.rpartition("/")[0]
+        # A recursive view can show files from below; the cover is for the directory being viewed.
+        viewed = request.form.get("dir")
+        if viewed is not None and (viewed == "" or item.path.startswith(f"{viewed}/")):
+            directory = viewed
         if remove:
             changed = storage.clear_cover(gallery, directory)
         else:

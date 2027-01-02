@@ -178,6 +178,26 @@ def test_special_filenames_link_and_resolve(client, photos):
         assert original.status_code == 200
 
 
+def test_cover_goes_to_the_viewed_directory_not_the_files_own(client, photos, storage):
+    picture(photos / "a.png", "red")
+    picture(photos / "trip" / "b.png", "blue")
+    scan(client)
+    blue = storage.find_media("Photos", "trip/b.png").sha256
+
+    assert client.post("/_cover/Photos/trip/b.png", data={"dir": ""}).status_code == 303
+    assert storage.covers("Photos")[""] == blue
+
+    picture(photos / "trip" / "c.png", "green")
+    scan(client)
+    green = storage.find_media("Photos", "trip/c.png").sha256
+    assert client.post("/_cover/Photos/trip/c.png").status_code == 303
+    assert storage.covers("Photos")["trip"] == green
+    assert storage.covers("Photos")[""] == blue
+    # A directory that isn't the file's own or an ancestor of it is ignored.
+    client.post("/_cover/Photos/a.png", data={"dir": "trip"})
+    assert storage.covers("Photos")["trip"] == green
+
+
 def test_make_cover(client, photos):
     picture(photos / "a.png", "red")
     picture(photos / "b.png", "blue")
