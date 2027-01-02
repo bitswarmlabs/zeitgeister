@@ -456,10 +456,10 @@ def test_delete_from_source_removes_the_file_and_asks_first(client, photos):
     assert "/Photos/a.png" not in client.get("/Photos/").text
 
 
-def test_thumbnail_hover_buttons_open_the_lightbox_and_the_original(client, photos):
+def test_thumbnail_hover_button_links_to_the_original(client, photos):
     picture(photos / "a.png")
     page = client.get("/Photos/thumbnails.html").text
-    assert 'class="open-lightbox"' in page
+    assert ">View in gallery</a>" in page and "open-lightbox" not in page
     assert "data-hide>" in page
     anchor = re.search(r'open-original" href="/Photos/originals.html#([^"]+)"', page)
     assert anchor and anchor[1] in page

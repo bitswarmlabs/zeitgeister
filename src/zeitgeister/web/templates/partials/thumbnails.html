@@ -14,8 +14,7 @@
   ) %}
     {% if not static_site %}
     <div class="tile-actions">
-      <button type="button" class="open-lightbox">Slideshow</button>
-      <a class="open-original" href="{{ page_url(page.number, view='originals') }}#{{ item.path|dom_id('media') }}">Original</a>
+      <a class="open-original" href="{{ page_url(page.number, view='originals') }}#{{ item.path|dom_id('media') }}">View in gallery</a>
     </div>
     {% endif %}
     {% if not static_site %}{{ menu(gallery.name, item, marks.get(item.sha256, unmarked), here, covers.get(item.path.rpartition('/')[0]) == item.sha256, covers.get(item.path.rpartition('/')[0]) is not none) }}{% endif %}
