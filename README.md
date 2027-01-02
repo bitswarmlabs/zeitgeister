@@ -70,6 +70,10 @@ Planned, not started:
   admin, editor, viewer, possibly per gallery), and an administrative interface for managing users, roles and
   galleries. Today there are no logins: everyone is the same single user, and the write actions (ratings, flags,
   hide, covers, delete from source, permanent looks) are open to anyone who can reach the server.
+- **Gallery administration UI:** add, edit, reorder and remove galleries (name, display name, path, recursive,
+  teaser, body, per-gallery slideshow settings and so on) from the web interface, so galleries no longer have to
+  be hard-coded in `config.yaml`. Galleries would be stored in the database; `config.yaml` entries would seed
+  it or remain as a fallback. It fits with the admin interface above.
 - **Static site publishing to Amazon S3:** upload the rendered static site and keep an S3 bucket in sync with it
   (new and changed files uploaded, removed ones deleted), for example as a step after a static rebuild.
 - **Server-side user preferences** (`09-user-preferences`), which this builds on.

@@ -24,6 +24,15 @@ gallery. The admin interface manages users, roles and galleries. Per-user marks 
 the login mechanism (local passwords, OIDC/SSO), where the first admin comes from, whether anonymous read-only
 browsing stays possible, and how the static export treats access.
 
+## Roadmap: gallery administration
+
+Not started. Galleries are defined today only in `config.yaml` (the `galleries[]` list), so adding or changing one
+means editing the file or Helm values and restarting. The goal is an admin UI to create, edit, reorder and
+remove galleries, storing them in the database. Open questions: whether `config.yaml` galleries seed the
+database once or stay authoritative, how a gallery's path is chosen safely (only under the configured media
+mounts, never writing to it), what happens to a removed gallery's marks, covers and looks, and how changes reach
+running instances. It depends on the authentication and administration work above.
+
 ## Gallery Features
 
 - Supports multiple image roots (galleries) with recursive scanning.
