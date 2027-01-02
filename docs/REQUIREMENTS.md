@@ -133,9 +133,8 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
 - Changing a rating in place doesn't re-filter or re-sort the page until it is reloaded.
 - `?page=N` selects a page when `max_per_page` is set. Values out of range show the nearest page.
 - Each directory has two tabs with the same files, order and pages. **Thumbnails** (the default) is a
-  grid. **Originals** lists one file per row: the full image fitted to the row (or a video
-  placeholder). A translucent star-rating widget (selected stars gold and bold, unselected faint)
-  appears at the image's top right while the pointer is over its top half (always shown on touch screens). The filename sits below, left-aligned; hovering it (or focusing
+  grid. **Originals** lists one file per row: the full image fitted to the row, or a video player (controls shown, muted and looping, playing while at least half on screen and paused otherwise). The images and players are not links; only the filename opens the viewer page. A translucent star-rating widget (selected stars gold and bold, unselected faint)
+  appears at the image's top right while the pointer is over its top half (always shown on touch screens). The filename sits below, left-aligned, and is the link to the viewer page; hovering it (or focusing
   it) pops up the MIME type, size, dimensions and modified date (UTC). Images load lazily. Subdirectory tiles open the Thumbnails tab.
 - Subgallery tiles show the number of files beneath them next to their name, like the front page.
 - Clicking a thumbnail opens a modal lightbox (translucent backdrop, close box, `Esc` or a click on

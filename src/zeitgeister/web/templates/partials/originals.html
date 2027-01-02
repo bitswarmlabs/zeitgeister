@@ -5,19 +5,16 @@
   {% set name = item.path.rsplit('/', 1)[-1] %}
   <li id="{{ item.path|dom_id('media') }}" class="{{ item.kind }}{{ ' first' if loop.first }}{{ ' last' if loop.last }} {{ 'odd' if loop.index is odd else 'even' }}" data-path="{{ item.path }}">
     <div class="frame">
-      <a href="{{ url_for('image', gallery=gallery.name, file=item.path) }}">
-        {% if item.kind == 'video' %}
-        <img class="poster" alt="{{ name }}" src="{{ url_for('static', filename='img/placeholder.svg') }}">
-        <span class="badge">video</span>
-        {% else %}
-        <img loading="lazy" alt="{{ name }}" src="{{ url_for('media.original', gallery=gallery.name, file=item.path) }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %}>
-        {% endif %}
-      </a>
+      {% if item.kind == 'video' %}
+      <video controls loop muted playsinline preload="metadata" src="{{ url_for('media.original', gallery=gallery.name, file=item.path) }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %}></video>
+      {% else %}
+      <img loading="lazy" alt="{{ name }}" src="{{ url_for('media.original', gallery=gallery.name, file=item.path) }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %}>
+      {% endif %}
       {% if not static_site %}{{ menu(gallery.name, item, marks.get(item.sha256, unmarked), here, covers.get(subdir) == item.sha256, covers.get(subdir) is not none, subdir) }}{% endif %}
       {% if not static_site %}<div class="rating-overlay">{{ mark_controls(gallery.name, item.path, marks.get(item.sha256, unmarked), here) }}</div>{% endif %}
     </div>
     <div class="caption">
-      <span class="name" tabindex="0">{{ name }}</span>
+      <a class="name" href="{{ url_for('image', gallery=gallery.name, file=item.path) }}">{{ name }}</a>
       <dl class="details">
         <dt>Filename</dt><dd>{{ name }}</dd>
         <dt>Type</dt><dd>{{ item.mime_type }}</dd>
@@ -31,3 +28,4 @@
   </li>
   {% endfor %}
 </ol>
+<script src="{{ url_for('static', filename='js/autoplay.js') }}" defer></script>
