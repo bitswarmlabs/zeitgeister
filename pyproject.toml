@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zeitgeister"
-version = "0.1.0+72d5cb7.dirty"
+version = "0.1.0+18c3155.dirty"
 description = "A lightweight local image and video gallery maker"
 requires-python = ">=3.15"
 dependencies = [
