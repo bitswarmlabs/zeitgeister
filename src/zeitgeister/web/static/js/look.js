@@ -179,7 +179,8 @@
       const forever = permanent.checked && Boolean(config.saveUrl);
       try {
         await save(forever);
-        message.textContent = forever ? "Saved for this gallery." : "Saved for this session.";
+        message.textContent = "";
+        setOpen(false);
       } catch (error) {
         message.textContent = `Could not save: ${error.message}`;
       }
