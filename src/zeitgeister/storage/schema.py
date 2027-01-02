@@ -10,6 +10,7 @@ from sqlalchemy import (
     Index,
     MetaData,
     String,
+    Text,
     UniqueConstraint,
     false,
 )
@@ -55,6 +56,8 @@ class GalleryRecord(Base):
     sort_value: Mapped[str] = mapped_column(default="", server_default="")
     # While locked, the gallery's static pages are frozen.
     static_locked: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # JSON of the permanently saved theme and colour filter; None means the defaults.
+    look: Mapped[str | None] = mapped_column(Text, default=None)
 
 
 class SectionRecord(Base):

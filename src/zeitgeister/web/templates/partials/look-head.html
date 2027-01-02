@@ -1,4 +1,4 @@
 {# Theme and colour-filter support: the config first, then the script, so the look is applied before first paint. #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/look.css') }}">
-<script type="application/json" id="look-config">{{ look_themes()|tojson }}</script>
+<script type="application/json" id="look-config">{{ {"themes": look_themes(), "saved": look_saved|default(none), "saveUrl": look_save_url|default(none)}|tojson }}</script>
 <script src="{{ url_for('static', filename='js/look.js') }}"></script>

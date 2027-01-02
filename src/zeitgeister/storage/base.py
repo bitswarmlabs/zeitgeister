@@ -3,6 +3,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from zeitgeister.models import (
     ContentInfo,
@@ -174,6 +175,14 @@ class Storage(ABC):
     @abstractmethod
     def set_static_locked(self, gallery: str, locked: bool) -> bool:
         """Lock or unlock an active gallery; False if there is none."""
+
+    @abstractmethod
+    def get_look(self, gallery: str) -> dict[str, Any] | None:
+        """The gallery's permanently saved look, or None."""
+
+    @abstractmethod
+    def set_look(self, gallery: str, look: dict[str, Any] | None) -> bool:
+        """Save (or with None, clear) the look of an active gallery; False if there is none."""
 
     @abstractmethod
     def close(self) -> None: ...

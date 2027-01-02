@@ -437,3 +437,34 @@ def test_reindex_button_rescans_unless_the_gallery_is_locked(client, photos):
     result = client.post("/_reindex/Photos", headers={"Accept": "application/json"})
     assert result.status_code == 200 and result.json["changed"] is True
     assert client.post("/_reindex/nope").status_code == 404
+
+
+def test_look_is_saved_per_gallery_and_embedded_in_its_pages(client, photos):
+    picture(photos / "a.png")
+    assert '"saved":null' in client.get("/Photos/").text.replace(" ", "")
+
+    saved = client.post(
+        "/_look/Photos", json={"look": {"gray": 1, "theme": "dark", "hue": 20}}
+    )
+    assert saved.status_code == 200 and saved.json["look"]["gray"] == 1
+
+    page = client.get("/Photos/").text.replace(" ", "")
+    assert '"saved":{' in page and '"theme":"dark"' in page and '"gray":1.0' in page
+    assert '"saveUrl":"/_look/Photos"' in page
+    assert '"saved":null' in client.get("/").text.replace(" ", "")
+
+    client.post("/_look/Photos", json={"look": None})
+    assert '"saved":null' in client.get("/Photos/").text.replace(" ", "")
+
+
+def test_saving_a_look_rejects_bad_input(client, photos):
+    picture(photos / "a.png")
+    client.get("/Photos/")
+    assert client.post("/_look/nope", json={"look": None}).status_code == 404
+    assert client.post("/_look/Photos", json={}).status_code == 400
+    assert client.post("/_look/Photos", json={"look": {"gray": 5}}).status_code == 400
+    assert client.post("/_look/Photos", json={"look": {"x": 1}}).status_code == 400
+    assert (
+        client.post("/_look/Photos", json={"look": {"theme": "../x"}}).status_code
+        == 400
+    )

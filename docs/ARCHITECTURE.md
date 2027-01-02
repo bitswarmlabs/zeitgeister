@@ -35,6 +35,7 @@
 - `POST /_lock/<gallery>` (`locked=1|0`) - lock or unlock a gallery's static rendering
 - `GET /_static/<gallery>` - static rendering state of a gallery
 - `GET /_site/<path>` - the last rendered static site (directories serve `index.html`); a locked gallery's toolbar links to it as "view rendered"
+- `POST /_look/<gallery>` - JSON `{"look": {...}}` saves the gallery's theme and colour filter (validated; `null` clears it). Stored in `galleries.look` and embedded in the gallery's pages
 - `POST /_reindex/<gallery>` - rescans the whole gallery directory and refreshes covers and counts (the toolbar's reload button); `409` while the gallery is locked
 - `GET /_themes/<name>.css` - a user theme from `<data_dir>/themes/<name>.css` (names are `[A-Za-z0-9_-]+`; nothing outside that folder is served)
 - `/metrics` - Prometheus metrics, served on a separate port (default 9113, not the web port) only when `zeitgeister run --metrics-exposed` is given; see [Metrics](USAGE.md#metrics). The path is `--metrics-path`. Other paths on that port return 404

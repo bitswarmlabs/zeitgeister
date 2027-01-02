@@ -100,8 +100,11 @@ Slideshow settings are described under [Slideshow Features](REQUIREMENTS.md#slid
 The **Look** button in the floating top toolbar opens a panel with a theme, a filter preset, and sliders for
 grayscale, sepia, warmth (white balance), brightness, contrast, saturation, hue and invert, plus a colour
 overlay (tone, blend mode, strength). Everything runs in the browser with CSS and SVG filters; images are
-never processed by the server. Media is filtered, the toolbars are not. The choice is kept in the browser's
-`localStorage` (server-side storage is the later `09-user-preferences`).
+never processed by the server. Media is filtered, the toolbars are not. Changes preview live. **Save** keeps
+them: by default for the browser session only (they expire when it ends); with "Set permanently for this
+gallery" ticked they are stored in the database for that gallery and used on all its pages, for everyone.
+A session choice wins over the gallery's permanent one. Saving the unchanged defaults permanently clears the
+gallery's stored look.
 
 Shipped themes are `light` and `dark`; by default the page follows the system setting. To add a theme, put
 a CSS file at `<data_dir>/themes/<name>.css` that overrides the custom properties under `:root[data-theme]`

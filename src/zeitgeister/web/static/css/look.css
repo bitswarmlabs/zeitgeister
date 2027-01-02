@@ -87,6 +87,26 @@
   font-weight: 600;
 }
 
+.look-panel label.check {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.look-panel label.check[hidden] {
+  display: none;
+}
+
+.look-panel .look-message {
+  grid-column: 1 / -1;
+  min-height: 1.1em;
+}
+
+.look-panel .actions {
+  gap: 0.5rem;
+}
+
 .look-panel .actions {
   grid-column: 1 / -1;
   display: flex;

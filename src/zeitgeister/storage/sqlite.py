@@ -1,9 +1,11 @@
+import json
 import logging
 import random
 from collections.abc import Collection, Sequence
 from dataclasses import asdict, fields
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from alembic import command
 from alembic.config import Config as AlembicConfig
@@ -670,6 +672,27 @@ class SqliteStorage(Storage):
             if record is None:
                 return False
             record.static_locked = locked
+            return True
+
+    def get_look(self, gallery: str) -> dict[str, Any] | None:
+        with Session(self.engine) as session:
+            stored = session.scalar(
+                select(GalleryRecord.look).where(
+                    GalleryRecord.name == gallery, GalleryRecord.active
+                )
+            )
+        return json.loads(stored) if stored else None
+
+    def set_look(self, gallery: str, look: dict[str, Any] | None) -> bool:
+        with Session(self.engine) as session, session.begin():
+            record = session.scalar(
+                select(GalleryRecord).where(
+                    GalleryRecord.name == gallery, GalleryRecord.active
+                )
+            )
+            if record is None:
+                return False
+            record.look = None if look is None else json.dumps(look)
             return True
 
     def close(self) -> None:

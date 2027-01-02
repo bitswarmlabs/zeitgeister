@@ -39,6 +39,10 @@ syncing between machines, per-gallery preferences (global only, for now).
 - **Config.** `config.yaml` may set default preferences (`preferences:` block, validated by the same
   model); stored user choices override them.
 
+> Already built as part of `08-theming`: the Look panel's **Save** keeps the theme and colour filter for the
+> session (`sessionStorage`) or, with "Set permanently", per gallery in `galleries.look` via
+> `POST /_look/<gallery>` (migration `0011`). This prompt generalises that to global preferences.
+
 ## Preference inventory
 
 Global, single-user. Each has a default, a type and a validation rule in the Pydantic model.

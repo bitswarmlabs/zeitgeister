@@ -1,8 +1,9 @@
 "use strict";
 
-// Themes and colour filters, applied in the browser only. Choices are kept in localStorage.
+// Themes and colour filters, applied in the browser only. Changes preview live; Save keeps them either for
+// this browser session (sessionStorage) or, for a gallery, permanently in the database.
 (() => {
-  const KEY = "zeitgeister.look";
+  const KEY = "zeitgeister.look.session";
   const DEFAULTS = {
     theme: "",
     preset: "none",
@@ -45,28 +46,43 @@
   };
 
   const root = document.documentElement;
-  let themes = {};
+  let config = { themes: {}, saved: null, saveUrl: null };
   try {
-    themes = JSON.parse(document.getElementById("look-config").textContent);
+    config = { ...config, ...JSON.parse(document.getElementById("look-config").textContent) };
   } catch (error) {
-    themes = {};
+    // Without a config the defaults apply.
   }
+  const themes = config.themes;
 
+  // A session choice wins over the gallery's permanent one, which wins over the defaults.
   function load() {
     try {
-      return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+      const session = sessionStorage.getItem(KEY);
+      if (session) return { ...DEFAULTS, ...JSON.parse(session) };
     } catch (error) {
-      return { ...DEFAULTS };
+      // Unreadable session data is ignored.
     }
+    return { ...DEFAULTS, ...(config.saved || {}) };
   }
 
   let state = load();
 
-  function save() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-    } catch (error) {
-      // Private mode or full storage: the look still applies for this page.
+  function isDefault() {
+    return Object.keys(DEFAULTS).every((key) => state[key] === DEFAULTS[key]);
+  }
+
+  async function save(permanent) {
+    if (permanent) {
+      const response = await fetch(config.saveUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ look: isDefault() ? null : state }),
+      });
+      if (!response.ok) throw new Error((await response.json()).error || response.statusText);
+      config.saved = isDefault() ? null : { ...state };
+      sessionStorage.removeItem(KEY);
+    } else {
+      sessionStorage.setItem(KEY, JSON.stringify(state));
     }
   }
 
@@ -116,6 +132,10 @@
     const themeSelect = panel.querySelector('[data-look="theme"]');
     const presetSelect = panel.querySelector('[data-look="preset"]');
     const inputs = panel.querySelectorAll("[data-look-value]");
+    const permanent = panel.querySelector('[data-look="permanent"]');
+    const message = panel.querySelector(".look-message");
+    permanent.checked = Boolean(config.saved);
+    if (!config.saveUrl) permanent.closest("label").hidden = true;
 
     const addOption = (select, value, label) => select.add(new Option(label, value));
     addOption(themeSelect, "", "Default (follow system)");
@@ -134,7 +154,7 @@
     function change(values) {
       state = { ...state, ...values };
       apply();
-      save();
+      message.textContent = "";
     }
 
     themeSelect.addEventListener("change", () => change({ theme: themeSelect.value }));
@@ -153,6 +173,16 @@
     panel.querySelector('[data-look="reset"]').addEventListener("click", () => {
       change(filterDefaults());
       sync();
+    });
+
+    panel.querySelector('[data-look="save"]').addEventListener("click", async () => {
+      const forever = permanent.checked && Boolean(config.saveUrl);
+      try {
+        await save(forever);
+        message.textContent = forever ? "Saved for this gallery." : "Saved for this session.";
+      } catch (error) {
+        message.textContent = `Could not save: ${error.message}`;
+      }
     });
 
     function setOpen(open) {

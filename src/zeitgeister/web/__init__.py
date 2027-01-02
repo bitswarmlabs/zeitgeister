@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from typing import Any
 
 from flask import (
     Flask,
@@ -11,6 +12,7 @@ from flask import (
     send_from_directory,
     url_for,
 )
+from pydantic import ValidationError
 
 from zeitgeister.config import Config
 from zeitgeister.models import Gallery, ScanScope
@@ -25,7 +27,7 @@ from zeitgeister.thumbnails import ThumbnailService
 from zeitgeister.web.auth import current_user_id, reject_cross_site
 from zeitgeister.web.image import register_image_routes
 from zeitgeister.web.lock import register_lock_routes
-from zeitgeister.web.look import THEME_NAME, theme_urls, themes_dir
+from zeitgeister.web.look import THEME_NAME, LookSettings, theme_urls, themes_dir
 from zeitgeister.web.markdown import dom_id, render_markdown, utc_minute
 from zeitgeister.web.marks import _respond, register_mark_routes
 from zeitgeister.web.media import media_blueprint
@@ -122,6 +124,33 @@ def create_app(
         response = jsonify(refresher.state())
         response.headers["Cache-Control"] = "no-store"
         return response
+
+    @app.post("/_look/<gallery>")
+    def save_look(gallery: str) -> Response:
+        reject_cross_site()
+        if gallery not in active_galleries():
+            abort(404)
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict) or "look" not in body:
+            abort(make_response(jsonify(error='expected {"look": ...}'), 400))
+        look = body["look"]
+        if look is not None:
+            try:
+                look = LookSettings.model_validate(look).model_dump()
+            except ValidationError as exc:
+                abort(make_response(jsonify(error=str(exc.errors()[0]["msg"])), 400))
+        storage.set_look(gallery, look)
+        return jsonify(look=look)
+
+    @app.context_processor
+    def look_context() -> dict[str, Any]:
+        gallery = (request.view_args or {}).get("gallery")
+        if gallery not in active_galleries():
+            return {}
+        return {
+            "look_saved": storage.get_look(gallery),
+            "look_save_url": url_for("save_look", gallery=gallery),
+        }
 
     @app.post("/_reindex/<gallery>")
     def reindex(gallery: str) -> Response:
