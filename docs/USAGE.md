@@ -195,3 +195,9 @@ the deployment with `skaffold delete`. Without `-p dev` the image may be pushed 
 The chart probes `/livez` and `/readyz`, and its service listens on port 80. The deployment template
 forms the container port by appending `80` to `service.port` (giving 8080), so changing
 `service.port` also changes the container port.
+
+## Keyboard shortcuts (Originals view)
+
+The shortcuts act on the image nearest the middle of the window: `0`-`5` set the star rating (`0` clears it), `F` flags or unflags,
+`H` hides or shows (hiding offers the usual Undo), `Q` scrolls smoothly to the previous image and `A` to the next, centring it.
+They are ignored while the lightbox or slideshow is open, or when a form control has focus.

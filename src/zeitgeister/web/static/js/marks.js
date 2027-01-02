@@ -209,6 +209,18 @@
     true,
   );
 
+  async function sendMark(form, name, value) {
+    const body = new URLSearchParams(new FormData(form));
+    body.set(name, value);
+    const response = await fetch(form.action, {
+      method: "POST",
+      headers: { Accept: "application/json" },
+      body,
+    });
+    if (!response.ok) throw new Error(response.statusText);
+    return response.json();
+  }
+
   document.addEventListener("submit", async (event) => {
     const form = event.target.closest("form[data-mark]");
     const button = event.submitter;
@@ -216,16 +228,8 @@
     event.preventDefault();
 
     const { name, value } = button;
-    const body = new URLSearchParams(new FormData(form));
-    body.set(name, value);
     try {
-      const response = await fetch(form.action, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body,
-      });
-      if (!response.ok) throw new Error(response.statusText);
-      update(form.closest(".marks"), await response.json());
+      update(form.closest(".marks"), await sendMark(form, name, value));
     } catch {
       const field = document.createElement("input");
       Object.assign(field, { type: "hidden", name, value });
@@ -233,4 +237,65 @@
       form.submit();
     }
   });
+
+  // Keyboard shortcuts on the Originals view: 0-5 rate, F flag, H hide, Q/A scroll between images.
+  const list = document.querySelector("ol.originals");
+  if (list) {
+    const items = () => [...list.children].filter((item) => item.matches("li"));
+    const middle = (item) => {
+      const box = item.getBoundingClientRect();
+      return (box.top + box.bottom) / 2;
+    };
+    // While a smooth scroll is under way, keep counting from where it is headed.
+    let aimed = { index: -1, until: 0 };
+
+    function nearest(all) {
+      if (Date.now() < aimed.until && aimed.index >= 0) return aimed.index;
+      const centre = innerHeight / 2;
+      let best = 0;
+      all.forEach((item, index) => {
+        if (Math.abs(middle(item) - centre) < Math.abs(middle(all[best]) - centre)) best = index;
+      });
+      return best;
+    }
+
+    function step(delta) {
+      const all = items();
+      if (!all.length) return;
+      const index = Math.min(all.length - 1, Math.max(0, nearest(all) + delta));
+      aimed = { index, until: Date.now() + 700 };
+      const top = scrollY + middle(all[index]) - innerHeight / 2;
+      scrollTo({ top, behavior: "smooth" });
+    }
+
+    async function rateCurrent(number) {
+      const all = items();
+      const item = all[nearest(all)];
+      const form = item?.querySelector(".item-menu form.stars");
+      if (!form) return;
+      try {
+        const mark = await sendMark(form, "rating", number);
+        item.querySelectorAll(".marks").forEach((copy) => apply(copy, mark));
+        update(item.querySelector(".item-menu"), mark);
+      } catch {
+        // Not saved (for example a locked gallery); the stars stay as they were.
+      }
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
+      if (event.target.closest("input, textarea, select, button, summary, a, [contenteditable]")) return;
+      if (document.querySelector("dialog[open], .slideshow-overlay")) return;
+      const all = items();
+      const item = all[nearest(all)];
+      const key = event.key.toLowerCase();
+      if (/^[0-5]$/.test(key)) rateCurrent(Number(key));
+      else if (key === "f") item?.querySelector(".item-menu .flag")?.click();
+      else if (key === "h") item?.querySelector(".item-menu form[data-hide] button")?.click();
+      else if (key === "q") step(-1);
+      else if (key === "a") step(1);
+      else return;
+      event.preventDefault();
+    });
+  }
 })();
