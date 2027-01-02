@@ -6,6 +6,9 @@
   /* Viewport offset of the centre column's edge; floating bars align to it. */
   --column-left: max(1rem, calc((100vw - var(--page-max)) / 2));
   --column-edge: max(0px, calc((100vw - var(--page-max)) / 2));
+  /* Where every floating bar's left and right edge sits, just outside the content. */
+  --bar-left: max(0px, calc(var(--column-edge) - 0.25rem));
+  --bar-right: max(0px, calc(var(--column-edge) - 0.25rem - 1px));
   --page-bg: #fff;
   --page-fg: #1a1a1a;
   --link: #0b57d0;
@@ -814,8 +817,8 @@ dialog {
   position: fixed;
   top: calc(0.75rem + 1em);
   /* Mostly back out the padding, so the first label and the lock icon sit just inside the content's edges. */
-  left: max(0px, calc(var(--column-edge) - 0.25rem));
-  right: max(0px, calc(var(--column-edge) - 0.25rem - 1px));
+  left: var(--bar-left);
+  right: var(--bar-right);
   z-index: 10;
   display: flex;
   flex-wrap: wrap;
@@ -941,7 +944,7 @@ dialog {
 
 .jumpbar {
   position: fixed;
-  right: var(--column-edge);
+  right: var(--bar-right);
   bottom: 1rem;
   z-index: 5;
   display: flex;
@@ -969,8 +972,7 @@ dialog {
 
 .dockbar {
   position: fixed;
-  /* Back out the bar's padding so the Look icon lines up with the content's left edge. */
-  left: max(0px, calc(var(--column-edge) - 1rem - 1px));
+  left: var(--bar-left);
   bottom: 1rem;
   z-index: 5;
   display: flex;
