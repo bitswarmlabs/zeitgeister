@@ -173,6 +173,7 @@
     panel.querySelector('[data-look="reset"]').addEventListener("click", () => {
       change(filterDefaults());
       sync();
+      setOpen(false);
     });
 
     // Back to the last saved look (session choice, else the gallery's, else the defaults).
