@@ -90,11 +90,12 @@ h3 {
   position: absolute;
   left: 0;
   right: 0;
-  /* Sit at the bottom of the square image, above the filename label. */
+  /* Centre the button in the lower third of the square image. */
   aspect-ratio: 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  display: grid;
+  grid-template-rows: 2fr 1fr;
+  align-items: center;
+  justify-items: center;
   padding: 0.4rem;
   box-sizing: border-box;
   top: 0;
@@ -111,9 +112,10 @@ h3 {
   background: #0008;
   color: #fff;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 1rem;
   text-decoration: none;
   cursor: pointer;
+  grid-row: 2;
 }
 
 .tile:hover .tile-actions,
