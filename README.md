@@ -9,6 +9,7 @@ A simple, fast, and lightweight image gallery maker for your local images.  Buil
 | [Requirements](docs/REQUIREMENTS.md) | features and behavior, open questions |
 | [Architecture](docs/ARCHITECTURE.md) | design, endpoints, media scanning, database, source layout |
 | [Usage](docs/USAGE.md) | commands, configuration, static export, Docker, Kubernetes |
+| [Theming](docs/THEMING.md) | the theme engine, asset locations, creating and using themes |
 | [Development](docs/DEVELOPMENT.md) | setup, tests, Git hooks, CI |
 
 ## Quick start
