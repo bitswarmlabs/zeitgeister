@@ -200,10 +200,17 @@ class ViewSetting(Base):
 
 
 class HiddenMedia(Base):
-    """Content hidden from gallery pages and slideshows for everyone."""
+    """Content hidden from one gallery's pages and slideshows, for everyone.
+
+    Keyed by content hash, so a renamed or moved file stays hidden in its gallery, while
+    a copy in another gallery is not hidden there.
+    """
 
     __tablename__ = "hidden_media"
 
+    gid: Mapped[int] = mapped_column(
+        ForeignKey("galleries.id", ondelete="CASCADE"), primary_key=True
+    )
     sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
 
 

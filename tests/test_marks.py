@@ -259,7 +259,7 @@ def test_pages_follow_sticky_filter_and_sort(client, config_yaml, make_app):
     assert "shown" not in cleared
 
 
-def test_hiding_is_global_and_shown_on_request(client, storage):
+def test_hiding_is_for_everyone_and_shown_on_request(client, storage):
     hidden = client.post("/_hide/Photos/b.png", data={"hidden": "1"}, headers=JSON)
     assert hidden.json == {"rating": 0, "flagged": False, "hidden": True}
     assert (
@@ -282,6 +282,36 @@ def test_hiding_is_global_and_shown_on_request(client, storage):
 
     client.post("/_hide/Photos/b.png", data={"hidden": "0"})
     assert not storage.marks("Photos", ROOT, 1)
+
+
+def test_hiding_belongs_to_the_gallery_but_ratings_follow_the_content(
+    client, photos, config_yaml, make_app, storage
+):
+    other = photos.parent / "other"
+    (other).mkdir()
+    (other / "copy.png").write_bytes((photos / "b.png").read_bytes())
+    config_yaml.write_text(
+        config_yaml.read_text(encoding="utf-8")
+        + f"  - name: Other\n    path: {other}\n",
+        encoding="utf-8",
+    )
+    both = make_app(config_yaml).test_client()
+    assert both.get("/Other/").status_code == 200
+
+    both.post("/_rate/Photos/b.png", data={"rating": "4"})
+    both.post("/_hide/Photos/b.png", data={"hidden": "1"})
+
+    sha256 = storage.find_media("Photos", "b.png").sha256
+    assert storage.find_media("Other", "copy.png").sha256 == sha256
+    assert storage.marks("Photos", ROOT, 1)[sha256] == Mark(4, False, True)
+    assert storage.marks("Other", ROOT, 1)[sha256] == Mark(4, False, False)
+
+    (photos / "b.png").rename(photos / "trip" / "moved.png")
+    both.get("/Photos/")
+    moved = storage.find_media("Photos", "trip/moved.png")
+    assert storage.marks("Photos", ScanScope("", recursive=True), 1)[
+        moved.sha256
+    ] == Mark(4, False, True)
 
 
 def test_thumbnail_menu_offers_actions_by_kind(client, photos):

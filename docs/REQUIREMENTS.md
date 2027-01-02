@@ -92,7 +92,7 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
   are outlined. Files start unrated and unflagged. On the Thumbnails tab these controls are in a
   "…" menu that appears when the pointer is over a thumbnail (always visible on touch screens): stars,
   Flag/Unflag, Hide/Show and, for images, "Make cover photo". "Make cover photo" asks for confirmation when the directory already has a cover. The last item, "Delete from source" (red), confirms with OK/Cancel and then permanently deletes the file from the source directory; it is the only action that writes to a gallery root, and is refused while the gallery is locked. The Originals tab has the same menu at the top left of each image. Hovering a thumbnail also shows two buttons along the bottom of the image: "Slideshow" (left) opens the lightbox on it, and "Original" (right) opens the Originals tab at that file's anchor.
-- Hiding is stored by content hash and is the same for every user. Hidden files are left out of pages,
+- Ratings and flags follow the file's content hash (per user), wherever it is moved or copied. Hiding is stored per gallery by content hash and is the same for every user: a renamed or moved file stays hidden in its gallery, but a copy in another gallery is visible there. Hidden files are left out of pages,
   slideshows, the static site and the "N of M" count, unless the toolbar's "Show hidden" is on
   (sticky like the other filter settings); they then appear dimmed with a "Show" menu item.
 - The Thumbnails and Originals tabs have a floating, rounded toolbar inset from the top of the window. It fades in

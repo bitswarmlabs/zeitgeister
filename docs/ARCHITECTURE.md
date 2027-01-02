@@ -142,7 +142,7 @@ the same directory share its cover. Rolling `0007` back keeps only each gallery'
 
 Migration `0004` adds `view_settings`. Rolling it back forgets the saved filter and sort choices.
 
-Migration `0008` adds `hidden_media` (content hashes hidden for everyone) and `view_settings.show_hidden`.
+Migration `0008` adds `hidden_media` (content hashes hidden for everyone) and `view_settings.show_hidden`. Migration `0012` makes `hidden_media` per gallery (`gid`, `sha256`), so a file moved or copied into another gallery is visible there; existing hides carry over to every gallery holding the content. Ratings and flags stay keyed by user and content hash, so they follow a file everywhere.
 Rolling it back unhides everything.
 
 Migration `0009` adds `sections` and the `gallery_sections` association (a gallery can be in many

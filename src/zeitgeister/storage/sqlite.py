@@ -516,7 +516,10 @@ class SqliteStorage(Storage):
                 (ImageRating.image_sha256 == Media.sha256)
                 & (ImageRating.user_id == user_id),
             )
-            .outerjoin(HiddenMedia, HiddenMedia.sha256 == Media.sha256)
+            .outerjoin(
+                HiddenMedia,
+                (HiddenMedia.sha256 == Media.sha256) & (HiddenMedia.gid == Media.gid),
+            )
             .with_only_columns(
                 Media.file_path,
                 Media.sha256,
@@ -571,7 +574,7 @@ class SqliteStorage(Storage):
                 session.add(record)
             record.media_id = media.mid
             setattr(record, field, value)
-            hidden = session.get(HiddenMedia, media.sha256) is not None
+            hidden = session.get(HiddenMedia, (media.gid, media.sha256)) is not None
             return Mark(record.rating, record.flagged, hidden)
 
     def set_hidden(
@@ -584,9 +587,9 @@ class SqliteStorage(Storage):
             )
             if media is None:
                 return None
-            record = session.get(HiddenMedia, media.sha256)
+            record = session.get(HiddenMedia, (media.gid, media.sha256))
             if hidden and record is None:
-                session.add(HiddenMedia(sha256=media.sha256))
+                session.add(HiddenMedia(gid=media.gid, sha256=media.sha256))
             elif not hidden and record is not None:
                 session.delete(record)
             rating = session.scalar(
