@@ -1,36 +1,41 @@
 {% set locked = is_locked(gallery.name) %}
+{% set current = {
+  'min_rating': settings.min_rating,
+  'flagged': settings.flagged,
+  'sort': settings.sort,
+  'descending': 1 if settings.descending else 0,
+  'show_hidden': 1 if settings.show_hidden else 0,
+} %}
+{# One button per choice: a form carrying every setting, with the changed ones replaced. #}
+{% macro choice(changes, glyph, label, on=false, action='apply') %}
+{% set values = {} %}
+{% set _ = values.update(current) %}
+{% set _ = values.update(changes) %}
+<form method="post" action="{{ url_for('view', gallery=gallery.name) }}">
+  <input type="hidden" name="next" value="{{ here }}">
+  <input type="hidden" name="name_contains" value="{{ settings.name_contains }}">
+  {% for key, value in values.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  <button type="submit" name="action" value="{{ action }}" class="icon{{ ' on' if on }}" title="{{ label }}" aria-label="{{ label }}" aria-pressed="{{ 'true' if on else 'false' }}"{% if locked %} disabled{% endif %}>{{ glyph }}</button>
+</form>
+{% endmacro %}
 <div class="viewbar" role="toolbar"{% if settings.filtering %} data-filtering{% endif %} aria-label="Filter and sort">
-  <form method="post" action="{{ url_for('view', gallery=gallery.name) }}" data-autosubmit>
-    <input type="hidden" name="next" value="{{ here }}">
-    <input type="hidden" name="name_contains" value="{{ settings.name_contains }}">
-    <fieldset{% if locked %} disabled{% endif %}>
-      <label>Rating
-        <select name="min_rating">
-          {% for number in range(6) %}
-          <option value="{{ number }}"{% if settings.min_rating == number %} selected{% endif %}>{{ number ~ '+ stars' if number else 'Any' }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label>Flagged
-        <select name="flagged">
-          {% for value, label in [('any', 'Any'), ('only', 'Only flagged'), ('hide', 'Hide flagged')] %}
-          <option value="{{ value }}"{% if settings.flagged == value %} selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label>Sort
-        <select name="sort">
-          {% for value, label in [('name', 'Filename'), ('rating', 'Rating'), ('flagged', 'Flagged')] %}
-          <option value="{{ value }}"{% if settings.sort == value %} selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label class="check"><input type="checkbox" name="descending" value="1"{% if settings.descending %} checked{% endif %}> Descending</label>
-      <label class="check"><input type="checkbox" name="show_hidden" value="1"{% if settings.show_hidden %} checked{% endif %}> Show hidden</label>
-      <noscript><button type="submit" name="action" value="apply">Apply</button></noscript>
-      <button type="submit" name="action" value="reset">Reset</button>
-    </fieldset>
-  </form>
+  <span class="group" role="group" aria-label="Filter">
+    <span class="caption" aria-hidden="true" title="Filter">&#x29E9;</span>
+    {% for number in range(1, 6) %}
+    {{ choice({'min_rating': 0 if settings.min_rating == number else number}, '★' if number <= settings.min_rating else '☆', 'Show ' ~ number ~ '+ stars' if settings.min_rating != number else 'Show any rating', settings.min_rating == number) }}
+    {% endfor %}
+    {{ choice({'flagged': 'any' if settings.flagged == 'only' else 'only'}, '🚩', 'Only flagged', settings.flagged == 'only') }}
+    {{ choice({'flagged': 'any' if settings.flagged == 'hide' else 'hide'}, '🏳️', 'Hide flagged', settings.flagged == 'hide') }}
+    {{ choice({'show_hidden': 0 if settings.show_hidden else 1}, '👁', 'Show hidden', settings.show_hidden) }}
+  </span>
+  <span class="group" role="group" aria-label="Sort by">
+    <span class="caption" aria-hidden="true" title="Sort">&#x21C5;</span>
+    {{ choice({'sort': 'name'}, '🔤', 'Sort by filename', settings.sort == 'name') }}
+    {{ choice({'sort': 'rating'}, '⭐', 'Sort by rating', settings.sort == 'rating') }}
+    {{ choice({'sort': 'flagged'}, '🚩', 'Sort by flagged', settings.sort == 'flagged') }}
+    {{ choice({'descending': 0 if settings.descending else 1}, '⬇️' if settings.descending else '⬆️', 'Descending' if not settings.descending else 'Ascending', settings.descending) }}
+  </span>
+  {{ choice({}, '↺', 'Reset filter and sort', false, 'reset') }}
   <button type="button" class="lock" data-lock="{{ 'locked' if locked else 'unlocked' }}"
     data-state-url="{{ url_for('static_state', gallery=gallery.name) }}"
     data-lock-url="{{ url_for('lock', gallery=gallery.name) }}"
@@ -39,6 +44,5 @@
     aria-label="{{ 'Unlock the static site' if locked else 'Lock and render the static site' }}">{{ '🔒' if locked else '🔓' }}</button>
   <span class="static-status" role="status"></span>
 </div>
-<script src="{{ url_for('static', filename='js/viewbar.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/marks.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/static-site.js') }}" defer></script>

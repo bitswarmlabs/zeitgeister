@@ -246,7 +246,7 @@ def test_thumbnail_menu_offers_actions_by_kind(client, photos):
     html = client.get("/Photos/?page=2").text
 
     assert html.count('class="more"') == 2
-    assert html.count("Make cover photo") == 1
+    assert html.count(" cover photo</button>") == 1  # images only, not the video
     assert ">Flag</button>" in html
     assert ">Hide</button>" in html
     assert 'aria-label="Rate 5 stars"' in html

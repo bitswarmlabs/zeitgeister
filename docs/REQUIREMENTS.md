@@ -92,10 +92,10 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
 - Hiding is stored by content hash and is the same for every user. Hidden files are left out of pages,
   slideshows, the static site and the "N of M" count, unless the toolbar's "Show hidden" is on
   (sticky like the other filter settings); they then appear dimmed with a "Show" menu item.
-- The Thumbnails and Originals tabs have a toolbar along the top (sticky) to filter by minimum rating
-  and flagged status (any, only flagged, hide flagged), to sort by filename, rating or flagged,
-  optionally descending, and to show hidden files, with a "Reset" button and the lock/unlock icon.
-  Changes apply at once with JavaScript, or with "Apply" without. Ties are in filename order. The
+- The Thumbnails and Originals tabs have a toolbar at the top of the page (not floating) made of icon
+  buttons: stars for the minimum rating, flags for only/hide flagged, an eye for hidden files; icons
+  to sort by filename, rating or flagged, and an arrow for descending; "Reset" and the lock/unlock
+  icon. Each is a plain form button, so it works without JavaScript. Ties are in filename order. The
   default shows everything by filename. A filename search is stored but has no control yet.
 - Filter and sort settings are per gallery, stored in the database and apply to all its directories,
   both tabs, pagination and image-page previous/next. Subdirectory tiles are not filtered or
