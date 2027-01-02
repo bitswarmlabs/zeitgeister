@@ -3,7 +3,7 @@
   --tile: 14rem;
   --page-max: 84rem; /* widest the centre column gets */
   --font-body: "Avenir Next", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
-  --font-title: Futura, "Century Gothic", "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+  --font-title: "Avenir Next", "Helvetica Neue", "Segoe UI Light", "Segoe UI", system-ui, sans-serif;
 }
 
 /* Three columns: the outer two are spacers that take whatever the centre doesn't, down to zero. */
@@ -23,19 +23,19 @@ main {
 h1,
 h2 {
   font-family: var(--font-title);
-  font-weight: 700;
+  font-weight: 200;
   line-height: 1.05;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   text-transform: lowercase;
 }
 
 h1 {
-  margin: 1.5rem 0 1rem;
+  margin: 1.95rem 0 1.3rem;
   font-size: clamp(2rem, 5vw, 3.25rem);
 }
 
 h2 {
-  margin: 2.5rem 0 1rem;
+  margin: 3.25rem 0 1.3rem;
   font-size: clamp(1.4rem, 3vw, 2rem);
 }
 

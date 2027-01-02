@@ -72,8 +72,8 @@ structure; the markup below is fixed.
 ### Typography
 
 - Body: `--font-body` (Avenir Next, Helvetica Neue, Segoe UI, system-ui, sans-serif).
-- Titles (`h1`, `h2`): `--font-title` (Futura, Century Gothic, Avenir Next, Trebuchet MS, system-ui),
-  weight 700, lowercase, tight tracking (-0.03em), line-height 1.05.
+- Titles (`h1`, `h2`): `--font-title` (Avenir Next, Helvetica Neue, Segoe UI Light, system-ui),
+  weight 200 (thin strokes), lowercase, tight tracking (-0.02em), line-height 1.05.
 - `h1` is the site, gallery and subgallery title (fluid `clamp(2rem, 5vw, 3.25rem)`); `h2` is a root
   page Section (`clamp(1.4rem, 3vw, 2rem)`). Toolbar text is 0.85rem, normal case.
 
