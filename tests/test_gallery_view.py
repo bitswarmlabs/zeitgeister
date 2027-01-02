@@ -460,6 +460,7 @@ def test_thumbnail_hover_buttons_open_the_lightbox_and_the_original(client, phot
     picture(photos / "a.png")
     page = client.get("/Photos/thumbnails.html").text
     assert 'class="open-lightbox"' in page
+    assert "data-hide>" in page
     anchor = re.search(r'open-original" href="/Photos/originals.html#([^"]+)"', page)
     assert anchor and anchor[1] in page
     assert f'id="{anchor[1]}"' in client.get("/Photos/originals.html").text

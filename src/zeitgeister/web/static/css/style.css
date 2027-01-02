@@ -942,3 +942,43 @@ dialog {
     animation: none;
   }
 }
+
+/* A just-hidden item: brightened and half transparent with an Undo button, then faded out. */
+li.hiding {
+  transition: opacity 0.6s;
+}
+
+li.hiding .thumb,
+.originals li.hiding .frame > a {
+  opacity: 0.5;
+  filter: var(--look-filter) brightness(1.6);
+}
+
+li.hiding.fading {
+  opacity: 0;
+}
+
+.undo-hide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.tile .undo-hide {
+  bottom: auto;
+  aspect-ratio: 1;
+}
+
+.undo-hide button {
+  padding: 0.4rem 1.2rem;
+  border: 0;
+  border-radius: 1rem;
+  background: #000c;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}

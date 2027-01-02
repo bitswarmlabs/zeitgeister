@@ -50,6 +50,70 @@
     true,
   );
 
+  const UNDO_MS = 5000;
+  const FADE_MS = 600;
+
+  async function setHidden(form, hidden) {
+    const response = await fetch(form.action, {
+      method: "POST",
+      headers: { Accept: "application/json" },
+      body: new URLSearchParams({ hidden: hidden ? 1 : 0 }),
+    });
+    if (!response.ok) throw new Error(response.statusText);
+  }
+
+  // Hiding previews in place with an Undo button; without an answer the item fades out
+  // and the page is redrawn without it.
+  function offerUndo(form) {
+    const key = form.closest(".marks").dataset.key;
+    const item = [...document.querySelectorAll("li .marks[data-key]")]
+      .find((marks) => marks.dataset.key === key && !marks.closest("dialog"))
+      ?.closest("li");
+    if (!item || item.classList.contains("hiding")) return;
+    form.closest("dialog")?.close();
+    const host = item.querySelector(".frame") ?? item;
+    const overlay = document.createElement("div");
+    overlay.className = "undo-hide";
+    const undo = document.createElement("button");
+    undo.type = "button";
+    undo.textContent = "Undo";
+    overlay.append(undo);
+    host.append(overlay);
+    item.classList.add("hiding");
+
+    const timer = setTimeout(() => {
+      item.classList.add("fading");
+      setTimeout(() => location.reload(), FADE_MS);
+    }, UNDO_MS);
+    undo.addEventListener("click", async () => {
+      clearTimeout(timer);
+      undo.disabled = true;
+      try {
+        await setHidden(form, false);
+      } finally {
+        overlay.remove();
+        item.classList.remove("hiding", "fading");
+      }
+    });
+  }
+
+  document.addEventListener(
+    "submit",
+    async (event) => {
+      const form = event.target.closest("form[data-hide]");
+      if (!form || event.submitter?.value !== "1") return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      try {
+        await setHidden(form, true);
+        offerUndo(form);
+      } catch {
+        HTMLFormElement.prototype.submit.call(form);
+      }
+    },
+    true,
+  );
+
   document.addEventListener("submit", async (event) => {
     const form = event.target.closest("form[data-mark]");
     const button = event.submitter;

@@ -14,7 +14,7 @@
         <input type="hidden" name="next" value="{{ here }}">
         <button type="submit" class="flag" name="flagged" value="{{ 0 if mark.flagged else 1 }}" data-labels="Flag|Unflag"{% if locked %} disabled{% endif %} aria-pressed="{{ 'true' if mark.flagged else 'false' }}">{{ 'Unflag' if mark.flagged else 'Flag' }}</button>
       </form>
-      <form method="post" action="{{ url_for('hide', gallery=gallery, file=item.path) }}">
+      <form method="post" action="{{ url_for('hide', gallery=gallery, file=item.path) }}" data-hide>
         <input type="hidden" name="next" value="{{ here }}">
         <button type="submit" name="hidden" value="{{ 0 if mark.hidden else 1 }}"{% if locked %} disabled{% endif %}>{{ 'Show' if mark.hidden else 'Hide' }}</button>
       </form>
