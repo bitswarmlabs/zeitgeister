@@ -603,6 +603,9 @@ dialog .actions {
 .jumpbar {
   --bar-bg: #000000cc;
   --bar-fg: #f2f2f2;
+  /* Optical nudges for the text beside the icons; adjust here, not in the rules below. */
+  --caption-shift: -3px;
+  --slideshow-shift: 3px;
   background: var(--bar-bg);
   color: var(--bar-fg);
   backdrop-filter: blur(6px);
@@ -654,8 +657,7 @@ dialog .actions {
 }
 
 .viewbar .caption {
-  position: relative;
-  top: -3px;
+  transform: translateY(var(--caption-shift));
   margin-right: 0.5rem;
   font-size: 0.85rem;
   line-height: 1;
@@ -724,8 +726,7 @@ dialog .actions {
 }
 
 .viewbar .start-slideshow span {
-  position: relative;
-  top: 3px;
+  transform: translateY(var(--slideshow-shift));
 }
 
 .viewbar .rendered {
