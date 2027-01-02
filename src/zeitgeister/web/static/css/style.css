@@ -93,6 +93,7 @@ h2 {
 
 /* Image file names that are links sit back until hovered; gallery titles stay at full strength. */
 .grid.media .tile a .label {
+  font-size: 0.8em;
   opacity: 0.8;
   transition: opacity 0.15s;
 }
