@@ -95,6 +95,26 @@ thumbnails:
 
 Slideshow settings are described under [Slideshow Features](REQUIREMENTS.md#slideshow-features).
 
+## Themes and colour filters
+
+The **Look** button in the floating top toolbar opens a panel with a theme, a filter preset, and sliders for
+grayscale, sepia, warmth (white balance), brightness, contrast, saturation, hue and invert, plus a colour
+overlay (tone, blend mode, strength). Everything runs in the browser with CSS and SVG filters; images are
+never processed by the server. Media is filtered, the toolbars are not. The choice is kept in the browser's
+`localStorage` (server-side storage is the later `09-user-preferences`).
+
+Shipped themes are `light` and `dark`; by default the page follows the system setting. To add a theme, put
+a CSS file at `<data_dir>/themes/<name>.css` that overrides the custom properties under `:root[data-theme]`
+(`--page-bg`, `--page-fg`, `--link`, `--panel-bg`, `--bar-bg`, `--bar-fg`, `--star-on`, `--font-title`,
+`--font-body`, `--tile`, `--page-max`), for example:
+
+```css
+:root[data-theme] { --page-bg: #fff4e0; --page-fg: #3a2a10; --link: #b34700; }
+```
+
+User themes are live-server only; the static export carries the shipped themes. The Look panel is on
+gallery pages of the live server.
+
 ## Static export
 
 Implemented per `.github/prompts/07-static-site.md`: `zeitgeister build --static [--output DIR] [--media copy|link|skip] [--no-slideshow] [--clean] [--gallery NAME]` exports a self-contained site with no rating, flag or filter UI, rendered from user 1's sticky filter, sort and flags. It rebuilds automatically after changes, and a per-gallery lock button freezes the filter, sort, flag and cover controls and the rendering (star rating stays available). Pages use relative links for offline browsing; this is not live-server caching. Open `<data_dir>/site/index.html` (config `static.output_dir`, `static.media`, `static.rebuild_delay_seconds`). Only Vegas is bundled for the offline slideshow, downloaded once from the CDN into `<data_dir>/vendor/`. Endpoints: `POST /_lock/<gallery>` (`locked=1|0`) and `GET /_static/<gallery>`; automatic rebuilds start once a site has been built.

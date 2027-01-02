@@ -14,10 +14,12 @@
   <link rel="stylesheet" href="{{ vegas }}/vegas.min.css">
   {% if not static_site %}<link rel="stylesheet" href="{{ shoelace }}/themes/dark.css">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/slideshow.css') }}">
+  {% include "partials/look-head.html" %}
   <script src="{{ vegas }}/vegas.iife.min.js"></script>
   {% if not static_site %}<script type="module" src="{{ shoelace }}/shoelace-autoloader.js"></script>{% endif %}
 </head>
 <body data-back="{{ back }}"{% if not static_site %} data-playlist="{{ playlist_url }}"{% endif %}>
+  {% include "partials/look-body.html" %}
   <div class="stage"></div>
   <p class="notice empty" hidden>No media to show. <a href="{{ back }}">Back to gallery</a></p>
   {% if static_site %}

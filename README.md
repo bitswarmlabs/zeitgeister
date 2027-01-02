@@ -41,7 +41,8 @@ The documentation describes the target application. Not all of it exists yet.
 | Slideshow (Ken Burns, floating controls, per-gallery settings) | done |
 | Static rendering for offline browsing (`07-static-site`) | done (not yet checked in a browser) |
 | Prometheus metrics | done |
-| Theming | not started |
+| Themes and viewport colour filters (`08-theming`), browser-side, kept in `localStorage` | done (not yet checked in a browser) |
+| User preferences stored on the server (`09-user-preferences`) | not started |
 
 Suggested next step: `07-video-posters` (poster frames and durations).
 

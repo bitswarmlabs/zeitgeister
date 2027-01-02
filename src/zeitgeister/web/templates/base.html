@@ -6,8 +6,10 @@
   <meta name="color-scheme" content="light dark">
   <title>{% block title %}{{ site_name }}{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% include "partials/look-head.html" %}
 </head>
 <body>
+  {% include "partials/look-body.html" %}
   <main>
   {% block content %}{% endblock %}
   </main>

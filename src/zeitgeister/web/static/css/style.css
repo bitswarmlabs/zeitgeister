@@ -2,6 +2,13 @@
   color-scheme: light dark;
   --tile: 14rem;
   --page-max: 84rem; /* widest the centre column gets */
+  --page-bg: #fff;
+  --page-fg: #1a1a1a;
+  --link: #0b57d0;
+  --panel-bg: #fff;
+  --star-on: #ffc107;
+  --bar-bg: #000000cc;
+  --bar-fg: #f2f2f2;
   --font-body: "Avenir Next", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
   --font-title: "Avenir Next", "Helvetica Neue", "Segoe UI Light", "Segoe UI", system-ui, sans-serif;
 }
@@ -11,7 +18,13 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, var(--page-max)) minmax(0, 1fr);
   margin: 0;
+  background: var(--page-bg);
+  color: var(--page-fg);
   font-family: var(--font-body);
+}
+
+a {
+  color: var(--link);
 }
 
 main {
@@ -76,6 +89,17 @@ h2 {
 .label {
   display: block;
   margin-top: 0.25rem;
+}
+
+/* Image file names that are links sit back until hovered; gallery titles stay at full strength. */
+.grid.media .tile a .label {
+  opacity: 0.8;
+  transition: opacity 0.15s;
+}
+
+.grid.media .tile a:hover .label,
+.grid.media .tile a:focus-visible .label {
+  opacity: 1;
 }
 
 .badge {
@@ -258,7 +282,7 @@ footer {
 }
 
 .rating-overlay .stars button.on {
-  color: #ffc107;
+  color: var(--star-on);
   opacity: 0.85;
 }
 
@@ -289,8 +313,8 @@ footer {
   max-width: 24rem;
   border: 1px solid #8886;
   border-radius: 0.4rem;
-  background: Canvas;
-  color: CanvasText;
+  background: var(--panel-bg);
+  color: var(--page-fg);
   box-shadow: 0 4px 16px #0004;
   font-size: 0.85rem;
 }
@@ -393,8 +417,8 @@ footer {
   padding: 0.4rem;
   border: 1px solid #8886;
   border-radius: 0.4rem;
-  background: Canvas;
-  color: CanvasText;
+  background: var(--panel-bg);
+  color: var(--page-fg);
   box-shadow: 0 0.2rem 0.8rem #0005;
 }
 
@@ -497,24 +521,25 @@ dialog .actions {
   }
 }
 
+/* Dark by default when the system asks for it; a theme (data-theme) overrides these. */
 @media (prefers-color-scheme: dark) {
-  body {
-    background: #16161a;
-    color: #e6e6e6;
+  :root {
+    --page-bg: #16161a;
+    --page-fg: #e6e6e6;
+    --link: #8ab4f8;
+    --panel-bg: #222228;
+    --bar-bg: #ffffffcc;
+    --bar-fg: #1a1a1a;
   }
+}
 
-  a {
-    color: #8ab4f8;
-  }
+.shown button {
+  color: var(--link);
+}
 
-  .shown button {
-    color: #8ab4f8;
-  }
-
-  dialog {
-    background: #222228;
-    color: #e6e6e6;
-  }
+dialog {
+  background: var(--panel-bg);
+  color: var(--page-fg);
 }
 
 .lightbox {
@@ -654,22 +679,12 @@ dialog .actions {
 /* Floating bars use the opposite of the page's colours: dark over light, light over dark. */
 .viewbar,
 .jumpbar {
-  --bar-bg: #000000cc;
-  --bar-fg: #f2f2f2;
   /* Optical nudges for the text beside the icons; adjust here, not in the rules below. */
   --caption-shift: -3px;
   --slideshow-shift: 3px;
   background: var(--bar-bg);
   color: var(--bar-fg);
   backdrop-filter: blur(6px);
-}
-
-@media (prefers-color-scheme: dark) {
-  .viewbar,
-  .jumpbar {
-    --bar-bg: #ffffffcc;
-    --bar-fg: #1a1a1a;
-  }
 }
 
 .viewbar {
@@ -778,7 +793,8 @@ dialog .actions {
   padding-right: 0;
 }
 
-.viewbar .start-slideshow span {
+.viewbar .start-slideshow span,
+.viewbar .look-toggle span {
   transform: translateY(var(--slideshow-shift));
 }
 

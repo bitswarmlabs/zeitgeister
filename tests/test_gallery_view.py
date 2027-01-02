@@ -394,3 +394,25 @@ def test_indexes_are_ordered_lists_with_ids_and_position_classes(client, photos)
     assert (
         "<ul" not in client.get("/Photos/").text.split("<main>")[1].split("<footer")[0]
     )
+
+
+def test_pages_carry_the_color_filter_support(client):
+    page = client.get("/Photos/").text
+    assert 'id="zg-wb"' in page
+    assert 'class="look-overlay"' in page
+    assert "css/look.css" in page and "js/look.js" in page
+    assert "css/themes/dark.css" in page
+    assert 'data-look-value="overlayStrength"' in page
+
+
+def test_user_themes_are_listed_and_served_from_the_themes_directory(client, tmp_path):
+    themes = tmp_path / "data" / "themes"
+    themes.mkdir(parents=True)
+    (themes / "sunset.css").write_text(":root[data-theme] { --page-bg: #fa0; }")
+
+    assert "/_themes/sunset.css" in client.get("/Photos/").text
+    served = client.get("/_themes/sunset.css")
+    assert served.status_code == 200
+    assert served.mimetype == "text/css"
+    assert client.get("/_themes/missing.css").status_code == 404
+    assert client.get("/_themes/..%2Fconfig.css").status_code == 404

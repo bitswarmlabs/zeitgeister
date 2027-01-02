@@ -1,0 +1,94 @@
+/* Viewport colour filters. look.js sets the --look-* variables on <html>; nothing here runs on the server. */
+:root {
+  --look-gray: 0;
+  --look-sepia: 0;
+  --look-invert: 0;
+  --look-brightness: 1;
+  --look-contrast: 1;
+  --look-saturate: 1;
+  --look-hue: 0deg;
+  --look-overlay-color: #000;
+  --look-overlay-blend: multiply;
+  --look-overlay-strength: 0;
+  /* #zg-wb is the SVG white-balance filter in look-body.html. */
+  --look-filter: grayscale(var(--look-gray)) sepia(var(--look-sepia)) invert(var(--look-invert))
+    brightness(var(--look-brightness)) contrast(var(--look-contrast)) saturate(var(--look-saturate))
+    hue-rotate(var(--look-hue)) url("#zg-wb");
+}
+
+/* Only media is filtered; the page and the floating bars keep their theme colours. */
+.thumb,
+.originals img,
+.originals video,
+.viewer img,
+.viewer video,
+.lightbox .holder > *,
+.vegas-slide-inner {
+  filter: var(--look-filter);
+}
+
+.look-overlay,
+.lightbox[open]::after {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: var(--look-overlay-color);
+  mix-blend-mode: var(--look-overlay-blend);
+  opacity: var(--look-overlay-strength);
+  pointer-events: none;
+}
+
+.lightbox[open]::after {
+  content: "";
+}
+
+.look-svg {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.look-panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  width: min(22rem, 100%);
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--bar-bg);
+  color: var(--bar-fg);
+  box-shadow: 0 4px 18px #0003;
+  backdrop-filter: blur(6px);
+  font-size: 0.85rem;
+}
+
+.look-panel[hidden] {
+  display: none;
+}
+
+.look-panel label {
+  display: contents;
+}
+
+.look-panel input[type="range"],
+.look-panel select,
+.look-panel input[type="color"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.look-panel .group-title {
+  grid-column: 1 / -1;
+  margin-top: 0.5rem;
+  font-weight: 600;
+}
+
+.look-panel .actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}

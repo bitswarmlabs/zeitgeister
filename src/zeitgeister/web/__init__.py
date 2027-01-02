@@ -1,6 +1,15 @@
 from collections.abc import Callable
 
-from flask import Flask, Response, abort, jsonify, render_template, request
+from flask import (
+    Flask,
+    Response,
+    abort,
+    jsonify,
+    render_template,
+    request,
+    send_from_directory,
+    url_for,
+)
 
 from zeitgeister.config import Config
 from zeitgeister.models import Gallery, ScanScope
@@ -15,6 +24,7 @@ from zeitgeister.thumbnails import ThumbnailService
 from zeitgeister.web.auth import current_user_id
 from zeitgeister.web.image import register_image_routes
 from zeitgeister.web.lock import register_lock_routes
+from zeitgeister.web.look import THEME_NAME, theme_urls, themes_dir
 from zeitgeister.web.markdown import dom_id, render_markdown, utc_minute
 from zeitgeister.web.marks import register_mark_routes
 from zeitgeister.web.media import media_blueprint
@@ -70,6 +80,20 @@ def create_app(
         static_site=False,
         is_locked=storage.is_static_locked,
     )
+
+    app.jinja_env.globals["look_themes"] = lambda: theme_urls(
+        lambda filename: url_for("static", filename=filename),
+        lambda name: url_for("theme", name=name),
+        config.data_dir,
+    )
+
+    @app.get("/_themes/<name>.css", endpoint="theme")
+    def theme(name: str) -> Response:
+        if not THEME_NAME.fullmatch(name):
+            abort(404)
+        return send_from_directory(
+            themes_dir(config.data_dir), f"{name}.css", mimetype="text/css"
+        )
 
     register_metrics(app, storage)
     refresher = IndexRefresher(storage, scans, thumbnails)

@@ -20,6 +20,7 @@ from zeitgeister.static_site.links import (
 )
 from zeitgeister.storage import Storage
 from zeitgeister.thumbnails import ThumbnailError, ThumbnailService
+from zeitgeister.web.look import theme_urls
 from zeitgeister.web.markdown import dom_id, render_markdown, utc_minute
 
 logger = logging.getLogger(__name__)
@@ -60,6 +61,9 @@ class StaticApp(Flask):
         self.jinja_env.filters["markdown"] = render_markdown
         self.jinja_env.filters["utc_minute"] = utc_minute
         self.jinja_env.filters["dom_id"] = dom_id
+        self.jinja_env.globals["look_themes"] = lambda: theme_urls(
+            lambda filename: self.url_for("static", filename=filename)
+        )
         self.jinja_env.globals.update(
             site_name=config.name,
             thumbnail_version=thumbnails.version,

@@ -1,0 +1,9 @@
+:root[data-theme] {
+  color-scheme: dark;
+  --page-bg: #16161a;
+  --page-fg: #e6e6e6;
+  --link: #8ab4f8;
+  --panel-bg: #222228;
+  --bar-bg: #ffffffcc;
+  --bar-fg: #1a1a1a;
+}

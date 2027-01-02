@@ -7,6 +7,7 @@
   const ZONE = 0.3;
 
   function reveal(amount) {
+    if (bar.classList.contains("holding")) amount = 1; // the Look panel is open
     bar.style.opacity = amount.toFixed(2);
     bar.style.pointerEvents = amount > 0.05 ? "auto" : "none";
   }
