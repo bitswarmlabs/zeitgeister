@@ -34,6 +34,7 @@
   (`1` or `0`). `action=reset` restores the defaults. Omitted fields take their defaults.
 - `POST /_lock/<gallery>` (`locked=1|0`) - lock or unlock a gallery's static rendering
 - `GET /_static/<gallery>` - static rendering state of a gallery
+- `GET /_site/<path>` - the last rendered static site (directories serve `index.html`); a locked gallery's toolbar links to it as "view rendered"
 - `/prometheus` - Prometheus metrics endpoint
 - `/livez` - returns 200 while the server is running
 - `/readyz` - returns 200 while the server is running

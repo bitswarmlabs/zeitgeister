@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from flask import Flask, abort, jsonify, make_response, request
+from flask import Flask, abort, jsonify, make_response, redirect, request, send_file
 from werkzeug.wrappers import Response
 
 from zeitgeister.models import Gallery
@@ -29,6 +29,24 @@ def register_lock_routes(
             locked=storage.is_static_locked(gallery), status=rebuilder.status(gallery)
         )
         response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.get("/_site/", defaults={"file": ""})
+    @app.get("/_site/<path:file>")
+    def rendered(file: str) -> Response:
+        """The static site as last rendered. Its links are relative, so it works here."""
+        root = app.config["ZEITGEISTER_CONFIG"].static_output_dir.resolve()
+        target = (root / file).resolve()
+        if not target.is_relative_to(root):
+            abort(404)
+        if target.is_dir():
+            if not request.path.endswith("/"):
+                return redirect(request.path + "/", 308)
+            target = target / "index.html"
+        if not target.is_file():
+            abort(404)
+        response = send_file(target, conditional=True)
+        response.cache_control.no_cache = True
         return response
 
     @app.post("/_lock/<gallery>")

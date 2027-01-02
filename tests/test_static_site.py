@@ -237,3 +237,22 @@ def test_static_config_rejects_unknown_keys_and_outputs_inside_a_root(
     )
     with pytest.raises(ValueError):
         load_config(config_yaml)
+
+
+def test_locked_gallery_links_to_its_rendered_pages(app, site):
+    client = app.test_client()
+    assert "view rendered" not in client.get("/Photos/").text
+
+    assert client.post("/_lock/Photos", data={"locked": "1"}).status_code == 303
+
+    page = client.get("/Photos/").text
+    assert 'href="/_site/Photos/" target="_blank"' in page
+    assert (
+        'href="/_site/Photos/trip/originals.html"'
+        in client.get("/Photos/trip/originals.html").text
+    )
+    assert client.get("/_site/Photos/").status_code == 200
+    assert "Filter" not in client.get("/_site/Photos/").text
+    assert client.get("/_site/Photos").status_code == 308
+    assert client.get("/_site/%2e%2e/secret").status_code == 404
+    assert client.get("/_site/nope.html").status_code == 404

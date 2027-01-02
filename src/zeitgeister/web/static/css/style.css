@@ -570,3 +570,12 @@ dialog .actions {
 .viewbar .lock {
   margin-left: auto;
 }
+
+.viewbar .rendered {
+  margin-left: auto;
+  font-size: 0.85rem;
+}
+
+.viewbar .rendered + .lock {
+  margin-left: 0;
+}

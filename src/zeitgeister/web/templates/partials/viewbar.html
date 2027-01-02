@@ -36,6 +36,9 @@
     {{ choice({'descending': 0 if settings.descending else 1}, '⬇️' if settings.descending else '⬆️', 'Descending' if not settings.descending else 'Ascending', settings.descending) }}
   </span>
   {{ choice({}, '↺', 'Reset filter and sort', false, 'reset') }}
+  {% if locked %}
+  <a class="rendered" href="{{ url_for('rendered', file=gallery.name ~ '/' ~ (subdir ~ '/' if subdir else '') ~ ('originals.html' if tab == 'originals' else '')) }}" target="_blank" rel="noopener">view rendered</a>
+  {% endif %}
   <button type="button" class="lock" data-lock="{{ 'locked' if locked else 'unlocked' }}"
     data-state-url="{{ url_for('static_state', gallery=gallery.name) }}"
     data-lock-url="{{ url_for('lock', gallery=gallery.name) }}"

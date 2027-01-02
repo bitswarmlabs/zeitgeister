@@ -97,7 +97,7 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
 - The Thumbnails and Originals tabs have a toolbar at the top of the page (not floating) made of icon
   buttons: stars for the minimum rating, flags for only/hide flagged, an eye for hidden files; icons
   to sort by filename, rating or flagged, and an arrow for descending; "Reset" and the lock/unlock
-  icon. Each is a plain form button, so it works without JavaScript. Ties are in filename order. The
+  icon, which has a "view rendered" link beside it (new window) while the gallery is locked. Each is a plain form button, so it works without JavaScript. Ties are in filename order. The
   default shows everything by filename. A filename search is stored but has no control yet.
 - Filter and sort settings are per gallery, stored in the database and apply to all its directories,
   both tabs, pagination and image-page previous/next. Subdirectory tiles are not filtered or
