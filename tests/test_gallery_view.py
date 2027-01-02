@@ -357,6 +357,18 @@ def test_both_views_have_a_jump_bar(client, photos):
     assert 'class="jumpbar"' in client.get("/Photos/").text
 
 
+def test_jump_bar_goes_home_or_up_one_level(client, photos):
+    picture(photos / "a.png")
+    picture(photos / "trip" / "b.png", "blue")
+    picture(photos / "trip" / "deep" / "c.png", "green")
+    client.get("/Photos/")
+
+    assert 'aria-label="Home"' in client.get("/Photos/").text
+    nested = client.get("/Photos/trip/deep/").text
+    assert 'href="/Photos/trip/"' in nested.split('class="jumpbar"')[1]
+    assert 'aria-label="Home"' not in nested
+
+
 def test_metrics_are_served_only_at_their_path(client, photos):
     picture(photos / "a.png")
     client.get("/Photos/")

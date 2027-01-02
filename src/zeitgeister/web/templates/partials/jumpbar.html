@@ -1,6 +1,11 @@
 {% from "partials/icons.html" import icon %}
 <nav class="jumpbar" aria-label="Page navigation">
   <button type="button" class="icon" data-scroll="top" title="Top" aria-label="Scroll to top">{{ icon('to-top') }}</button>
+  {% if trail %}
+  <a class="icon" href="{{ trail[-1][1] }}" title="Up to {{ trail[-1][0] }}" aria-label="Up one level, to {{ trail[-1][0] }}">{{ icon('triangle-up') }}</a>
+  {% else %}
+  <a class="icon" href="{{ url_for('index') }}" title="Home" aria-label="Home">{{ icon('home') }}</a>
+  {% endif %}
   <button type="button" class="icon" data-scroll="bottom" title="Bottom" aria-label="Scroll to bottom">{{ icon('to-bottom') }}</button>
 </nav>
 <script src="{{ url_for('static', filename='js/jumpbar.js') }}" defer></script>

@@ -38,9 +38,9 @@
     const target = document.getElementById("subgalleries");
     let top = button.dataset.scroll === "top" ? 0 : document.documentElement.scrollHeight;
     if (button.dataset.scroll === "bottom" && target) {
-      // Jump to the Subgalleries section first; once there, on to the very bottom.
-      const start = target.getBoundingClientRect().top + window.scrollY;
-      if (window.scrollY < start - 1) top = start;
+      // Stop just short of the Subgalleries section; scrolling on into it is up to the reader.
+      const before = target.getBoundingClientRect().top + window.scrollY - window.innerHeight;
+      top = Math.max(window.scrollY, before);
     }
     window.scrollTo({
       top,

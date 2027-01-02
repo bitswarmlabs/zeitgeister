@@ -134,7 +134,7 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
   directory, not the gallery, so the front page tile of a gallery and the subgallery tile of the same
   directory inside another gallery show the same cover. It is stored by content hash, so it survives
   renames and moves. If that image is gone, or none was chosen, the first image is used.
-- The Originals tab has a floating Top / Bottom icon bar (same translucent inverse style and custom monochrome icon set as the toolbar) rounded and inset near the bottom right of the window. It fades in
+- Both gallery tabs have a floating Top / Bottom icon bar, with a Home icon between the two that goes to the root index (inside a subdirectory it is an upward triangle that goes up one level in the breadcrumb). Bottom scrolls to just short of the "More inside..." section, so going further is up to the reader (with no subgalleries it goes to the very bottom). The bar (white/black or black/white like the lower-left bar, with the custom monochrome icon set) is rounded and inset near the bottom right of the window. It fades in
   progressively as the pointer moves into the bottom 30% of the window (or the last 100px at the right edge) and
   fades out as it moves away; leaving the window through the bottom or right edge keeps it fully shown (always visible on touch screens); it needs JavaScript.
 - Image pages have a floating toolbar with "Top", "Bottom", "Filter", the lock icon, "Previous"
