@@ -14,6 +14,16 @@ Decide these before building the features that depend on them:
   `09-user-preferences`).
 
 
+## Roadmap: authentication, authorization and administration
+
+Not started. Zeitgeister needs user accounts and sign-in, a roles-based authorization system, and an
+administrative interface. Roles gate the actions that change anything (rating, flagging, hiding, covers, permanent
+looks, static-site locking, and "Delete from source", the only one that writes to a gallery root), and could apply per
+gallery. The admin interface manages users, roles and galleries. Per-user marks already exist in the data model
+(ratings and flags are keyed by user), and `09-user-preferences` is the natural first step. Open design questions:
+the login mechanism (local passwords, OIDC/SSO), where the first admin comes from, whether anonymous read-only
+browsing stays possible, and how the static export treats access.
+
 ## Gallery Features
 
 - Supports multiple image roots (galleries) with recursive scanning.

@@ -62,6 +62,18 @@ The documentation describes the target application. Not all of it exists yet.
 
 Suggested next step: `07-video-posters` (poster frames and durations).
 
+## Roadmap
+
+Planned, not started:
+
+- **Authentication and authorization:** user accounts with sign-in, roles-based access control (for example
+  admin, editor, viewer, possibly per gallery), and an administrative interface for managing users, roles and
+  galleries. Today there are no logins: everyone is the same single user, and the write actions (ratings, flags,
+  hide, covers, delete from source, permanent looks) are open to anyone who can reach the server.
+- **Server-side user preferences** (`09-user-preferences`), which this builds on.
+- **Video poster frames and durations** (`07-video-posters`).
+- **Live-server caching** (`10-caching`).
+
 Known gaps in what exists:
 
 - CI builds and publishes the image without running tests or lint.
