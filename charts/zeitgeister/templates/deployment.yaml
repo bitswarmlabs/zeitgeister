@@ -91,7 +91,7 @@ spec:
               subPath: config.yaml
               readOnly: true
             {{- end }}
-            {{- if or .Values.cache.enabled .Values.cache.volume }}
+            {{- if .Values.cache.volume }}
             - name: cache
               mountPath: {{ .Values.cache.dir }}
             {{- end }}
@@ -106,9 +106,9 @@ spec:
           configMap:
             name: {{ include "zeitgeister.fullname" . }}
         {{- end }}
-        {{- if or .Values.cache.enabled .Values.cache.volume }}
+        {{- if .Values.cache.volume }}
         - name: cache
-          {{- toYaml (default (dict "emptyDir" (dict)) .Values.cache.volume) | nindent 10 }}
+          {{- toYaml .Values.cache.volume | nindent 10 }}
         {{- end }}
         {{- with .Values.volumes }}
         {{- toYaml . | nindent 8 }}

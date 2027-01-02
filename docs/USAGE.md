@@ -102,12 +102,12 @@ For gallery `path` directories on a slow device, `cache` keeps a local mirror of
 ```yaml
 cache:
   enabled: false   # true: mirror media into `dir` and serve from there
-  dir: /cache      # outside every gallery path and `static.output_dir`
+  dir: /data/cache # outside every gallery path and `static.output_dir`
 ```
 
 With the Helm chart, set `cache.enabled` and `cache.dir` in `values.yaml` (top level, beside `config`); the chart
-renders them into `config.yaml` and mounts `cache.volume` (default an `emptyDir`; use a PVC to keep it long-term)
-at `cache.dir`.
+renders them into `config.yaml` and mounts `cache.volume` at `cache.dir` only if you set one (for example a PVC). The default `/data/cache` is on the data volume (on
+the host, `./data/cache` with the local profile).
 
 - Each scan of a gallery's source (page views, the refresh button, `zeitgeister build`) first does what
   `rsync -av --delete <path>/ <dir>/<gallery>/` would, for media files only: files missing from the cache are

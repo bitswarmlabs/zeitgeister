@@ -14,12 +14,14 @@ config:
 
 # Local mirror of the gallery source directories, for sources on slow devices. When enabled, media is
 # copied into `dir` on every scan and refresh, and served from there. When disabled, whatever is left in
-# `dir` is deleted. `dir` is rendered into config.yaml as `cache:` and mounted from `volume`.
+# `dir` is deleted. `dir` is rendered into config.yaml as `cache:`.
 cache:
   enabled: false
   dir: /data/cache
-  # Any Kubernetes volume source; an emptyDir is lost when the pod goes. For a long-lived cache use e.g.
-  # A volume set here stays mounted when caching is disabled, so the disabled cache can be emptied.
+  # Optional: a Kubernetes volume source mounted at `dir`. Leave empty to keep the cache under a path that
+  # is already mounted (the default /data/cache lives on the data volume). Never mount a volume at a path
+  # inside another volume you want the cache to persist in: it would shadow it. A volume set here stays
+  # mounted when caching is disabled, so the cache can be emptied. For example:
   # volume:
   #   persistentVolumeClaim:
   #     claimName: zeitgeister-cache
