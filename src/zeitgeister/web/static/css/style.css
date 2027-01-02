@@ -654,6 +654,8 @@ dialog .actions {
 }
 
 .viewbar .caption {
+  position: relative;
+  top: -3px;
   margin-right: 0.5rem;
   font-size: 0.85rem;
   line-height: 1;
@@ -718,6 +720,12 @@ dialog .actions {
 
 .viewbar .lock {
   margin-left: 0;
+  padding-right: 0;
+}
+
+.viewbar .start-slideshow span {
+  position: relative;
+  top: 3px;
 }
 
 .viewbar .rendered {
