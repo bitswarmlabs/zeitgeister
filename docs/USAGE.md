@@ -109,7 +109,8 @@ never processed by the server. Media is filtered, the toolbars are not. Changes 
 them: by default for the browser session only (they expire when it ends); with "Set permanently for this
 gallery" ticked they are stored in the database for that gallery and used on all its pages, for everyone.
 A session choice wins over the gallery's permanent one. Saving the unchanged defaults permanently clears the
-gallery's stored look.
+gallery's stored look. **Reset** puts every setting (theme included) back to its default and saves it the same way, honouring the
+"Set permanently" checkbox, then closes the panel.
 
 Shipped themes are `light` and `dark`; by default the page follows the system setting. To add a theme, put
 a CSS file at `<data_dir>/themes/<name>.css` that overrides the custom properties under `:root[data-theme]`

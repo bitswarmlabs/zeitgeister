@@ -170,12 +170,6 @@
         presetSelect.value = "custom";
       });
     }
-    panel.querySelector('[data-look="reset"]').addEventListener("click", () => {
-      change(filterDefaults());
-      sync();
-      setOpen(false);
-    });
-
     // Back to the last saved look (session choice, else the gallery's, else the defaults).
     panel.querySelector('[data-look="cancel"]').addEventListener("click", () => {
       change(load());
@@ -183,7 +177,7 @@
       sync();
       setOpen(false);
     });
-    panel.querySelector('[data-look="save"]').addEventListener("click", async () => {
+    async function saveAndClose() {
       const forever = permanent.checked && Boolean(config.saveUrl);
       try {
         await save(forever);
@@ -192,6 +186,14 @@
       } catch (error) {
         message.textContent = `Could not save: ${error.message}`;
       }
+    }
+
+    panel.querySelector('[data-look="save"]').addEventListener("click", saveAndClose);
+    // Reset puts every look setting back to its default and saves that the same way.
+    panel.querySelector('[data-look="reset"]').addEventListener("click", () => {
+      change({ ...DEFAULTS });
+      sync();
+      saveAndClose();
     });
 
     function setOpen(open) {
