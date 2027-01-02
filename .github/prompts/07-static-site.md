@@ -3,7 +3,7 @@
 Export the galleries as a self-contained static site that can be opened from a folder, a USB stick or
 any plain web server, with no Zeitgeister server and no internet. Read `README.md` ("Static page
 generation and caching"), `copilot-instructions.md` and prompts `03`-`06` first. This is not live-server
-caching (that is a separate, later `08-caching`); it replaces the README's idea of caching rendered HTML.
+caching (that is a separate, later `10-caching`); it replaces the README's idea of caching rendered HTML.
 
 ## Scope
 

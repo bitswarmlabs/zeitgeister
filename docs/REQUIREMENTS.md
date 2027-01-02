@@ -9,8 +9,9 @@ Decide these before building the features that depend on them:
 - **Default gallery:** what does `default: true` change?
 - **Videos:** how they get a poster frame and duration (Pillow reads neither).
 - **Caching:** speeding up the live server (scan results, ETag/304) is a separate, later prompt,
-  `08-caching`. Offline use is covered by the static site (`07-static-site`).
-- **Themes:** where user themes live and how the chosen theme is remembered.
+  `10-caching`. Offline use is covered by the static site (`07-static-site`).
+- **Themes:** where user themes live and how the chosen theme is remembered (see `08-theming` and
+  `09-user-preferences`).
 
 
 ## Gallery Features
@@ -160,6 +161,23 @@ Theme-level settings should be available to specify the minimum and maximum dime
 This should support a simple theming system that allows for easy customization of the gallery's appearance.  Theming should be applied to the entire gallery, including the front page, gallery view, subgallery view, and image view.  Theming should be applied via CSS and should support both light and dark modes.  
 
 This should come shipped with a default theme, but should also allow for easy customization by the user.  The user should be able to create their own themes and apply them to the gallery.  The user should also be able to switch between themes at runtime.
+
+### Viewport color filters
+
+The user can apply a color filter to the viewport, entirely in the browser (CSS filters, SVG filters and
+blend modes). The server never processes or re-encodes images for a filter. Adjustments: grayscale,
+sepia, white balance (warm/cool), brightness, contrast, saturation, hue rotation, invert, and a color
+overlay tone with adjustable strength. Named presets combine them, and "None" always clears the filter.
+Media is filtered; the floating toolbars are not. The slideshow honors the filter. Specified in
+`.github/prompts/08-theming.md`.
+
+
+## User Preferences
+
+The viewer's choices persist across sessions: the theme, the color filter, and the existing sticky
+filter/sort settings. They are stored in SQLite, validated, rendered into the first response so there is
+no flash of unfiltered content, and exposed through a small JSON API. The app is single-user, so
+preferences are global. Specified in `.github/prompts/09-user-preferences.md`.
 
 
 ## Static page generation and caching
