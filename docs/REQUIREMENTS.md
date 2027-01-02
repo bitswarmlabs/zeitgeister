@@ -9,7 +9,7 @@ Decide these before building the features that depend on them:
 - **Default gallery:** what does `default: true` change?
 - **Videos:** how they get a poster frame and duration (Pillow reads neither).
 - **Caching:** speeding up the live server (scan results, ETag/304) is a separate, later prompt,
-  `10-caching`. Offline use is covered by the static site (`07-static-site`).
+  `10-asset-caching`. Offline use is covered by the static site (`07-static-site`).
 - **Themes:** where user themes live and how the chosen theme is remembered (see `08-theming` and
   `09-user-preferences`).
 

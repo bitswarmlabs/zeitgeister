@@ -78,7 +78,7 @@ Planned, not started:
   (new and changed files uploaded, removed ones deleted), for example as a step after a static rebuild.
 - **Server-side user preferences** (`09-user-preferences`), which this builds on.
 - **Video poster frames and durations** (`07-video-posters`).
-- **Live-server caching** (`10-caching`).
+- **Local media cache** for slow source directories (`10-asset-caching`).
 
 Known gaps in what exists:
 
