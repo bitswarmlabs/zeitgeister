@@ -183,6 +183,7 @@ def test_make_cover(client, photos):
     picture(photos / "b.png", "blue")
     (photos / "clip.mp4").write_bytes(b"video")
     scan(client)
+    assert client.post("/_cover/Photos/a.png").status_code == 303
     before = front_thumbnail(client)
 
     for headers in (
