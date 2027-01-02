@@ -4,7 +4,6 @@
 (() => {
   const bar = document.querySelector(".jumpbar");
   if (!bar) return;
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const ZONE = 0.3; // share of the window height, from the bottom, that fades the bar in
   const EDGE = 100; // pixels at the right edge that also fade it in
 
@@ -38,7 +37,7 @@
     if (!button) return;
     window.scrollTo({
       top: button.dataset.scroll === "top" ? 0 : document.documentElement.scrollHeight,
-      behavior: reduced.matches ? "auto" : "smooth",
+      behavior: "instant",
     });
   });
 })();
