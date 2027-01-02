@@ -18,6 +18,7 @@
     container.querySelectorAll('[name="rating"]').forEach((button, index) => {
       const number = index + 1;
       button.value = number === mark.rating ? 0 : number;
+      button.classList.toggle("on", number <= mark.rating);
       button.textContent = number <= mark.rating ? "★" : "☆";
       button.setAttribute("aria-pressed", String(number === mark.rating));
     });

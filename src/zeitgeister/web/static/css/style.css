@@ -137,17 +137,18 @@ footer {
 }
 
 .originals li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 18rem;
-  gap: 1rem;
-  align-items: start;
   margin-bottom: 2rem;
 }
 
-.originals a {
+.originals .frame {
   position: relative;
-  justify-self: start;
+  display: inline-block;
   max-width: 100%;
+}
+
+.originals .frame > a {
+  position: relative;
+  display: block;
 }
 
 .originals img {
@@ -161,15 +162,73 @@ footer {
   background: #8882;
 }
 
-.originals .details {
-  margin: 0;
-  align-content: start;
+.rating-overlay {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 1rem;
+  background: #0005;
+  backdrop-filter: blur(4px);
 }
 
-@media (max-width: 40rem) {
-  .originals li {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.rating-overlay .marks {
+  margin: 0;
+  gap: 0.25rem;
+}
+
+.rating-overlay .stars button {
+  font-size: 0;
+  color: #fff;
+  opacity: 0.3;
+}
+
+.rating-overlay .stars button::before {
+  content: "\2605";
+  font-size: 1.4rem;
+}
+
+.rating-overlay .stars button.on {
+  color: #ffc107;
+  opacity: 0.85;
+}
+
+.rating-overlay .flag {
+  color: #fff;
+}
+
+.caption {
+  position: relative;
+  margin-top: 0.35rem;
+  text-align: left;
+}
+
+.caption .name {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.caption .details {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 5;
+  margin: 0.25rem 0 0;
+  padding: 0.6rem 0.8rem;
+  min-width: 16rem;
+  max-width: 24rem;
+  border: 1px solid #8886;
+  border-radius: 0.4rem;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 4px 16px #0004;
+  font-size: 0.85rem;
+}
+
+.caption:hover .details,
+.caption:focus-within .details {
+  display: grid;
 }
 
 .marks,

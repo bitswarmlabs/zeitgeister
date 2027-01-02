@@ -107,8 +107,9 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
 - `?page=N` selects a page when `max_per_page` is set. Values out of range show the nearest page.
 - Each directory has two tabs with the same files, order and pages. **Thumbnails** (the default) is a
   grid. **Originals** lists one file per row: the full image fitted to the row (or a video
-  placeholder), with its filename, MIME type, size, dimensions and modified date (UTC) on the right,
-  or underneath on narrow screens. Images load lazily. Subdirectory tiles open the Thumbnails tab.
+  placeholder). A translucent star-rating widget (selected stars gold and bold, unselected faint)
+  floats at the image's top right. The filename sits below, left-aligned; hovering it (or focusing
+  it) pops up the MIME type, size, dimensions and modified date (UTC). Images load lazily. Subdirectory tiles open the Thumbnails tab.
 - Subgallery tiles show the number of files beneath them next to their name, like the front page.
 - Clicking a thumbnail opens a modal lightbox (translucent backdrop, close box, `Esc` or a click on
   the backdrop closes it) with the full-size image or video, fitted within the viewport, and

@@ -3,25 +3,28 @@
   {% for item in page.items %}
   {% set name = item.path.rsplit('/', 1)[-1] %}
   <li>
-    <a href="{{ url_for('image', gallery=gallery.name, file=item.path) }}">
-      {% if item.kind == 'video' %}
-      <img class="poster" alt="{{ name }}" src="{{ url_for('static', filename='img/placeholder.svg') }}">
-      <span class="badge">video</span>
-      {% else %}
-      <img loading="lazy" alt="{{ name }}" src="{{ url_for('media.original', gallery=gallery.name, file=item.path) }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %}>
-      {% endif %}
-    </a>
-    <div class="meta">
-    <dl class="details">
-      <dt>Filename</dt><dd>{{ name }}</dd>
-      <dt>Type</dt><dd>{{ item.mime_type }}</dd>
-      <dt>Size</dt><dd>{{ item.size|filesizeformat }}</dd>
-      {% if item.kind == 'image' and item.width and item.height %}
-      <dt>Dimensions</dt><dd>{{ item.width }} &times; {{ item.height }}</dd>
-      {% endif %}
-      <dt>Modified</dt><dd>{{ item.mtime_ns|utc_minute }} UTC</dd>
-    </dl>
-    {% if not static_site %}{{ mark_controls(gallery.name, item.path, marks.get(item.sha256, unmarked), here) }}{% endif %}
+    <div class="frame">
+      <a href="{{ url_for('image', gallery=gallery.name, file=item.path) }}">
+        {% if item.kind == 'video' %}
+        <img class="poster" alt="{{ name }}" src="{{ url_for('static', filename='img/placeholder.svg') }}">
+        <span class="badge">video</span>
+        {% else %}
+        <img loading="lazy" alt="{{ name }}" src="{{ url_for('media.original', gallery=gallery.name, file=item.path) }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %}>
+        {% endif %}
+      </a>
+      {% if not static_site %}<div class="rating-overlay">{{ mark_controls(gallery.name, item.path, marks.get(item.sha256, unmarked), here) }}</div>{% endif %}
+    </div>
+    <div class="caption">
+      <span class="name" tabindex="0">{{ name }}</span>
+      <dl class="details">
+        <dt>Filename</dt><dd>{{ name }}</dd>
+        <dt>Type</dt><dd>{{ item.mime_type }}</dd>
+        <dt>Size</dt><dd>{{ item.size|filesizeformat }}</dd>
+        {% if item.kind == 'image' and item.width and item.height %}
+        <dt>Dimensions</dt><dd>{{ item.width }} &times; {{ item.height }}</dd>
+        {% endif %}
+        <dt>Modified</dt><dd>{{ item.mtime_ns|utc_minute }} UTC</dd>
+      </dl>
     </div>
   </li>
   {% endfor %}

@@ -3,7 +3,7 @@
   <form class="stars" method="post" action="{{ url_for('rate', gallery=gallery, file=path) }}" data-mark>
     <input type="hidden" name="next" value="{{ here }}">
     {% for number in range(1, 6) %}
-    <button type="submit" name="rating" value="{{ 0 if mark.rating == number else number }}" aria-label="Rate {{ number }} star{{ 's' if number > 1 }}" aria-pressed="{{ 'true' if mark.rating == number else 'false' }}">{{ '★' if number <= mark.rating else '☆' }}</button>
+    <button type="submit" class="{{ 'on' if number <= mark.rating }}" name="rating" value="{{ 0 if mark.rating == number else number }}" aria-label="Rate {{ number }} star{{ 's' if number > 1 }}" aria-pressed="{{ 'true' if mark.rating == number else 'false' }}">{{ '★' if number <= mark.rating else '☆' }}</button>
     {% endfor %}
   </form>
   <form method="post" action="{{ url_for('flag', gallery=gallery, file=path) }}" data-mark>
