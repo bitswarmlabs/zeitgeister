@@ -583,11 +583,9 @@ dialog .actions {
 .jumpbar {
   position: fixed;
   right: 1rem;
-  top: 50%;
-  transform: translateY(-50%);
+  bottom: 1rem;
   z-index: 5;
   display: flex;
-  flex-direction: column;
   gap: 0.5rem;
   padding: 0.5rem;
   border-radius: 0.5rem;

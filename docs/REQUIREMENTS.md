@@ -125,8 +125,8 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
   directory, not the gallery, so the front page tile of a gallery and the subgallery tile of the same
   directory inside another gallery show the same cover. It is stored by content hash, so it survives
   renames and moves. If that image is gone, or none was chosen, the first image is used.
-- The Originals tab has a floating "Top" / "Bottom" bar at the right edge that fades in when the pointer
-  is near it (always visible on touch screens); it needs JavaScript.
+- The Originals tab has a floating "Top" / "Bottom" bar near the bottom right of the window that fades in when the
+  pointer enters the window's right or bottom edge (always visible on touch screens); it needs JavaScript.
 - Image pages have a floating toolbar with "Top", "Bottom", "Filter", the lock icon, "Previous"
   and "Next" (the static site's gallery pages keep "Top" and "Bottom"). It appears when scrolling down and hides when scrolling up, stays
   visible on pages too short to scroll, and needs JavaScript.

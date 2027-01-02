@@ -1,21 +1,18 @@
 "use strict";
 
-// A floating Top/Bottom bar that fades in when the pointer is near it.
+// A floating Top/Bottom bar that fades in when the pointer is at the right or bottom edge of the window.
 (() => {
   const bar = document.querySelector(".jumpbar");
   if (!bar) return;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const REACH = 120; // pixels around the bar that wake it
+  const EDGE = 100; // pixels of the right and bottom edges that wake the bar
 
   window.addEventListener(
     "mousemove",
     (event) => {
-      const box = bar.getBoundingClientRect();
       const near =
-        event.clientX > box.left - REACH &&
-        event.clientX < box.right + REACH &&
-        event.clientY > box.top - REACH &&
-        event.clientY < box.bottom + REACH;
+        event.clientX > window.innerWidth - EDGE ||
+        event.clientY > window.innerHeight - EDGE;
       bar.classList.toggle("near", near);
     },
     { passive: true },
