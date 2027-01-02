@@ -813,9 +813,9 @@ dialog {
   --bar-gap: 2.5rem;
   position: fixed;
   top: calc(0.75rem + 1em);
-  /* Back out the padding so the first label and the lock icon line up with the content's edges. */
-  left: max(0px, calc(var(--column-edge) - 1.25rem));
-  right: max(0px, calc(var(--column-edge) - 1.25rem - 1px));
+  /* Mostly back out the padding, so the first label and the lock icon sit just inside the content's edges. */
+  left: max(0px, calc(var(--column-edge) - 0.25rem));
+  right: max(0px, calc(var(--column-edge) - 0.25rem - 1px));
   z-index: 10;
   display: flex;
   flex-wrap: wrap;
