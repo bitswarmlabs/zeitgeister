@@ -754,6 +754,85 @@ dialog {
   opacity: 1;
 }
 
+.lightbox .player {
+  position: relative;
+  display: block;
+}
+
+.lightbox .player video {
+  display: block;
+  max-width: 100vw;
+  max-height: calc(100vh - 3rem);
+  max-height: calc(100dvh - 3rem);
+  cursor: pointer;
+}
+
+.lightbox .player:fullscreen {
+  display: grid;
+  place-items: center;
+  background: #000;
+  max-height: none;
+}
+
+.lightbox .player:fullscreen video {
+  max-width: 100vw;
+  max-height: 100vh;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Our video controls: shown while paused or when the pointer or focus is on the player. */
+.vcontrols {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.5rem 0.75rem 0.6rem;
+  background: linear-gradient(transparent, #000b);
+  color: #fff;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.player:hover .vcontrols,
+.player:focus-within .vcontrols,
+.player.paused .vcontrols {
+  opacity: 1;
+}
+
+.vcontrols button {
+  display: flex;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.vcontrols button:hover,
+.vcontrols button:focus-visible {
+  background: #fff3;
+}
+
+/* Lit when looping is on. */
+.vcontrols .v-loop[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+}
+
+.vcontrols .v-seek {
+  flex: 1;
+  min-width: 4rem;
+  accent-color: #fff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lightbox .stage {
     transition: none;
@@ -793,21 +872,6 @@ dialog {
 .lightbox .close {
   top: 1rem;
   right: 1rem;
-}
-
-.lightbox .loop {
-  top: 1rem;
-  right: 4.5rem;
-}
-
-.lightbox .loop[hidden] {
-  display: none;
-}
-
-/* Lit when looping is on. */
-.lightbox .loop[aria-pressed="true"] {
-  background: #fff;
-  color: #000;
 }
 
 .lightbox .previous,
