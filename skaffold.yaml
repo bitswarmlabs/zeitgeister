@@ -11,20 +11,20 @@ build:
         dockerfile: Dockerfile
       sync:
         infer:
-        - '**/*.html'
-        - '**/*.css'
-        - '**/*.js'
-        - '**/*.png'
-        - '**/*.jpg'
-        - '**/*.jpeg'
-        - '**/*.gif'
-        - '**/*.svg'
-        - '**/*.webp'
-        - '**/*.mp4'
-        - '**/*.mov'
-        - '**/*.avi'
-        - '**/*.mkv'
-        - '**/*.webm'
+        - 'src/**/*.html'
+        - 'src/**/*.css'
+        - 'src/**/*.js'
+        - 'src/**/*.png'
+        - 'src/**/*.jpg'
+        - 'src/**/*.jpeg'
+        - 'src/**/*.gif'
+        - 'src/**/*.svg'
+        - 'src/**/*.webp'
+        - 'src/**/*.mp4'
+        - 'src/**/*.mov'
+        - 'src/**/*.avi'
+        - 'src/**/*.mkv'
+        - 'src/**/*.webm'
 
 manifests:
   helm:
