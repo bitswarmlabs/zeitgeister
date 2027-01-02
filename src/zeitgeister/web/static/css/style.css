@@ -17,7 +17,7 @@ body {
 main {
   grid-column: 2;
   min-width: 0;
-  padding-block: 2rem;
+  padding-block: 2rem 10em;
 }
 
 h1,
