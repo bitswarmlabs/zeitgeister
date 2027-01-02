@@ -7,7 +7,6 @@
 {% if not static_site %}{% include "partials/viewbar.html" %}{% endif %}
 {% include "partials/breadcrumb.html" %}
 <h1>{{ heading }}</h1>
-{% if not empty and slideshow_url %}<p><a class="start-slideshow" href="{{ slideshow_url }}">Start slideshow</a></p>{% endif %}
 <nav class="tabs" aria-label="View">
   {% for name, label in [('thumbnails', 'Thumbnails'), ('originals', 'Originals')] %}
   <a href="{{ tab_url(name) }}"{% if tab == name %} aria-current="page"{% endif %}>{{ label }}</a>

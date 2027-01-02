@@ -464,14 +464,6 @@ dialog .actions {
   }
 }
 
-.start-slideshow {
-  display: inline-block;
-  padding: 0.35rem 0.9rem;
-  border: 1px solid currentcolor;
-  border-radius: 0.4rem;
-  text-decoration: none;
-}
-
 .lightbox {
   width: 100vw;
   height: 100vh;
@@ -591,14 +583,63 @@ dialog .actions {
   font-size: 0.85em;
 }
 
+.glyph {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+
+.glyph.filled {
+  fill: currentColor;
+}
+
+/* Floating bars use the opposite of the page's colours: dark over light, light over dark. */
+.viewbar,
+.jumpbar {
+  --bar-bg: #000000cc;
+  --bar-fg: #f2f2f2;
+  background: var(--bar-bg);
+  color: var(--bar-fg);
+  backdrop-filter: blur(6px);
+}
+
+@media (prefers-color-scheme: dark) {
+  .viewbar,
+  .jumpbar {
+    --bar-bg: #ffffffcc;
+    --bar-fg: #1a1a1a;
+  }
+}
+
 .viewbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 1rem;
-  margin: 0 0 1rem;
-  padding: 0.35rem 0.5rem;
-  border-bottom: 1px solid #8884;
+  padding: 0.4rem 0.75rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.viewbar.near,
+.viewbar:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.viewbar a {
+  color: inherit;
 }
 
 .viewbar form {
@@ -616,43 +657,54 @@ dialog .actions {
   opacity: 0.6;
 }
 
-.viewbar .icon,
+.icon,
 .viewbar .lock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   min-width: 2rem;
-  padding: 0.2rem 0.35rem;
-  font-size: 1.1rem;
+  padding: 0.3rem 0.4rem;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
   line-height: 1;
+  text-decoration: none;
   background: none;
   border: 1px solid transparent;
-  border-radius: 0.25rem;
+  border-radius: 0.3rem;
   cursor: pointer;
 }
 
-.viewbar .icon:hover:not(:disabled) {
-  background: #8882;
-}
-
-.viewbar .icon.on {
+.icon:hover:not(:disabled),
+.viewbar .lock:hover {
   background: #8883;
-  border-color: #8886;
 }
 
-.viewbar .icon:disabled {
+.icon.on {
+  background: #8884;
+  border-color: #8888;
+}
+
+.icon:disabled {
   cursor: default;
   opacity: 0.4;
 }
 
-.viewbar .lock {
+.viewbar .start-slideshow {
   margin-left: auto;
+}
+
+.viewbar .lock {
+  margin-left: 0;
 }
 
 .viewbar .rendered {
-  margin-left: auto;
   font-size: 0.85rem;
 }
 
-.viewbar .rendered + .lock {
-  margin-left: 0;
+.viewbar .static-status {
+  font-size: 0.85rem;
 }
 
 .jumpbar {
@@ -661,10 +713,9 @@ dialog .actions {
   bottom: 1rem;
   z-index: 5;
   display: flex;
-  gap: 0.5rem;
-  padding: 0.5rem;
+  gap: 0.25rem;
+  padding: 0.35rem;
   border-radius: 0.5rem;
-  background: #000c;
   opacity: 0;
   transition: opacity 0.2s;
 }
@@ -674,17 +725,20 @@ dialog .actions {
   opacity: 1;
 }
 
-.jumpbar button {
-  cursor: pointer;
-}
-
 @media (hover: none) {
+  .viewbar,
   .jumpbar {
     opacity: 1;
+    pointer-events: auto;
+  }
+
+  .viewbar {
+    position: static;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .viewbar,
   .jumpbar {
     transition: none;
   }

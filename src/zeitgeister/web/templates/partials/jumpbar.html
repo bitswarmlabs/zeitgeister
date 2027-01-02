@@ -1,6 +1,7 @@
+{% from "partials/icons.html" import icon %}
 <nav class="jumpbar" aria-label="Page navigation">
-  <button type="button" data-scroll="top" aria-label="Scroll to top">Top</button>
-  <button type="button" data-scroll="bottom" aria-label="Scroll to bottom">Bottom</button>
+  <button type="button" class="icon" data-scroll="top" title="Top" aria-label="Scroll to top">{{ icon('to-top') }}</button>
+  <button type="button" class="icon" data-scroll="bottom" title="Bottom" aria-label="Scroll to bottom">{{ icon('to-bottom') }}</button>
 </nav>
 <script src="{{ url_for('static', filename='js/jumpbar.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/rating-reveal.js') }}" defer></script>

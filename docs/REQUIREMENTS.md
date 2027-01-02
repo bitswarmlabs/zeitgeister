@@ -26,7 +26,7 @@ Decide these before building the features that depend on them:
 
 ## Slideshow Features
 
-"Start slideshow" appears at the top of every gallery page, and "Slideshow" in the image page toolbar.
+The slideshow (play) icon sits in the gallery toolbar, and "Slideshow" in the image page toolbar.
 It opens a full-screen Ken Burns slideshow that hides all other UI.
 
 - Plays the files the page lists (for a `recursive` gallery, the directory and everything beneath it; otherwise only
@@ -94,10 +94,10 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
 - Hiding is stored by content hash and is the same for every user. Hidden files are left out of pages,
   slideshows, the static site and the "N of M" count, unless the toolbar's "Show hidden" is on
   (sticky like the other filter settings); they then appear dimmed with a "Show" menu item.
-- The Thumbnails and Originals tabs have a toolbar at the top of the page (not floating) made of icon
+- The Thumbnails and Originals tabs have a toolbar anchored to the top of the window that fades in quickly while the pointer is in the top quarter and fades out when it leaves (translucent, light over dark pages and dark over light; always shown on touch screens; needs JavaScript). It is made of icon
   buttons: stars for the minimum rating, flags for only/hide flagged, an eye for hidden files; icons
   to sort by filename, rating or flagged, and an arrow for descending; "Reset" and the lock/unlock
-  icon, which has a "view rendered" link beside it (new window) while the gallery is locked. Each is a plain form button, so it works without JavaScript. Ties are in filename order. The
+  icon, and the slideshow (play) button; the lock has a "view rendered" link beside it (new window) while the gallery is locked. Each is a plain form button, so it works without JavaScript. Ties are in filename order. The
   default shows everything by filename. A filename search is stored but has no control yet.
 - Filter and sort settings are per gallery, stored in the database and apply to all its directories,
   both tabs, pagination and image-page previous/next. Subdirectory tiles are not filtered or
@@ -126,7 +126,7 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
   directory, not the gallery, so the front page tile of a gallery and the subgallery tile of the same
   directory inside another gallery show the same cover. It is stored by content hash, so it survives
   renames and moves. If that image is gone, or none was chosen, the first image is used.
-- The Originals tab has a floating "Top" / "Bottom" bar near the bottom right of the window that fades in when the
+- The Originals tab has a floating Top / Bottom icon bar (same translucent inverse style and custom monochrome icon set as the toolbar) near the bottom right of the window that fades in when the
   pointer enters the window's right or bottom edge (always visible on touch screens); it needs JavaScript.
 - Image pages have a floating toolbar with "Top", "Bottom", "Filter", the lock icon, "Previous"
   and "Next" (the static site's gallery pages keep "Top" and "Bottom"). It appears when scrolling down and hides when scrolling up, stays
