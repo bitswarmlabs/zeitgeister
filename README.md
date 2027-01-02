@@ -25,6 +25,21 @@ zeitgeister run   # needs a config.yaml to set database_url and data_dir
 
 See [Configuration](docs/USAGE.md#configuration) for a `config.yaml` example.
 
+### Or: Kubernetes with Skaffold
+
+Needs a local Kubernetes cluster that can use locally built images (for example Rancher Desktop with the moby engine), plus [Skaffold](https://skaffold.dev).
+
+```sh
+mkdir -p data
+cp run/values-dev.yaml run/values-local.yaml   # git-ignored; edit galleries and the hostPath
+set -a && source .env && set +a                # optional: SKAFFOLD_KUBE_CONTEXT, SKAFFOLD_NAMESPACE, ...
+skaffold dev -p local                          # builds, deploys, watches and redeploys on changes
+```
+
+In `run/values-local.yaml`, list your galleries under `config:` (paths must be under `/galleries`) and point the
+`galleries` volume's `hostPath.path` at a directory of media on your machine. Then open <http://localhost:8080>.
+See [Kubernetes with Skaffold](docs/USAGE.md#kubernetes-with-skaffold) for details.
+
 ## Status
 
 The documentation describes the target application. Not all of it exists yet.
