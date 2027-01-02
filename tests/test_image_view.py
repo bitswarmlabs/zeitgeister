@@ -109,7 +109,7 @@ def test_image_urls_and_directory_routes(client, photos):
     assert redirected.status_code == 308
     assert redirected.location == "/Photos/trip/?page=2"
     for url in ("/Photos/trip/", "/Photos/trip/index.html", "/Photos/index.html"):
-        assert '<ul class="grid' in client.get(url).text
+        assert '<ol class="grid' in client.get(url).text
 
     for url in (
         "/Nope/a.png",

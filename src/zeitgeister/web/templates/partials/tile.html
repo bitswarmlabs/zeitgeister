@@ -1,5 +1,6 @@
-{% macro tile(url, label, cover, badge=none, full=none, kind=none, count=none) %}
-<li class="tile">
+{# `position` is the enclosing loop, giving the item its first/last/even/odd classes. #}
+{% macro tile(url, label, cover, badge=none, full=none, kind=none, count=none, id=none, position=none) %}
+<li class="tile{% if position %}{{ ' first' if position.first }}{{ ' last' if position.last }} {{ 'odd' if position.index is odd else 'even' }}{% endif %}"{% if id %} id="{{ id }}"{% endif %}>
   <a href="{{ url }}"{% if full %} data-full="{{ full }}" data-kind="{{ kind }}"{% endif %}>
     {% if cover %}
     <img class="thumb" loading="lazy" alt="{{ label }}" src="{{ url_for('media.thumbnail', sha256=cover.sha256, v=thumbnail_version) }}">

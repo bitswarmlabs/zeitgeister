@@ -15,7 +15,7 @@ from zeitgeister.thumbnails import ThumbnailService
 from zeitgeister.web.auth import current_user_id
 from zeitgeister.web.image import register_image_routes
 from zeitgeister.web.lock import register_lock_routes
-from zeitgeister.web.markdown import render_markdown, utc_minute
+from zeitgeister.web.markdown import dom_id, render_markdown, utc_minute
 from zeitgeister.web.marks import register_mark_routes
 from zeitgeister.web.media import media_blueprint
 from zeitgeister.web.metrics import register_metrics
@@ -63,6 +63,7 @@ def create_app(
     app.register_blueprint(media_blueprint(storage, thumbnails))
     app.jinja_env.filters["markdown"] = render_markdown
     app.jinja_env.filters["utc_minute"] = utc_minute
+    app.jinja_env.filters["dom_id"] = dom_id
     app.jinja_env.globals.update(
         site_name=config.name,
         thumbnail_version=thumbnails.version,

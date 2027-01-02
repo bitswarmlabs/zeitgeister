@@ -158,6 +158,14 @@ Theme-level settings should be available to specify the minimum and maximum dime
 
 ## Theming and Styling
 
+Current layout and type (baseline, see `.github/prompts/08-theming.md` for the full design): the page
+is three columns, with outer spacer columns that absorb extra width and shrink to zero, and content in
+the centre. Titles (`h1` site/gallery/subgallery, `h2` root Sections) use a geometric, lowercase, tight
+Bauhaus-style stack with no web fonts. Thumbnails and Originals are `<ol><li>` lists; each `li` has a
+unique content-derived `id` and `first`/`last`/`odd`/`even` classes. Thumbnails are fixed-width and
+left-justified with even gaps; originals are left-justified with more vertical than horizontal
+padding, and video players are centred.
+
 This should support a simple theming system that allows for easy customization of the gallery's appearance.  Theming should be applied to the entire gallery, including the front page, gallery view, subgallery view, and image view.  Theming should be applied via CSS and should support both light and dark modes.  
 
 This should come shipped with a default theme, but should also allow for easy customization by the user.  The user should be able to create their own themes and apply them to the gallery.  The user should also be able to switch between themes at runtime.

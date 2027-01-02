@@ -6,13 +6,13 @@
 {% for section, galleries in sections %}
 <section class="section">
   {% if sections|length > 1 %}<h2>{{ section.name }}</h2>{% endif %}
-  <ul class="grid">
+  <ol class="grid">
     {% for gallery, cover, count in galleries %}
-    {% call tile(url_for('gallery', gallery=gallery.name), gallery.title, cover, count=count) %}
+    {% call tile(url_for('gallery', gallery=gallery.name), gallery.title, cover, count=count, id=gallery.name|dom_id('gallery'), position=loop) %}
       {% if gallery.teaser %}<div class="teaser">{{ gallery.teaser|markdown }}</div>{% endif %}
     {% endcall %}
     {% endfor %}
-  </ul>
+  </ol>
 </section>
 {% else %}
 <p>No galleries configured.</p>

@@ -1,17 +1,51 @@
 :root {
   color-scheme: light dark;
   --tile: 14rem;
+  --page-max: 84rem; /* widest the centre column gets */
+  --font-body: "Avenir Next", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  --font-title: Futura, "Century Gothic", "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
 }
 
+/* Three columns: the outer two are spacers that take whatever the centre doesn't, down to zero. */
 body {
-  margin: 2rem;
-  font-family: system-ui, sans-serif;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--page-max)) minmax(0, 1fr);
+  margin: 0;
+  font-family: var(--font-body);
 }
 
+main {
+  grid-column: 2;
+  min-width: 0;
+  padding-block: 2rem;
+}
+
+h1,
+h2 {
+  font-family: var(--font-title);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-transform: lowercase;
+}
+
+h1 {
+  margin: 1.5rem 0 1rem;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+}
+
+h2 {
+  margin: 2.5rem 0 1rem;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+
+/* Evenly spaced, fixed-size tiles, packed from the left. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(var(--tile), 100%), 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, min(var(--tile), 100%));
+  justify-content: start;
+  gap: 1.25rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -99,6 +133,10 @@ footer {
   height: auto;
 }
 
+.viewer video {
+  margin-inline: auto;
+}
+
 .details {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -132,12 +170,28 @@ footer {
 }
 
 .originals {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .originals li {
-  margin-bottom: 2rem;
+  padding: 2.5rem 0.5rem;
+}
+
+/* Video players, unlike photos, sit in the middle of the column. */
+.originals li.video {
+  text-align: center;
+}
+
+.originals li.video .caption {
+  text-align: center;
+}
+
+.originals li.video .details {
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: left;
 }
 
 .originals .frame {

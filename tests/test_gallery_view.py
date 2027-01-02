@@ -370,3 +370,27 @@ def test_metrics_are_served_only_at_their_path(client, photos):
     assert "zeitgeister_http_requests_total{endpoint=" in response.text
     assert 'zeitgeister_gallery_media_files{gallery="Photos"} 1.0' in response.text
     assert exposed.get("/").status_code == 404
+
+
+def test_indexes_are_ordered_lists_with_ids_and_position_classes(client, photos):
+    for name, color in (("a.png", "red"), ("b.png", "blue")):
+        picture(photos / name, color)
+    client.get("/Photos/")
+
+    for url in ("/Photos/", "/Photos/originals.html"):
+        page = client.get(url).text
+        items = [
+            (m[1] or m[2], m[0] or m[3])
+            for m in re.findall(
+                r'<li class="([^"]*)" id="(media-[^"]+)"|<li id="(media-[^"]+)" class="([^"]*)"',
+                page,
+            )
+        ]
+        assert len(items) == 2
+        assert len({item_id for item_id, _ in items}) == 2
+        classes = [set(c.split()) for _, c in items]
+        assert {"first", "odd"} <= classes[0]
+        assert {"last", "even"} <= classes[1]
+    assert (
+        "<ul" not in client.get("/Photos/").text.split("<main>")[1].split("<footer")[0]
+    )
