@@ -27,7 +27,6 @@
   }).observe(document.body);
 
   const dialog = document.querySelector("#filter");
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   toolbar.addEventListener("click", (event) => {
     if (event.target.closest("[data-open-filter]") && dialog) {
       dialog.querySelector("form").reset(); // drop edits that were cancelled
@@ -38,7 +37,7 @@
     if (!button) return;
     window.scrollTo({
       top: button.dataset.scroll === "top" ? 0 : document.body.scrollHeight,
-      behavior: reduced.matches ? "auto" : "smooth",
+      behavior: "instant",
     });
   });
 })();
