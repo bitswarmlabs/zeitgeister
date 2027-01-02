@@ -905,9 +905,23 @@ dialog {
 }
 
 .lightbox .item-menu {
-  opacity: 1;
+  opacity: 0;
+  transition: opacity 0.2s;
   top: 0.5rem;
   right: 0.5rem;
+}
+
+/* Shown only with the pointer in the top or right quarter of the window (lightbox.js), or while open. */
+.lightbox.near-edge .item-menu,
+.lightbox .item-menu:focus-within,
+.lightbox .item-menu:has(details[open]) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .lightbox .item-menu {
+    opacity: 1;
+  }
 }
 
 .count {

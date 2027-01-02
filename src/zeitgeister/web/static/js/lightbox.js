@@ -128,6 +128,14 @@
     dialog.showModal();
   });
 
+  dialog.addEventListener("pointermove", (event) => {
+    dialog.classList.toggle(
+      "near-edge",
+      event.clientY < innerHeight * 0.25 || event.clientX > innerWidth * 0.75,
+    );
+  });
+  dialog.addEventListener("pointerleave", () => dialog.classList.remove("near-edge"));
+
   previous.addEventListener("click", () => step(-1));
   next.addEventListener("click", () => step(1));
   dialog.querySelector(".close").addEventListener("click", () => dialog.close());
