@@ -1,5 +1,7 @@
+{% from "partials/icons.html" import icon %}
 {% macro menu(gallery, item, mark, here, is_cover=false, has_cover=false) %}
 {% set locked = is_locked(gallery) %}
+{% if mark.hidden %}<span class="hidden-mark" title="Hidden">{{ icon('eye-off') }}</span>{% endif %}
 <div class="marks item-menu" data-key="{{ item.path }}" data-flagged="{{ 'true' if mark.flagged else 'false' }}" data-hidden="{{ 'true' if mark.hidden else 'false' }}">
   <details class="more">
     <summary aria-label="More actions" title="More actions">&hellip;</summary>

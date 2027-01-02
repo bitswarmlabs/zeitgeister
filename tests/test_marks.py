@@ -278,6 +278,7 @@ def test_hiding_is_for_everyone_and_shown_on_request(client, storage):
     shown = client.get("/Photos/").text
     assert names(shown) == ["a.png", "b.png"]
     assert 'data-hidden="true"' in shown
+    assert "hidden-mark" in shown and "hidden-mark" not in page
     assert ">Show</button>" in shown
 
     client.post("/_hide/Photos/b.png", data={"hidden": "0"})

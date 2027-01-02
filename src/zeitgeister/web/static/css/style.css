@@ -430,8 +430,33 @@ footer {
   outline-offset: -3px;
 }
 
-.tile:has(.marks[data-hidden="true"]) .thumb {
-  opacity: 0.35;
+.hidden-mark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.tile .hidden-mark {
+  bottom: auto;
+  aspect-ratio: 1;
+}
+
+.hidden-mark .glyph {
+  box-sizing: content-box;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0.5rem;
+  border-radius: 50%;
+  background: #0008;
+  color: #fff;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .item-menu {
