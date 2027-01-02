@@ -96,7 +96,7 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
   (sticky like the other filter settings); they then appear dimmed with a "Show" menu item.
 - The Thumbnails and Originals tabs have a floating, rounded toolbar inset from the top of the window. It fades in
   progressively as the pointer moves into the top 30% of the window (fully visible near the top) and fades out
-  again as it moves away. It is translucent, light over dark pages and dark over light; always shown on touch
+  again as it moves away; if the pointer leaves the window through the top edge it stays fully shown. It is translucent, light over dark pages and dark over light; always shown on touch
   screens; needs JavaScript. Left to right, two labelled sections: **Show** has a flag toggle (only flagged), an
   eye toggle (show hidden files), and the minimum-rating selector (an "All" reset and five small stars, solid
   up to the chosen rating); **Sort by** has icons for Date added, Date modified, Star rating and Alphabetically,
@@ -133,7 +133,7 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
   renames and moves. If that image is gone, or none was chosen, the first image is used.
 - The Originals tab has a floating Top / Bottom icon bar (same translucent inverse style and custom monochrome icon set as the toolbar) rounded and inset near the bottom right of the window. It fades in
   progressively as the pointer moves into the bottom 30% of the window (or the last 100px at the right edge) and
-  fades out as it moves away (always visible on touch screens); it needs JavaScript.
+  fades out as it moves away; leaving the window through the bottom or right edge keeps it fully shown (always visible on touch screens); it needs JavaScript.
 - Image pages have a floating toolbar with "Top", "Bottom", "Filter", the lock icon, "Previous"
   and "Next" (the static site's gallery pages keep "Top" and "Bottom"). It appears when scrolling down and hides when scrolling up, stays
   visible on pages too short to scroll, and needs JavaScript.

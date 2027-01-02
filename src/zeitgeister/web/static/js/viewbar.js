@@ -19,5 +19,6 @@
     },
     { passive: true },
   );
-  document.addEventListener("mouseleave", () => reveal(0));
+  // Leaving through the top edge keeps the bar fully shown; any other exit hides it.
+  document.addEventListener("mouseleave", (event) => reveal(event.clientY <= 0 ? 1 : 0));
 })();

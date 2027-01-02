@@ -26,7 +26,12 @@
     },
     { passive: true },
   );
-  document.addEventListener("mouseleave", () => reveal(0));
+  // Leaving through the bottom or right edge keeps the bar fully shown; any other exit hides it.
+  document.addEventListener("mouseleave", (event) =>
+    reveal(
+      event.clientY >= window.innerHeight || event.clientX >= window.innerWidth ? 1 : 0,
+    ),
+  );
 
   bar.addEventListener("click", (event) => {
     const button = event.target.closest("[data-scroll]");
