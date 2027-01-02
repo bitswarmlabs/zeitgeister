@@ -120,7 +120,7 @@ def create_app(
                 originals=originals,
                 page_argument=request.args.get("page", "1"),
                 report=report,
-                covers=storage.covers(gallery),
+                covers=storage.ensure_covers(gallery),
             ),
         )
 

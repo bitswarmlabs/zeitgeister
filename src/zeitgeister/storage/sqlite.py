@@ -1,4 +1,5 @@
 import logging
+import random
 from collections.abc import Collection, Sequence
 from dataclasses import asdict, fields
 from datetime import datetime
@@ -78,6 +79,16 @@ def _engine(url: str, *, foreign_keys: bool) -> Engine:
         connection.exec_driver_sql(options.get("sqlite_begin", "BEGIN"))
 
     return engine
+
+
+def _images_by_directory(rows) -> dict[str, set[str]]:
+    """Content hashes of the images at or beneath each directory, "" being the root."""
+    beneath: dict[str, set[str]] = {}
+    for file_path, sha256 in rows:
+        parts = file_path.split("/")[:-1]
+        for depth in range(len(parts) + 1):
+            beneath.setdefault("/".join(parts[:depth]), set()).add(sha256)
+    return beneath
 
 
 class SqliteStorage(Storage):
@@ -367,8 +378,74 @@ class SqliteStorage(Storage):
                 if row.path == root or row.path.startswith(f"{root}/")
             }
 
+    def ensure_covers(self, gallery: str) -> dict[str, str]:
+        """Covers by directory, picking one at random wherever there is none usable.
+
+        A directory has no usable cover when none was chosen, or the chosen image was
+        deleted. The pick is stored, so it stays put.
+        """
+        chosen = self.covers(gallery)
+        with Session(self.engine) as session:
+            root = session.scalar(
+                select(GalleryRecord.path).where(
+                    GalleryRecord.name == gallery, GalleryRecord.active
+                )
+            )
+            rows = session.execute(
+                self._present_media(gallery)
+                .where(Media.type == MediaKind.IMAGE.value)
+                .with_only_columns(Media.file_path, Media.sha256)
+            ).all()
+        if root is None:
+            return chosen
+        beneath = _images_by_directory(rows)
+        picks = {
+            directory: random.choice(sorted(hashes))
+            for directory, hashes in beneath.items()
+            if chosen.get(directory) not in hashes
+        }
+        if picks:
+            self._store_covers(root, picks)
+            chosen.update(picks)
+        return chosen
+
+    def _store_covers(self, root: str, covers: dict[str, str]) -> None:
+        root = root.rstrip("/")
+        engine = self.engine.execution_options(sqlite_begin="BEGIN IMMEDIATE")
+        with Session(engine) as session, session.begin():
+            for directory, sha256 in covers.items():
+                session.merge(
+                    DirectoryCover(
+                        path=f"{root}/{directory}" if directory else root,
+                        cover_sha256=sha256,
+                    )
+                )
+
+    def clear_cover(self, gallery: str, subdir: str = "") -> bool:
+        """Drop the chosen cover of a directory for another, picked at random."""
+        before = self.covers(gallery).get(subdir)
+        with Session(self.engine) as session:
+            root = session.scalar(
+                select(GalleryRecord.path).where(
+                    GalleryRecord.name == gallery, GalleryRecord.active
+                )
+            )
+            rows = session.execute(
+                self._present_media(gallery)
+                .where(Media.type == MediaKind.IMAGE.value)
+                .with_only_columns(Media.file_path, Media.sha256)
+            ).all()
+        if root is None:
+            return False
+        hashes = _images_by_directory(rows).get(subdir, set())
+        others = hashes - {before} if before else hashes
+        if not hashes:
+            return False
+        self._store_covers(root, {subdir: random.choice(sorted(others or hashes))})
+        return True
+
     def get_cover(self, gallery: str, subdir: str = "") -> MediaItem | None:
-        chosen = self.covers(gallery).get(subdir)
+        chosen = self.ensure_covers(gallery).get(subdir)
         scope = ScanScope(subdir, recursive=True)
         images = [
             item

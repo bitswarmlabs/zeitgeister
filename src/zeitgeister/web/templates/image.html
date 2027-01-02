@@ -36,7 +36,10 @@
 
 {% if item.kind == 'image' and not static_site %}
 {% if is_cover %}
-<p class="cover">This is the cover</p>
+<form class="cover" method="post" action="{{ url_for('uncover', gallery=gallery.name, file=item.path) }}">
+  <p>This is the cover</p>
+  <button type="submit"{% if is_locked(gallery.name) %} disabled{% endif %}>Remove cover photo</button>
+</form>
 {% else %}
 <form class="cover" method="post" action="{{ url_for('cover', gallery=gallery.name, file=item.path) }}">
   <button type="submit"{% if is_locked(gallery.name) %} disabled{% endif %}>Make Cover</button>

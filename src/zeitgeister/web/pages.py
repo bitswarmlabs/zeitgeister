@@ -122,6 +122,7 @@ def directory_context(
         "page": page,
         "report": report,
         "marks": marks,
+        "covers": covers or {},
         "unmarked": Mark(),
         "settings": settings,
         "shown": len(shown),

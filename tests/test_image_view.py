@@ -71,7 +71,7 @@ def test_storage_details_and_cover(client, photos, storage):
     ]
 
     blue = storage.find_media("Photos", "b.png").sha256
-    assert storage.get_cover("Photos").path == "a.png"
+    assert storage.get_cover("Photos").path in {"a.png", "b.png"}
     assert not storage.set_cover("Photos", video.sha256)
     assert not storage.set_cover("Photos", "0" * 64)
     assert not storage.set_cover("Nope", blue)
@@ -222,6 +222,7 @@ def test_cover_belongs_to_directory_shared_by_galleries(
     scan(client, "/Photos/", "/Photos/sub/", "/Sub/")
 
     blue = storage.find_media("Sub", "b.png").sha256
+    assert client.post("/_cover/Photos/top.png").status_code == 303
     assert client.post("/_cover/Photos/sub/b.png").status_code == 303
 
     assert f"/_thumb/{blue}" in client.get("/Photos/").text
@@ -230,3 +231,32 @@ def test_cover_belongs_to_directory_shared_by_galleries(
     front = client.get("/").text
     assert front.count(f"/_thumb/{blue}") == 1
     assert storage.get_cover("Photos").path != "sub/b.png"
+
+
+def test_missing_covers_are_picked_at_random_and_kept(client, photos, storage):
+    for name in ("a.png", "sub/b.png", "sub/c.png"):
+        picture(photos / name, "red" if name == "a.png" else "blue")
+    (photos / "sub/c.png").write_bytes((photos / "sub/c.png").read_bytes() + b"x")
+    scan(client, "/Photos/", "/Photos/sub/")
+
+    covers = storage.ensure_covers("Photos")
+
+    assert set(covers) == {"", "sub"}
+    assert storage.ensure_covers("Photos") == covers
+    assert storage.get_cover("Photos", "sub").path.startswith("sub/")
+
+
+def test_deleted_or_removed_cover_is_replaced(client, photos, storage):
+    picture(photos / "a.png", "red")
+    picture(photos / "b.png", "blue")
+    scan(client)
+    chosen = storage.find_media("Photos", "a.png")
+    assert storage.set_cover("Photos", chosen.sha256)
+
+    assert client.post("/_uncover/Photos/a.png").status_code == 303
+    assert storage.get_cover("Photos").path == "b.png"  # not the one just removed
+
+    assert storage.set_cover("Photos", storage.find_media("Photos", "b.png").sha256)
+    (photos / "b.png").unlink()
+    scan(client)
+    assert storage.get_cover("Photos").path == "a.png"

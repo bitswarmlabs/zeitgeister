@@ -177,7 +177,7 @@ class StaticSiteBuilder:
         marks = self.storage.marks(name, scope, ADMIN_USER_ID)
         settings = self.storage.get_view_settings(name, ADMIN_USER_ID)
         shown = visible_media(media, marks, settings)
-        covers = self.storage.covers(name)
+        covers = self.storage.ensure_covers(name)
         slideshow = effective_slideshow(self.config.slideshow, gallery)
         play = options.slideshow
 

@@ -10,7 +10,7 @@
     url_for('media.original', gallery=gallery.name, file=item.path),
     item.kind,
   ) %}
-    {% if not static_site %}{{ menu(gallery.name, item, marks.get(item.sha256, unmarked), here) }}{% endif %}
+    {% if not static_site %}{{ menu(gallery.name, item, marks.get(item.sha256, unmarked), here, covers.get(item.path.rpartition('/')[0]) == item.sha256) }}{% endif %}
   {% endcall %}
   {% endfor %}
 </ul>

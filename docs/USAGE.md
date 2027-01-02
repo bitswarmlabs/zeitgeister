@@ -60,7 +60,8 @@ thumbnails:
 - The `ZEITGEISTER_HOST` environment variable changes the default `webserver.host`. The Docker image
   sets it to `0.0.0.0`.
 - `data_dir` holds generated files and defaults to `/data`. Set it when running outside a container.
-- `thumbnails` sets the maximum size in pixels and the WebP quality (1–100). These settings will move
+- `thumbnails` sets the maximum size in pixels and the WebP quality (1–100). Wide or tall images are
+  generated with their short side at the limit (long side at most twice it), so tile crops stay sharp. These settings will move
   into the theme once themes exist.
 - `database_url` must be a SQLite file URL and defaults to `sqlite:////data/zeitgeister.db`
   (four slashes for an absolute path, three for a relative one). Set it when running outside a container.

@@ -79,8 +79,7 @@ def register_image_routes(
             ),
         )
 
-    @app.post("/_cover/<gallery>/<path:file>")
-    def cover(gallery: str, file: str) -> Response:
+    def change_cover(gallery: str, file: str, remove: bool) -> Response:
         reject_cross_site()
         if gallery not in active_galleries():
             abort(404)
@@ -91,7 +90,11 @@ def register_image_routes(
         if item.kind is not MediaKind.IMAGE:
             abort(400)
         directory = item.path.rpartition("/")[0]
-        if not storage.set_cover(gallery, item.sha256, directory):
+        if remove:
+            changed = storage.clear_cover(gallery, directory)
+        else:
+            changed = storage.set_cover(gallery, item.sha256, directory)
+        if not changed:
             abort(404)
         # Any gallery showing this directory, and the front page, use the new cover.
         root = str(active_galleries()[gallery].path)
@@ -108,3 +111,11 @@ def register_image_routes(
         if not is_local_path(target):
             target = url_for("image", gallery=gallery, file=file)
         return redirect(target, 303)
+
+    @app.post("/_cover/<gallery>/<path:file>")
+    def cover(gallery: str, file: str) -> Response:
+        return change_cover(gallery, file, remove=False)
+
+    @app.post("/_uncover/<gallery>/<path:file>")
+    def uncover(gallery: str, file: str) -> Response:
+        return change_cover(gallery, file, remove=True)

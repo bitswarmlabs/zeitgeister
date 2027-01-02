@@ -112,6 +112,14 @@ class Storage(ABC):
         """Chosen cover hashes of the gallery's directories, by path relative to its root."""
 
     @abstractmethod
+    def ensure_covers(self, gallery: str) -> dict[str, str]:
+        """Covers by directory; a directory without a usable one gets a random image."""
+
+    @abstractmethod
+    def clear_cover(self, gallery: str, subdir: str = "") -> bool:
+        """Replace a directory's chosen cover with another image picked at random."""
+
+    @abstractmethod
     def get_cover(self, gallery: str, subdir: str = "") -> MediaItem | None:
         """A directory's chosen cover if still a present image, else its first image."""
 

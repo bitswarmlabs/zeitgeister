@@ -40,6 +40,7 @@
 - `/healthz` - returns 200 while the server is running (used by the Docker healthcheck)
 - `/_media/<gallery>/<path>` - an original image or video
 - `/_thumb/<sha256>.webp` - a thumbnail
+- `POST /_uncover/<gallery>/<file>` - replace the directory's cover with another image picked at random
 
 The `/_rate`, `/_flag`, `/_hide` and `/_view` endpoints take form data. With `Accept: application/json` they
 return the saved values as JSON; otherwise they redirect (303) to the local path in `next`, or to the
