@@ -111,6 +111,13 @@ class ScanService:
         )
         for warning in result.warnings:
             logger.warning("%s: %s", gallery.name, warning)
+        logger.log(
+            logging.INFO if counts.changed else logging.DEBUG,
+            "%s: indexed %s: %s",
+            gallery.name,
+            result.scope.subdir or "/",
+            counts,
+        )
         return ScanReport(
             scope=result.scope,
             counts=counts,

@@ -117,6 +117,9 @@ the host, `./data/cache` with the local profile).
 - "Delete from source" deletes the source file, then the cached copy.
 - With `enabled: false` and a `dir` set, everything in `dir` is deleted at startup; keep `dir` dedicated to the cache.
 - The cache is separate from the static export output.
+- Logging (`--log-level`, Helm `logLevel`): `DEBUG` logs each file copied in and whether each requested file was
+  served from the cache or the source; `INFO` logs successful cache updates and index changes; `WARNING` logs a
+  cache being cleared because it is disabled; `ERROR` logs real problems such as permission or disk-space failures.
 
 ## Themes and colour filters
 

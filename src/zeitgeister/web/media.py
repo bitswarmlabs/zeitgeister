@@ -1,5 +1,6 @@
 """Serve original files and thumbnails. Only indexed files are ever opened."""
 
+import logging
 import re
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from zeitgeister.cache import MediaCache
 from zeitgeister.storage import Storage
 from zeitgeister.thumbnails import ThumbnailError, ThumbnailService
 
+logger = logging.getLogger(__name__)
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -34,7 +36,14 @@ def media_blueprint(
         root = next(g.path for g in storage.list_galleries() if g.name == gallery)
         path = _inside(root, item.path)
         if cache:
-            path = cache.lookup(root, item.path) or path
+            cached = cache.lookup(root, item.path)
+            logger.debug(
+                "%s/%s: serving from the %s",
+                gallery,
+                item.path,
+                "cache" if cached else "source",
+            )
+            path = cached or path
         try:
             response = send_file(path, mimetype=item.mime_type, conditional=True)
         except OSError:
@@ -53,7 +62,13 @@ def media_blueprint(
         try:
             original = _inside(*source)
             if cache:
-                original = cache.lookup(*source) or original
+                cached = cache.lookup(*source)
+                logger.debug(
+                    "thumbnail %s: reading the original from the %s",
+                    sha256[:12],
+                    "cache" if cached else "source",
+                )
+                original = cached or original
             path = thumbnails.ensure(sha256, original)
         except ThumbnailError:
             abort(404)

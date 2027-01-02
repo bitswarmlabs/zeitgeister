@@ -132,3 +132,38 @@ def test_cache_config_is_validated(tmp_path, config_yaml, cache):
     )
     with pytest.raises(ConfigError, match="cache"):
         load_config(config_yaml)
+
+
+def test_cache_operations_are_logged_at_the_right_levels(cached, caplog):
+    _, client, photos, cache = cached
+    picture(photos / "a.png")
+    with caplog.at_level("DEBUG", logger="zeitgeister"):
+        client.get("/Photos/")
+        client.get("/_media/Photos/a.png")
+    levels = {(r.levelname, r.getMessage()) for r in caplog.records}
+    size = (cache / "a.png").stat().st_size
+    assert ("DEBUG", f"Photos: copied a.png into the cache ({size} bytes)") in levels
+    assert any(r == "INFO" and "cache updated: copied 1" in m for r, m in levels)
+    assert any("serving from the cache" in m for _, m in levels)
+    (cache / "a.png").unlink()
+    caplog.clear()
+    with caplog.at_level("DEBUG", logger="zeitgeister"):
+        client.get("/_media/Photos/a.png")
+    assert any("serving from the source" in r.getMessage() for r in caplog.records)
+
+
+def test_clearing_a_disabled_cache_warns(tmp_path, config_yaml, make_app, caplog):
+    cache = tmp_path / "cache"
+    (cache / "Photos").mkdir(parents=True)
+    (cache / "Photos/a.png").write_bytes(b"old")
+    config_yaml.write_text(
+        config_yaml.read_text(encoding="utf-8")
+        + f"cache:\n  enabled: false\n  dir: {cache}\n",
+        encoding="utf-8",
+    )
+    with caplog.at_level("INFO", logger="zeitgeister"):
+        make_app(config_yaml)
+    assert any(
+        r.levelname == "WARNING" and "cache is disabled" in r.getMessage()
+        for r in caplog.records
+    )

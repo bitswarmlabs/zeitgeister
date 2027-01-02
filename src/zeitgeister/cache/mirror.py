@@ -5,9 +5,11 @@ files missing from the cache are copied (modification times kept), files whose s
 removed. Files already cached are never copied again. The source is only ever read.
 """
 
+import errno
 import logging
 import os
 import shutil
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
@@ -19,6 +21,20 @@ if TYPE_CHECKING:
     from zeitgeister.scanning.scanner import ScanResult
 
 logger = logging.getLogger(__name__)
+
+# Failures that need an operator: the cache cannot be written, as opposed to a file that just vanished.
+_ENVIRONMENT_ERRORS = {
+    errno.EACCES,
+    errno.EPERM,
+    errno.EROFS,
+    errno.ENOSPC,
+    errno.EDQUOT,
+    errno.EIO,
+}
+
+
+def _describe(exc: OSError) -> str:
+    return f"{exc.strerror or exc} (errno {exc.errno})"
 
 
 @dataclass(frozen=True)
@@ -51,7 +67,11 @@ class MediaCache:
 
     def resolve(self, root: Path, relative: str) -> Path:
         """Where to read a file from: the cache when it holds it, else the source."""
-        return self.lookup(root, relative) or Path(root) / relative
+        cached = self.lookup(root, relative)
+        logger.debug(
+            "reading %s from the %s", relative, "cache" if cached else "source"
+        )
+        return cached or Path(root) / relative
 
     def sync(self, gallery: Gallery, result: ScanResult) -> CacheReport:
         """Mirror the files a scan found into the cache, and drop cached files that are gone."""
@@ -59,6 +79,7 @@ class MediaCache:
             return self._sync(gallery, result)
 
     def _sync(self, gallery: Gallery, result: ScanResult) -> CacheReport:
+        started = time.monotonic()
         base = self._gallery_dir(gallery.name)
         source = Path(gallery.path)
         copied = present = removed = errors = 0
@@ -70,9 +91,26 @@ class MediaCache:
             try:
                 self._copy(source / file.path, target)
                 copied += 1
+                logger.debug(
+                    "%s: copied %s into the cache (%d bytes)",
+                    gallery.name,
+                    file.path,
+                    file.size,
+                )
             except OSError as exc:
                 errors += 1
-                logger.warning("%s: cannot cache %s: %s", gallery.name, file.path, exc)
+                level = (
+                    logging.ERROR
+                    if exc.errno in _ENVIRONMENT_ERRORS
+                    else logging.WARNING
+                )
+                logger.log(
+                    level,
+                    "%s: cannot cache %s: %s",
+                    gallery.name,
+                    file.path,
+                    _describe(exc),
+                )
 
         # An unreadable directory says nothing about what it holds, so leave its cache alone.
         if "" not in result.unreadable_dirs and result.found:
@@ -80,13 +118,25 @@ class MediaCache:
             removed = self._prune(
                 base, result.scope.subdir, keep, result.unreadable_dirs
             )
-        if copied or removed or errors:
-            logger.info(
-                "%s: cache copied %d, removed %d, errors %d",
+        took = time.monotonic() - started
+        if errors:
+            logger.error(
+                "%s: cache updated with problems: copied %d, removed %d, %d failed (%.1fs)",
                 gallery.name,
                 copied,
                 removed,
                 errors,
+                took,
+            )
+        else:
+            logger.log(
+                logging.INFO if copied or removed else logging.DEBUG,
+                "%s: cache updated: copied %d, removed %d, already cached %d (%.1fs)",
+                gallery.name,
+                copied,
+                removed,
+                present,
+                took,
             )
         return CacheReport(copied, present, removed, errors)
 
@@ -121,8 +171,11 @@ class MediaCache:
                         try:
                             (Path(directory) / name).unlink()
                             removed += 1
+                            logger.debug("removed %s from the cache", path)
                         except OSError as exc:
-                            logger.warning("cannot remove cached %s: %s", path, exc)
+                            logger.error(
+                                "cannot remove cached %s: %s", path, _describe(exc)
+                            )
             if Path(directory) != base:
                 try:
                     Path(directory).rmdir()  # only succeeds when empty
@@ -135,15 +188,26 @@ class MediaCache:
         if not self.directory.is_dir():
             return
         with self._lock:
-            for child in self.directory.iterdir():
+            children = list(self.directory.iterdir())
+            if not children:
+                return
+            logger.warning(
+                "cache is disabled: clearing %d entries from %s",
+                len(children),
+                self.directory,
+            )
+            failed = 0
+            for child in children:
                 try:
                     if child.is_dir() and not child.is_symlink():
                         shutil.rmtree(child)
                     else:
                         child.unlink()
                 except OSError as exc:
-                    logger.warning("cannot clear cached %s: %s", child, exc)
-            logger.info("cache disabled: cleared %s", self.directory)
+                    failed += 1
+                    logger.error("cannot clear cached %s: %s", child, _describe(exc))
+            if not failed:
+                logger.warning("cache cleared: %s is now empty", self.directory)
 
     def remove(self, gallery: str, relative: str) -> None:
         """Delete a file's cached copy, and the directories that leaves empty."""
@@ -153,11 +217,19 @@ class MediaCache:
             return
         with self._lock:
             try:
+                existed = target.exists()
                 target.unlink(missing_ok=True)
+                if existed:
+                    logger.info("%s: removed %s from the cache", gallery, relative)
                 parent = target.parent
                 while parent != base and parent.is_relative_to(base):
                     parent.rmdir()
                     parent = parent.parent
             except OSError as exc:
                 if target.exists():
-                    logger.warning("cannot remove cached %s: %s", relative, exc)
+                    logger.error(
+                        "%s: cannot remove cached %s: %s",
+                        gallery,
+                        relative,
+                        _describe(exc),
+                    )
