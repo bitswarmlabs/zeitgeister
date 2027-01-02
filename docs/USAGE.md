@@ -95,6 +95,29 @@ thumbnails:
 
 Slideshow settings are described under [Slideshow Features](REQUIREMENTS.md#slideshow-features).
 
+## Media cache
+
+For gallery `path` directories on a slow device, `cache` keeps a local mirror of the media:
+
+```yaml
+cache:
+  enabled: false   # true: mirror media into `dir` and serve from there
+  dir: /cache      # outside every gallery path and `static.output_dir`
+```
+
+With the Helm chart, set `cache.enabled` and `cache.dir` in `values.yaml` (top level, beside `config`); the chart
+renders them into `config.yaml` and mounts `cache.volume` (default an `emptyDir`; use a PVC to keep it long-term)
+at `cache.dir`.
+
+- Each scan of a gallery's source (page views, the refresh button, `zeitgeister build`) first does what
+  `rsync -av --delete <path>/ <dir>/<gallery>/` would, for media files only: files missing from the cache are
+  copied (modification times kept) and cached files whose source is gone are removed. A file already cached is
+  never copied again, even if the source changed. An unreadable source never empties the cache.
+- Original files, thumbnails, hashing and the static export read the cache first and fall back to `path`.
+- "Delete from source" deletes the source file, then the cached copy.
+- With `enabled: false` and a `dir` set, everything in `dir` is deleted at startup; keep `dir` dedicated to the cache.
+- The cache is separate from the static export output.
+
 ## Themes and colour filters
 
 The lower-left toolbar also has a five-position **size slider**. On Thumbnails, position 3 is the default tile

@@ -167,7 +167,7 @@ def build(
     _prepare_database(config)
     unreadable = []
     with _storage(config) as storage:
-        scans = ScanService(storage)
+        scans = ScanService(storage, cache=config.media_cache())
         galleries = storage.list_galleries()
         if not galleries:
             click.echo("No galleries configured")

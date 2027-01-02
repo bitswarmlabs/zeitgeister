@@ -8,6 +8,7 @@ from typing import Any
 
 from flask import Flask
 
+from zeitgeister.cache import MediaCache
 from zeitgeister.config import Config
 from zeitgeister.static_site.links import (
     ASSETS,
@@ -45,11 +46,13 @@ class StaticApp(Flask):
         thumbnails: ThumbnailService,
         *,
         media: str,
+        cache: MediaCache | None = None,
     ) -> None:
         super().__init__("zeitgeister.web")
         self.storage = storage
         self.thumbnails = thumbnails
         self.media_mode = media
+        self.cache = cache
         self.roots = {gallery.name: gallery.path for gallery in config.galleries}
         self.page = "index.html"
         self.owner = ""
@@ -101,6 +104,13 @@ class StaticApp(Flask):
             target = page_path(endpoint, values)
         return relative_url(self.page, target)
 
+    def _find(self, root: Path, relative: str) -> Path | None:
+        """A file inside a gallery root, preferring the cached copy."""
+        source = _resolve(root, relative)
+        if source is not None and self.cache:
+            return self.cache.lookup(root, relative) or source
+        return source
+
     def _thumbnail(self, sha256: str) -> str:
         if sha256 not in self._thumbnail_paths:
             self._thumbnail_paths[sha256] = self._make_thumbnail(sha256)
@@ -113,7 +123,7 @@ class StaticApp(Flask):
 
     def _make_thumbnail(self, sha256: str) -> Path | None:
         source = self.storage.find_image_source(sha256)
-        original = _resolve(*source) if source else None
+        original = self._find(*source) if source else None
         if original is None:
             self.warnings.append(f"no readable image for thumbnail {sha256[:12]}")
             return None
@@ -129,7 +139,7 @@ class StaticApp(Flask):
             if item is not None and item.kind.value == "image":
                 return self._thumbnail(item.sha256)
             return PLACEHOLDER
-        path = _resolve(self.roots[gallery], file)
+        path = self._find(self.roots[gallery], file)
         if path is None:
             self.warnings.append(f"{gallery}/{file}: file is missing or unreadable")
             return PLACEHOLDER

@@ -68,7 +68,8 @@ def create_app(
     app = Flask(__name__)
     app.config["ZEITGEISTER_CONFIG"] = config
     scanner = FilesystemScanner()
-    scans = _RebuildingScans(storage, scanner)
+    cache = config.media_cache()
+    scans = _RebuildingScans(storage, scanner, cache)
     rebuilder = Rebuilder(
         StaticSiteBuilder(config, storage, fetch=fetch or download),
         storage,
@@ -77,7 +78,7 @@ def create_app(
     scans.on_change = rebuilder.schedule
     app.extensions["zeitgeister_rebuilder"] = rebuilder
     thumbnails = ThumbnailService(config.data_dir, **config.thumbnails.model_dump())
-    app.register_blueprint(media_blueprint(storage, thumbnails))
+    app.register_blueprint(media_blueprint(storage, thumbnails, cache))
     app.jinja_env.filters["markdown"] = render_markdown
     app.jinja_env.filters["utc_minute"] = utc_minute
     app.jinja_env.filters["dom_id"] = dom_id
@@ -103,7 +104,7 @@ def create_app(
         )
 
     register_metrics(app, storage)
-    refresher = IndexRefresher(storage, scans, thumbnails)
+    refresher = IndexRefresher(storage, scans, thumbnails, cache)
     app.extensions["zeitgeister_refresher"] = refresher
 
     def active_galleries() -> dict[str, Gallery]:
@@ -183,6 +184,8 @@ def create_app(
         if not target.is_relative_to(root) or not target.is_file():
             abort(404)
         target.unlink()
+        if cache:
+            cache.remove(gallery, item.path)
         for other in active_galleries().values():
             if target.is_relative_to(other.path.resolve()):
                 scans.scan(other)

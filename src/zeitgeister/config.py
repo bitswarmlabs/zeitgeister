@@ -14,6 +14,7 @@ from pydantic import (
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
+from zeitgeister.cache import MediaCache
 from zeitgeister.models import (
     DEFAULT_SECTION,
     Gallery,
@@ -71,6 +72,11 @@ class StaticConfig(Model):
     rebuild_delay_seconds: float = Field(default=5.0, ge=0, strict=True)
 
 
+class CacheConfig(Model):
+    enabled: StrictBool = False
+    dir: Path | None = None  # required when enabled
+
+
 class Config(Model):
     name: NonEmptyStr = "My Galleries"
     webserver: WebserverConfig = Field(default_factory=WebserverConfig)
@@ -81,6 +87,7 @@ class Config(Model):
     slideshow: SlideshowConfig = SlideshowConfig()
     thumbnails: ThumbnailConfig = ThumbnailConfig()
     static: StaticConfig = StaticConfig()
+    cache: CacheConfig = CacheConfig()
 
     @property
     def static_output_dir(self) -> Path:
@@ -193,6 +200,34 @@ class Config(Model):
                         f"{key} must not be inside gallery {gallery.name!r}"
                     )
         return self
+
+    @model_validator(mode="after")
+    def _cache_is_separate(self) -> Self:
+        if self.cache.dir is None:
+            if self.cache.enabled:
+                raise ValueError("cache.dir is required when cache.enabled is true")
+            return self
+        directory = self.cache.dir.resolve()
+        for gallery in self.galleries:
+            root = gallery.path.resolve()
+            if directory.is_relative_to(root) or root.is_relative_to(directory):
+                raise ValueError(
+                    f"cache.dir must not contain or be inside gallery {gallery.name!r}"
+                )
+        site = self.static_output_dir.resolve()
+        if directory.is_relative_to(site) or site.is_relative_to(directory):
+            raise ValueError("cache.dir must not overlap static.output_dir")
+        return self
+
+    def media_cache(self) -> MediaCache | None:
+        """The media cache, or None when caching is off (then anything left in its directory is cleared)."""
+        if self.cache.dir is None:
+            return None
+        cache = MediaCache(self.cache.dir, self.galleries)
+        if self.cache.enabled:
+            return cache
+        cache.clear()
+        return None
 
 
 def effective_slideshow(defaults: SlideshowConfig, gallery: Gallery) -> SlideshowConfig:

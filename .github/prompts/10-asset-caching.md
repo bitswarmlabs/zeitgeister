@@ -37,7 +37,10 @@ cache:
 - The chart mounts a volume at `cache.dir` (a PVC or `emptyDir`, keep it an option; a PVC is the point
   of a long-lived cache). Add it to `charts/zeitgeister`, and to `run/values-local.yaml`-style values
   as a commented example. Local (non-Kubernetes) runs set `cache:` in `config.yaml`.
-- Disabled by default; with it off, behaviour is exactly as before.
+- Disabled by default; with it off, behaviour is exactly as before, except that anything left in `cache.dir`
+  (a cache that was switched off) is deleted at startup, so the directory must be dedicated to the cache.
+  The overlap validation applies whenever `dir` is set, before anything is deleted. A chart `cache.volume`
+  stays mounted while disabled so that a persistent volume can be emptied.
 
 ## Behaviour
 

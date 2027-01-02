@@ -208,6 +208,13 @@ no flash of unfiltered content, and exposed through a small JSON API. The app is
 preferences are global. Specified in `.github/prompts/09-user-preferences.md`.
 
 
+## Media cache
+
+Implemented per `.github/prompts/10-asset-caching.md`; see [Media cache](USAGE.md#media-cache). Gallery sources on
+slow devices are mirrored into `cache.dir` (Helm `cache.enabled`/`cache.dir`) on every scan and refresh and served
+from there first; deleting from source also deletes the cached copy, and disabling the cache empties the directory.
+The cache is separate from the static export.
+
 ## Static page generation and caching
 
 The static export is implemented; see [Static export](USAGE.md#static-export). The original notes follow.

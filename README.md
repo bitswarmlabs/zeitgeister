@@ -50,6 +50,7 @@ The documentation describes the target application. Not all of it exists yet.
 | Media scanning, `display_name` | done |
 | Front-page gallery selection, gallery and subgallery views, thumbnails, serving original files | done |
 | Thumbnails and Originals tabs | done |
+| Media cache for slow sources (`cache.enabled`) | done |
 | Breadcrumbs, pagination, `teaser`, `body`, `max_per_page` | done |
 | Image and video view, "Make Cover", floating toolbar (top, bottom, previous, next) | done |
 | Video poster frames | not started |
@@ -78,7 +79,6 @@ Planned, not started:
   (new and changed files uploaded, removed ones deleted), for example as a step after a static rebuild.
 - **Server-side user preferences** (`09-user-preferences`), which this builds on.
 - **Video poster frames and durations** (`07-video-posters`).
-- **Local media cache** for slow source directories (`10-asset-caching`).
 
 Known gaps in what exists:
 

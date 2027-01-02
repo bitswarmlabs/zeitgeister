@@ -12,6 +12,19 @@ config:
   data_dir: /data
   galleries: [ ]
 
+# Local mirror of the gallery source directories, for sources on slow devices. When enabled, media is
+# copied into `dir` on every scan and refresh, and served from there. When disabled, whatever is left in
+# `dir` is deleted. `dir` is rendered into config.yaml as `cache:` and mounted from `volume`.
+cache:
+  enabled: false
+  dir: /cache
+  # Any Kubernetes volume source; an emptyDir is lost when the pod goes. For a long-lived cache use e.g.
+  # A volume set here stays mounted when caching is disabled, so the disabled cache can be emptied.
+  # volume:
+  #   persistentVolumeClaim:
+  #     claimName: zeitgeister-cache
+  volume: {}
+
 # This will set the replicaset count more information can be found here: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
 replicaCount: 1
 

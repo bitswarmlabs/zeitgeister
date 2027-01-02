@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from concurrent.futures import Future, ThreadPoolExecutor
 from threading import Lock
 
+from zeitgeister.cache import MediaCache
 from zeitgeister.models import Gallery
 from zeitgeister.scanning import ScanService
 from zeitgeister.storage import Storage
@@ -17,8 +18,13 @@ class IndexRefresher:
     """Runs one gallery at a time on a worker thread, skipping ones already queued."""
 
     def __init__(
-        self, storage: Storage, scans: ScanService, thumbnails: ThumbnailService
+        self,
+        storage: Storage,
+        scans: ScanService,
+        thumbnails: ThumbnailService,
+        cache: MediaCache | None = None,
     ) -> None:
+        self.cache = cache
         self.storage = storage
         self.scans = scans
         self.thumbnails = thumbnails
@@ -69,6 +75,9 @@ class IndexRefresher:
                 continue
             root, path = source
             try:
-                self.thumbnails.ensure(sha256, root / path)
+                self.thumbnails.ensure(
+                    sha256,
+                    self.cache.resolve(root, path) if self.cache else root / path,
+                )
             except ThumbnailError:
                 continue  # already logged

@@ -111,6 +111,15 @@ They relate as `galleries.id = media.gid`, and `media.mid = images.mid` when `me
   the other galleries, if a gallery root can't be read.
 
 
+## Media cache
+
+`zeitgeister.cache.MediaCache` (no Flask imports) mirrors each gallery to `<cache.dir>/<gallery>/` when
+`cache.enabled` is true. `ScanService` syncs it with each scan result before hashing (copy missing files through a
+temporary name, remove files whose source is gone, never prune when the source is unreadable), and
+`MediaCache.resolve/lookup` gives the cached path for `/_media`, thumbnails, the refresher and the static exporter,
+which fall back to the source path. `/_delete` removes the cached copy after the source file. When caching is off,
+`Config.media_cache()` clears the directory.
+
 ## Database
 
 SQLite, accessed through SQLAlchemy. `run` and `build` apply pending migrations and then sync the

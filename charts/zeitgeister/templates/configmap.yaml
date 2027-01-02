@@ -1,4 +1,5 @@
 {{- with .Values.config }}
+{{- $cache := dict "enabled" $.Values.cache.enabled "dir" $.Values.cache.dir }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -7,5 +8,5 @@ metadata:
     {{- include "zeitgeister.labels" $ | nindent 4 }}
 data:
   config.yaml: |
-    {{- toYaml . | nindent 4 }}
+    {{- toYaml (merge (dict "cache" $cache) .) | nindent 4 }}
 {{- end }}

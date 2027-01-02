@@ -9,6 +9,7 @@ from threading import Lock
 
 from PIL import Image
 
+from zeitgeister.cache import CacheReport, MediaCache
 from zeitgeister.models import (
     ContentInfo,
     Gallery,
@@ -32,6 +33,7 @@ class ScanReport:
     warnings: tuple[ScanWarning, ...] = ()
     found: bool = True
     root_unreadable: bool = False
+    cache: CacheReport | None = None
 
     @property
     def changed(self) -> bool:
@@ -62,8 +64,14 @@ def _read(path: Path, file: ScannedFile) -> ContentInfo:
 
 
 class ScanService:
-    def __init__(self, storage: Storage, scanner: Scanner | None = None) -> None:
+    def __init__(
+        self,
+        storage: Storage,
+        scanner: Scanner | None = None,
+        cache: MediaCache | None = None,
+    ) -> None:
         self.storage = storage
+        self.cache = cache
         self.scanner = scanner or FilesystemScanner()
         self._locks: defaultdict[str, Lock] = defaultdict(Lock)
 
@@ -73,6 +81,7 @@ class ScanService:
 
     def _scan(self, gallery: Gallery, subdir: str) -> ScanReport:
         result = self.scanner.scan(gallery, subdir)
+        cached = self.cache.sync(gallery, result) if self.cache else None
         known = self.storage.media_stats(gallery.name, result.scope)
 
         hashed: dict[str, ContentInfo] = {}
@@ -80,7 +89,12 @@ class ScanService:
             if known.get(file.path) == (file.size, file.mtime_ns):
                 continue
             try:
-                hashed[file.path] = _read(Path(gallery.path) / file.path, file)
+                path = (
+                    self.cache.resolve(gallery.path, file.path)
+                    if self.cache
+                    else Path(gallery.path) / file.path
+                )
+                hashed[file.path] = _read(path, file)
             except OSError as exc:
                 result.skipped.add(file.path)
                 result.warnings.append(
@@ -103,4 +117,5 @@ class ScanService:
             warnings=tuple(result.warnings),
             found=result.found,
             root_unreadable="" in result.unreadable_dirs,
+            cache=cached,
         )

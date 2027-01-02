@@ -125,7 +125,13 @@ class StaticSiteBuilder:
         if options.clean:
             self._delete(output, old, set(old.entries))
             old = Manifest()
-        app = StaticApp(self.config, self.storage, self.thumbnails, media=options.media)
+        app = StaticApp(
+            self.config,
+            self.storage,
+            self.thumbnails,
+            media=options.media,
+            cache=self.config.media_cache(),
+        )
         result = BuildResult()
         failed: set[str] = set()
         pages: dict[str, tuple[bytes, set[str]]] = {}

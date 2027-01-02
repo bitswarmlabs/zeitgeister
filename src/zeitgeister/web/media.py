@@ -5,6 +5,7 @@ from pathlib import Path
 
 from flask import Blueprint, Response, abort, send_file
 
+from zeitgeister.cache import MediaCache
 from zeitgeister.storage import Storage
 from zeitgeister.thumbnails import ThumbnailError, ThumbnailService
 
@@ -20,7 +21,9 @@ def _inside(root: Path, relative: str) -> Path:
     return target
 
 
-def media_blueprint(storage: Storage, thumbnails: ThumbnailService) -> Blueprint:
+def media_blueprint(
+    storage: Storage, thumbnails: ThumbnailService, cache: MediaCache | None = None
+) -> Blueprint:
     blueprint = Blueprint("media", __name__)
 
     @blueprint.get("/_media/<gallery>/<path:file>")
@@ -29,10 +32,11 @@ def media_blueprint(storage: Storage, thumbnails: ThumbnailService) -> Blueprint
         if item is None:
             abort(404)
         root = next(g.path for g in storage.list_galleries() if g.name == gallery)
+        path = _inside(root, item.path)
+        if cache:
+            path = cache.lookup(root, item.path) or path
         try:
-            response = send_file(
-                _inside(root, item.path), mimetype=item.mime_type, conditional=True
-            )
+            response = send_file(path, mimetype=item.mime_type, conditional=True)
         except OSError:
             abort(404)
         response.cache_control.no_cache = True
@@ -47,7 +51,10 @@ def media_blueprint(storage: Storage, thumbnails: ThumbnailService) -> Blueprint
         if source is None:
             abort(404)
         try:
-            path = thumbnails.ensure(sha256, _inside(*source))
+            original = _inside(*source)
+            if cache:
+                original = cache.lookup(*source) or original
+            path = thumbnails.ensure(sha256, original)
         except ThumbnailError:
             abort(404)
         # send_file would resolve a relative data_dir against the package.

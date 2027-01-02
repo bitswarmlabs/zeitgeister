@@ -78,4 +78,4 @@ When a prompt run (including any `.github/prompts/` step) modifies files, commit
 
 - Project SDK: the interpreter at `.venv/bin/python`. Mark `src/` as Sources Root and `tests/` as Test Sources Root.
 - `.idea/`, `*.iml`, `.venv/` are git-ignored; do not commit IDE files.
-- Prompts in `.github/prompts/` are numbered build steps; `00`–`07-static-site` are already implemented.
+- Prompts in `.github/prompts/` are numbered build steps; `00`–`08` and `10-asset-caching` are already implemented.

@@ -17,7 +17,7 @@ spec:
       annotations:
         {{- if .Values.config }}
         # subPath mounts don't refresh, so roll the pod when the config changes.
-        checksum/config: {{ toYaml .Values.config | sha256sum }}
+        checksum/config: {{ toYaml (dict "config" .Values.config "cache" (dict "enabled" .Values.cache.enabled "dir" .Values.cache.dir)) | sha256sum }}
         {{- end }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
@@ -83,7 +83,7 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- if or .Values.config .Values.volumeMounts }}
+          {{- if or .Values.config .Values.volumeMounts .Values.cache.enabled }}
           volumeMounts:
             {{- if .Values.config }}
             - name: config
@@ -91,16 +91,24 @@ spec:
               subPath: config.yaml
               readOnly: true
             {{- end }}
+            {{- if or .Values.cache.enabled .Values.cache.volume }}
+            - name: cache
+              mountPath: {{ .Values.cache.dir }}
+            {{- end }}
             {{- with .Values.volumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
           {{- end }}
-      {{- if or .Values.config .Values.volumes }}
+      {{- if or .Values.config .Values.volumes .Values.cache.enabled }}
       volumes:
         {{- if .Values.config }}
         - name: config
           configMap:
             name: {{ include "zeitgeister.fullname" . }}
+        {{- end }}
+        {{- if or .Values.cache.enabled .Values.cache.volume }}
+        - name: cache
+          {{- toYaml (default (dict "emptyDir" (dict)) .Values.cache.volume) | nindent 10 }}
         {{- end }}
         {{- with .Values.volumes }}
         {{- toYaml . | nindent 8 }}
