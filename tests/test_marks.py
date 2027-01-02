@@ -5,7 +5,14 @@ import pytest
 from PIL import Image
 
 from zeitgeister.config import load_config
-from zeitgeister.models import Mark, MediaItem, MediaKind, ScanScope, ViewSettings
+from zeitgeister.models import (
+    Mark,
+    MediaDetails,
+    MediaItem,
+    MediaKind,
+    ScanScope,
+    ViewSettings,
+)
 from zeitgeister.storage import SqliteStorage
 from zeitgeister.web.listing import ordered_files
 
@@ -125,6 +132,35 @@ def test_ordered_files(settings, expected):
     result = ordered_files(items, marks, settings)
 
     assert [entry.path.removeprefix("dir/") for entry in result] == expected
+
+
+@pytest.mark.parametrize(
+    ("sort", "descending", "expected"),
+    [
+        ("modified", False, ["b", "a", "c"]),
+        ("modified", True, ["c", "a", "b"]),
+        ("added", False, ["c", "b", "a"]),
+        ("added", True, ["a", "b", "c"]),
+    ],
+)
+def test_ordered_files_by_date(sort, descending, expected):
+    def details(name, modified, added):
+        return MediaDetails(
+            name, MediaKind.IMAGE, "image/png", name, 1, modified, added_at=added
+        )
+
+    items = [details("a", 20, 3.0), details("b", 10, 2.0), details("c", 30, 1.0)]
+
+    result = ordered_files(items, {}, ViewSettings(sort=sort, descending=descending))
+
+    assert [entry.path for entry in result] == expected
+
+
+def test_date_sorts_are_sticky_choices(client):
+    for sort, label in (("added", "Date added"), ("modified", "Date modified")):
+        assert client.post("/_view/Photos", data={"sort": sort}).status_code < 400
+        page = client.get("/Photos/").text
+        assert f'aria-label="{label}" aria-pressed="true"' in page
 
 
 def test_write_endpoints(client, storage):

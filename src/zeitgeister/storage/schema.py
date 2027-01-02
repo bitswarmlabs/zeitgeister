@@ -177,7 +177,9 @@ class ViewSetting(Base):
         UniqueConstraint("user_id", "gallery_id"),
         CheckConstraint("min_rating BETWEEN 0 AND 5", name="min_rating_range"),
         CheckConstraint("flagged IN ('any', 'only', 'hide')", name="flagged"),
-        CheckConstraint("sort IN ('name', 'rating', 'flagged')", name="sort"),
+        CheckConstraint(
+            "sort IN ('name', 'rating', 'flagged', 'added', 'modified')", name="sort"
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

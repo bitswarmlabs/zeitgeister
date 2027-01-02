@@ -30,7 +30,7 @@
 - `POST /_flag/<gallery>/<path>` - flag or unflag a file (`flagged` is `1` or `0`)
 - `POST /_hide/<gallery>/<path>` - hide or show a file for everyone (`hidden` is `1` or `0`)
 - `POST /_view/<gallery>` - save the gallery's filter and sort: `min_rating` (0–5), `flagged`
-  (`any`, `only`, `hide`), `name_contains`, `sort` (`name`, `rating`, `flagged`), `descending`
+  (`any`, `only`, `hide`), `name_contains`, `sort` (`name`, `rating`, `flagged`, `added`, `modified`), `descending`
   (`1` or `0`). `action=reset` restores the defaults. Omitted fields take their defaults.
 - `POST /_lock/<gallery>` (`locked=1|0`) - lock or unlock a gallery's static rendering
 - `GET /_static/<gallery>` - static rendering state of a gallery
@@ -143,6 +143,8 @@ Rolling it back unhides everything.
 
 Migration `0009` adds `sections` and the `gallery_sections` association (a gallery can be in many
 sections). Both are rebuilt from the config on every sync. Rolling it back drops them.
+
+Migration `0010` lets `view_settings.sort` also be `added` or `modified` (the table is rebuilt to change its CHECK). Rolling it back turns those choices into `name`.
 
 Migrations use Alembic and each one runs in a transaction. The schema `user_version` starts at 1
 and rises by one per migration (a rollback lowers it). It is recorded in each `migrations` row and

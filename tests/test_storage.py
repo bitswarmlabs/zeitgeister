@@ -34,17 +34,17 @@ def storage(tmp_path):
 
 @pytest.fixture
 def next_revision(tmp_path, monkeypatch):
-    """Add a 0010 revision, with the given upgrade body, to a copy of the scripts."""
+    """Add a 0011 revision, with the given upgrade body, to a copy of the scripts."""
 
     def add(body: str) -> None:
         scripts = tmp_path / "migrations"
         shutil.copytree(sqlite_module.MIGRATIONS_DIR, scripts)
-        (scripts / "versions" / "0010_test.py").write_text(
+        (scripts / "versions" / "0011_test.py").write_text(
             '"""test"""\n'
             "import sqlalchemy as sa\n"
             "from alembic import op\n"
-            "revision = '0010'\n"
-            "down_revision = '0009'\n"
+            "revision = '0011'\n"
+            "down_revision = '0010'\n"
             f"def upgrade():\n    {body}\n"
         )
         monkeypatch.setattr(sqlite_module, "MIGRATIONS_DIR", scripts)
@@ -77,7 +77,7 @@ def test_migrations_match_orm_and_seed_users(storage):
 
 def test_journal_records_versions_for_upgrade_and_rollback(storage):
     storage.migrate()  # already current: nothing new is journaled
-    assert storage.current_version() == _pragma_version(storage) == 9
+    assert storage.current_version() == _pragma_version(storage) == 10
 
     storage.rollback("0001")
 
@@ -92,6 +92,8 @@ def test_journal_records_versions_for_upgrade_and_rollback(storage):
         ("upgrade", 7),
         ("upgrade", 8),
         ("upgrade", 9),
+        ("upgrade", 10),
+        ("downgrade", 9),
         ("downgrade", 8),
         ("downgrade", 7),
         ("downgrade", 6),
@@ -220,7 +222,7 @@ def test_pending_migration_increments_version(storage, next_revision):
 
     storage.migrate()
 
-    assert storage.current_version() == _pragma_version(storage) == 10
+    assert storage.current_version() == _pragma_version(storage) == 11
 
 
 def test_failed_migration_is_logged_and_rolled_back(storage, next_revision, caplog):
@@ -228,12 +230,12 @@ def test_failed_migration_is_logged_and_rolled_back(storage, next_revision, capl
         "op.create_table('extra', sa.Column('id', sa.Integer)); op.execute('NOT SQL')"
     )
 
-    with pytest.raises(MigrationError, match="user_version 9"):
+    with pytest.raises(MigrationError, match="user_version 10"):
         storage.migrate()
 
     assert "Migration failed" in caplog.text
     assert not inspect(storage.engine).has_table("extra")
-    assert storage.current_version() == _pragma_version(storage) == 9
+    assert storage.current_version() == _pragma_version(storage) == 10
 
 
 def test_database_newer_than_application_is_refused(
@@ -255,8 +257,19 @@ def test_unversioned_journal_is_backfilled(storage):
 
     storage.migrate()
 
-    assert [e.user_version for e in storage.history()] == [1, 2, 3, 4, 5, 6, 7, 8, 9]
-    assert _pragma_version(storage) == 9
+    assert [e.user_version for e in storage.history()] == [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+    ]
+    assert _pragma_version(storage) == 10
 
 
 def test_failed_migration_leaves_no_partial_schema(tmp_path, monkeypatch):

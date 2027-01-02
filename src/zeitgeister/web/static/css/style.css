@@ -618,23 +618,24 @@ dialog .actions {
 
 .viewbar {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 0.75rem;
+  left: 1rem;
+  right: 1rem;
   z-index: 10;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 1rem;
-  padding: 0.4rem 0.75rem;
+  gap: 0.25rem 2.5rem;
+  padding: 0.4rem 1.25rem;
+  border-radius: 2rem;
+  box-shadow: 0 4px 18px #0003;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.15s;
 }
 
-.viewbar.near,
+/* Opacity follows the pointer (see viewbar.js); keyboard focus always shows the bar. */
 .viewbar:focus-within {
-  opacity: 1;
+  opacity: 1 !important;
   pointer-events: auto;
 }
 
@@ -653,8 +654,34 @@ dialog .actions {
 }
 
 .viewbar .caption {
-  margin-right: 0.25rem;
-  opacity: 0.6;
+  margin-right: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.viewbar .gap {
+  width: 0.9rem;
+}
+
+.viewbar .spacer {
+  margin-left: auto;
+}
+
+.icon.small {
+  min-width: 1.5rem;
+  padding: 0.25rem;
+}
+
+.icon.small .glyph {
+  width: 1rem;
+  height: 1rem;
+}
+
+.icon.text {
+  padding: 0.3rem 0.55rem;
 }
 
 .icon,
@@ -691,10 +718,6 @@ dialog .actions {
   opacity: 0.4;
 }
 
-.viewbar .start-slideshow {
-  margin-left: auto;
-}
-
 .viewbar .lock {
   margin-left: 0;
 }
@@ -714,21 +737,23 @@ dialog .actions {
   z-index: 5;
   display: flex;
   gap: 0.25rem;
-  padding: 0.35rem;
-  border-radius: 0.5rem;
+  margin: 0.75rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 2rem;
+  box-shadow: 0 4px 18px #0003;
   opacity: 0;
-  transition: opacity 0.2s;
+  pointer-events: none;
 }
 
-.jumpbar.near,
 .jumpbar:focus-within {
-  opacity: 1;
+  opacity: 1 !important;
+  pointer-events: auto;
 }
 
 @media (hover: none) {
   .viewbar,
   .jumpbar {
-    opacity: 1;
+    opacity: 1 !important;
     pointer-events: auto;
   }
 
@@ -737,9 +762,3 @@ dialog .actions {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .viewbar,
-  .jumpbar {
-    transition: none;
-  }
-}

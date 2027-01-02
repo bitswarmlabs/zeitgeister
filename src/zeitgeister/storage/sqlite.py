@@ -685,6 +685,7 @@ def _details(row: Media, width: int | None, height: int | None) -> MediaDetails:
         **vars(_item(row)),
         size=row.size,
         mtime_ns=row.mtime_ns,
+        added_at=row.created_at.timestamp(),
         width=width,
         height=height,
     )

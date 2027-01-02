@@ -1,15 +1,23 @@
 "use strict";
 
-// The toolbar floats at the top and fades in while the pointer is in the top quarter of the window.
+// The toolbar floats at the top and fades in the closer the pointer gets, across the top 30% of the window.
 (() => {
   const bar = document.querySelector(".viewbar");
   if (!bar) return;
-  const ZONE = 0.25;
+  const ZONE = 0.3;
+
+  function reveal(amount) {
+    bar.style.opacity = amount.toFixed(2);
+    bar.style.pointerEvents = amount > 0.05 ? "auto" : "none";
+  }
 
   window.addEventListener(
     "mousemove",
-    (event) => bar.classList.toggle("near", event.clientY < window.innerHeight * ZONE),
+    (event) => {
+      const depth = 1 - event.clientY / (window.innerHeight * ZONE);
+      reveal(Math.min(1, Math.max(0, depth)));
+    },
     { passive: true },
   );
-  document.addEventListener("mouseleave", () => bar.classList.remove("near"));
+  document.addEventListener("mouseleave", () => reveal(0));
 })();

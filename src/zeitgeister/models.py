@@ -26,7 +26,7 @@ PAGE_NAMES = frozenset(
 ADMIN_USER_ID = 1
 
 FLAG_FILTERS = ("any", "only", "hide")
-SORT_KEYS = ("name", "rating", "flagged")
+SORT_KEYS = ("name", "rating", "flagged", "added", "modified")
 
 
 @dataclass(frozen=True)
@@ -204,6 +204,7 @@ class MediaItem:
 class MediaDetails(MediaItem):
     size: int
     mtime_ns: int
+    added_at: float = 0.0  # when the file was first indexed, as a timestamp
     width: int | None = None
     height: int | None = None
 

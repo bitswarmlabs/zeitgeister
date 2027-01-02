@@ -64,10 +64,18 @@ def ordered_files(
     if settings.sort != "name":
         # Stable even when reversed, so ties stay in filename order.
         shown.sort(
-            key=lambda item: getattr(mark(item), settings.sort),
+            key=lambda item: _sort_value(item, mark(item), settings.sort),
             reverse=settings.descending,
         )
     return shown
+
+
+def _sort_value(item: MediaItem, mark: Mark, key: str) -> float:
+    if key == "added":
+        return getattr(item, "added_at", 0.0)
+    if key == "modified":
+        return getattr(item, "mtime_ns", 0)
+    return getattr(mark, key)
 
 
 def _name(item: MediaItem) -> str:

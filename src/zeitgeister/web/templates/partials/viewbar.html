@@ -8,7 +8,7 @@
   'show_hidden': 1 if settings.show_hidden else 0,
 } %}
 {# One button per choice: a form carrying every setting, with the changed ones replaced. #}
-{% macro choice(changes, glyph, label, on=false, action='apply') %}
+{% macro choice(changes, glyph, label, on=false, action='apply', text=false, small=false) %}
 {% set values = {} %}
 {% set _ = values.update(current) %}
 {% set _ = values.update(changes) %}
@@ -16,26 +16,31 @@
   <input type="hidden" name="next" value="{{ here }}">
   <input type="hidden" name="name_contains" value="{{ settings.name_contains }}">
   {% for key, value in values.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
-  <button type="submit" name="action" value="{{ action }}" class="icon{{ ' on' if on }}" title="{{ label }}" aria-label="{{ label }}" aria-pressed="{{ 'true' if on else 'false' }}"{% if locked %} disabled{% endif %}>{{ glyph }}</button>
+  <button type="submit" name="action" value="{{ action }}" class="icon{{ ' on' if on }}{{ ' small' if small }}{{ ' text' if text }}" title="{{ label }}" aria-label="{{ label }}" aria-pressed="{{ 'true' if on else 'false' }}"{% if locked %} disabled{% endif %}>{{ glyph }}</button>
 </form>
 {% endmacro %}
 <div class="viewbar" role="toolbar"{% if settings.filtering %} data-filtering{% endif %} aria-label="Filter and sort">
-  <span class="group" role="group" aria-label="Filter">
-    <span class="caption" aria-hidden="true" title="Filter">{{ icon('filter') }}</span>
+  <span class="group" role="group" aria-label="Show">
+    <span class="caption">Show</span>
+    {{ choice({'flagged': 'any' if settings.flagged == 'only' else 'only'}, icon('flag', settings.flagged == 'only'), 'Only flagged', settings.flagged == 'only') }}
+    <span class="gap"></span>
+    {{ choice({'show_hidden': 0 if settings.show_hidden else 1}, icon('eye' if settings.show_hidden else 'eye-off'), 'Hide hidden files' if settings.show_hidden else 'Show hidden files', settings.show_hidden) }}
+    <span class="gap"></span>
+    {{ choice({'min_rating': 0}, 'All', 'Show any rating', settings.min_rating == 0, text=true) }}
     {% for number in range(1, 6) %}
-    {{ choice({'min_rating': 0 if settings.min_rating == number else number}, icon('star', number <= settings.min_rating), 'Show ' ~ number ~ '+ stars' if settings.min_rating != number else 'Show any rating', settings.min_rating == number) }}
+    {{ choice({'min_rating': 0 if settings.min_rating == number else number}, icon('star', number <= settings.min_rating), 'Show ' ~ number ~ '+ stars' if settings.min_rating != number else 'Show any rating', settings.min_rating == number, small=true) }}
     {% endfor %}
-    {{ choice({'flagged': 'any' if settings.flagged == 'only' else 'only'}, icon('flag'), 'Only flagged', settings.flagged == 'only') }}
-    {{ choice({'flagged': 'any' if settings.flagged == 'hide' else 'hide'}, icon('flag-off'), 'Hide flagged', settings.flagged == 'hide') }}
-    {{ choice({'show_hidden': 0 if settings.show_hidden else 1}, icon('eye'), 'Show hidden', settings.show_hidden) }}
   </span>
   <span class="group" role="group" aria-label="Sort by">
-    <span class="caption" aria-hidden="true" title="Sort">{{ icon('sort') }}</span>
-    {{ choice({'sort': 'name'}, icon('name'), 'Sort by filename', settings.sort == 'name') }}
-    {{ choice({'sort': 'rating'}, icon('sort-rating'), 'Sort by rating', settings.sort == 'rating') }}
-    {{ choice({'sort': 'flagged'}, icon('sort-flag'), 'Sort by flagged', settings.sort == 'flagged') }}
-    {{ choice({'descending': 0 if settings.descending else 1}, icon('down' if settings.descending else 'up'), 'Descending' if not settings.descending else 'Ascending', settings.descending) }}
+    <span class="caption">Sort by</span>
+    {{ choice({'sort': 'added'}, icon('added'), 'Date added', settings.sort == 'added') }}
+    {{ choice({'sort': 'modified'}, icon('modified'), 'Date modified', settings.sort == 'modified') }}
+    {{ choice({'sort': 'rating'}, icon('sort-rating'), 'Star rating', settings.sort == 'rating') }}
+    {{ choice({'sort': 'name'}, icon('name'), 'Alphabetically', settings.sort == 'name') }}
+    <span class="gap"></span>
+    {{ choice({'descending': 0 if settings.descending else 1}, icon('down' if settings.descending else 'up'), 'Descending: switch to ascending' if settings.descending else 'Ascending: switch to descending') }}
   </span>
+  <span class="spacer"></span>
   {{ choice({}, icon('reset'), 'Reset filter and sort', false, 'reset') }}
   {% if not empty and slideshow_url %}
   <a class="icon start-slideshow" href="{{ slideshow_url }}" title="Start slideshow" aria-label="Start slideshow">{{ icon('play') }}<span>Slideshow</span></a>

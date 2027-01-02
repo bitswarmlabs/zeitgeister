@@ -1,23 +1,32 @@
 "use strict";
 
-// A floating Top/Bottom bar that fades in when the pointer is at the right or bottom edge of the window.
+// A floating Top/Bottom bar that fades in as the pointer nears the bottom of the window.
 (() => {
   const bar = document.querySelector(".jumpbar");
   if (!bar) return;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const EDGE = 100; // pixels of the right and bottom edges that wake the bar
+  const ZONE = 0.3; // share of the window height, from the bottom, that fades the bar in
+  const EDGE = 100; // pixels at the right edge that also fade it in
+
+  function reveal(amount) {
+    bar.style.opacity = amount.toFixed(2);
+    bar.style.pointerEvents = amount > 0.05 ? "auto" : "none";
+  }
 
   window.addEventListener(
     "mousemove",
     (event) => {
-      const near =
-        event.clientX > window.innerWidth - EDGE ||
-        event.clientY > window.innerHeight - EDGE;
-      bar.classList.toggle("near", near);
+      const fromBottom = window.innerHeight - event.clientY;
+      const fromRight = window.innerWidth - event.clientX;
+      const amount = Math.max(
+        1 - fromBottom / (window.innerHeight * ZONE),
+        1 - fromRight / EDGE,
+      );
+      reveal(Math.min(1, Math.max(0, amount)));
     },
     { passive: true },
   );
-  document.addEventListener("mouseleave", () => bar.classList.remove("near"));
+  document.addEventListener("mouseleave", () => reveal(0));
 
   bar.addEventListener("click", (event) => {
     const button = event.target.closest("[data-scroll]");

@@ -94,11 +94,16 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
 - Hiding is stored by content hash and is the same for every user. Hidden files are left out of pages,
   slideshows, the static site and the "N of M" count, unless the toolbar's "Show hidden" is on
   (sticky like the other filter settings); they then appear dimmed with a "Show" menu item.
-- The Thumbnails and Originals tabs have a toolbar anchored to the top of the window that fades in quickly while the pointer is in the top quarter and fades out when it leaves (translucent, light over dark pages and dark over light; always shown on touch screens; needs JavaScript). It is made of icon
-  buttons: stars for the minimum rating, flags for only/hide flagged, an eye for hidden files; icons
-  to sort by filename, rating or flagged, and an arrow for descending; "Reset" and the lock/unlock
-  icon, and the slideshow (play) button; the lock has a "view rendered" link beside it (new window) while the gallery is locked. Each is a plain form button, so it works without JavaScript. Ties are in filename order. The
-  default shows everything by filename. A filename search is stored but has no control yet.
+- The Thumbnails and Originals tabs have a floating, rounded toolbar inset from the top of the window. It fades in
+  progressively as the pointer moves into the top 30% of the window (fully visible near the top) and fades out
+  again as it moves away. It is translucent, light over dark pages and dark over light; always shown on touch
+  screens; needs JavaScript. Left to right, two labelled sections: **Show** has a flag toggle (only flagged), an
+  eye toggle (show hidden files), and the minimum-rating selector (an "All" reset and five small stars, solid
+  up to the chosen rating); **Sort by** has icons for Date added, Date modified, Star rating and Alphabetically,
+  then an ascending/descending toggle. At the right are Reset, the slideshow (play) button, and the lock/unlock
+  icon, which has a "view rendered" link beside it (new window) while the gallery is locked. Each is a plain form
+  button, so it works without JavaScript. Ties are in filename order. The default shows everything by filename.
+  "Date added" is when the file was first indexed (a move keeps it). A filename search is stored but has no control yet.
 - Filter and sort settings are per gallery, stored in the database and apply to all its directories,
   both tabs, pagination and image-page previous/next. Subdirectory tiles are not filtered or
   re-sorted. While files are hidden the page shows "N of M shown" with a "Clear filter" button, which
@@ -126,8 +131,9 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
   directory, not the gallery, so the front page tile of a gallery and the subgallery tile of the same
   directory inside another gallery show the same cover. It is stored by content hash, so it survives
   renames and moves. If that image is gone, or none was chosen, the first image is used.
-- The Originals tab has a floating Top / Bottom icon bar (same translucent inverse style and custom monochrome icon set as the toolbar) near the bottom right of the window that fades in when the
-  pointer enters the window's right or bottom edge (always visible on touch screens); it needs JavaScript.
+- The Originals tab has a floating Top / Bottom icon bar (same translucent inverse style and custom monochrome icon set as the toolbar) rounded and inset near the bottom right of the window. It fades in
+  progressively as the pointer moves into the bottom 30% of the window (or the last 100px at the right edge) and
+  fades out as it moves away (always visible on touch screens); it needs JavaScript.
 - Image pages have a floating toolbar with "Top", "Bottom", "Filter", the lock icon, "Previous"
   and "Next" (the static site's gallery pages keep "Top" and "Bottom"). It appears when scrolling down and hides when scrolling up, stays
   visible on pages too short to scroll, and needs JavaScript.
