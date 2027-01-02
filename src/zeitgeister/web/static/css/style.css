@@ -911,7 +911,7 @@ dialog {
   right: 0.5rem;
 }
 
-/* Shown only with the pointer in the top or right quarter of the window (lightbox.js), or while open. */
+/* Shown only with the pointer over the top or right quarter of the current image (lightbox.js), or while open. */
 .lightbox.near-edge .item-menu,
 .lightbox .item-menu:focus-within,
 .lightbox .item-menu:has(details[open]) {

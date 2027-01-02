@@ -128,10 +128,19 @@
     dialog.showModal();
   });
 
+  // The menu shows while the pointer is over the top or right quarter of the current image.
   dialog.addEventListener("pointermove", (event) => {
+    const box = holder.querySelector(".stage.ready:last-child")?.getBoundingClientRect();
+    const inside =
+      box &&
+      event.clientX >= box.left &&
+      event.clientX <= box.right &&
+      event.clientY >= box.top &&
+      event.clientY <= box.bottom;
     dialog.classList.toggle(
       "near-edge",
-      event.clientY < innerHeight * 0.25 || event.clientX > innerWidth * 0.75,
+      Boolean(inside) &&
+        (event.clientY < box.top + box.height * 0.25 || event.clientX > box.left + box.width * 0.75),
     );
   });
   dialog.addEventListener("pointerleave", () => dialog.classList.remove("near-edge"));
