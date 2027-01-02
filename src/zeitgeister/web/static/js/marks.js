@@ -30,6 +30,34 @@
     }
   }
 
+  // Changes that redraw the page keep the reader's place instead of jumping to the top.
+  const KEEP_KEY = "zeitgeister.scroll";
+  const KEEP_MS = 10000;
+  const REDRAWING = /\/_(?:view|delete|hide|cover|uncover)\//;
+
+  function keepPlace() {
+    sessionStorage.setItem(
+      KEEP_KEY,
+      JSON.stringify({ path: location.pathname, y: scrollY, at: Date.now() }),
+    );
+  }
+
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(KEEP_KEY) ?? "null");
+    sessionStorage.removeItem(KEEP_KEY);
+    if (saved && saved.path === location.pathname && Date.now() - saved.at < KEEP_MS) {
+      const restore = () => scrollTo({ top: saved.y, behavior: "instant" });
+      restore();
+      window.addEventListener("load", restore, { once: true });
+    }
+  } catch {
+    // Nothing usable stored; start at the top as usual.
+  }
+
+  document.addEventListener("submit", (event) => {
+    if (!event.defaultPrevented && REDRAWING.test(event.target.action ?? "")) keepPlace();
+  });
+
   // Close an open item menu when clicking elsewhere.
   document.addEventListener("click", (event) => {
     // Choosing an item closes its menu; the timeout lets the click finish first.
@@ -89,7 +117,10 @@
 
     const timer = setTimeout(() => {
       item.classList.add("fading");
-      setTimeout(() => location.reload(), FADE_MS);
+      setTimeout(() => {
+        keepPlace();
+        location.reload();
+      }, FADE_MS);
     }, UNDO_MS);
     undo.addEventListener("click", async () => {
       clearTimeout(timer);
@@ -114,6 +145,7 @@
         await setHidden(form, true);
         offerUndo(form);
       } catch {
+        keepPlace();
         HTMLFormElement.prototype.submit.call(form);
       }
     },
