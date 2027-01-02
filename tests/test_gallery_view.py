@@ -349,12 +349,12 @@ def test_front_page_refreshes_galleries_in_the_background(
     assert thumbs
 
 
-def test_originals_view_has_a_jump_bar_thumbnails_do_not(client, photos):
+def test_both_views_have_a_jump_bar(client, photos):
     picture(photos / "a.png")
     client.get("/Photos/")
 
     assert 'class="jumpbar"' in client.get("/Photos/originals.html").text
-    assert 'class="jumpbar"' not in client.get("/Photos/").text
+    assert 'class="jumpbar"' in client.get("/Photos/").text
 
 
 def test_metrics_are_served_only_at_their_path(client, photos):

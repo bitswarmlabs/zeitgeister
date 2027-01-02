@@ -100,7 +100,7 @@ Slideshow settings are described under [Slideshow Features](REQUIREMENTS.md#slid
 The lower-left toolbar also has a five-position **size slider**. On Thumbnails, position 3 is the default tile
 size, position 1 is 20% smaller and position 5 is 85% larger. On Originals, position 5 (the default) is full width and position 1 shrinks
 images to 50%. The choice lasts for the browser session, per gallery and view. Both bottom bars (this one and the
-Top/Bottom bar on Originals) are white with black text in light themes and black with white text in dark themes.
+Top/Bottom bar) are white with black text in light themes and black with white text in dark themes.
 
 The **Look** button in the floating lower-left toolbar opens a panel with a theme, a filter preset, and sliders for
 grayscale, sepia, warmth (white balance), brightness, contrast, saturation, hue and invert, plus a colour
