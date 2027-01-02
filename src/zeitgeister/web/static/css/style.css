@@ -795,6 +795,21 @@ dialog {
   right: 1rem;
 }
 
+.lightbox .loop {
+  top: 1rem;
+  right: 4.5rem;
+}
+
+.lightbox .loop[hidden] {
+  display: none;
+}
+
+/* Lit when looping is on. */
+.lightbox .loop[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+}
+
 .lightbox .previous,
 .lightbox .next {
   top: 50%;
