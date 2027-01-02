@@ -66,6 +66,13 @@
   font-size: 0.85rem;
 }
 
+.dockbar .look-panel {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
+}
+
 .look-panel[hidden] {
   display: none;
 }

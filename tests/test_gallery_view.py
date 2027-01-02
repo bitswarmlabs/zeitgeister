@@ -495,3 +495,18 @@ def test_saving_a_look_rejects_bad_input(client, photos):
         client.post("/_look/Photos", json={"look": {"theme": "../x"}}).status_code
         == 400
     )
+
+
+def test_dock_bar_holds_look_and_the_size_slider_on_both_views(client, photos):
+    picture(photos / "a.png")
+    client.get("/Photos/")
+    thumbnails = client.get("/Photos/").text
+    originals = client.get("/Photos/originals.html").text
+    for page, default in ((thumbnails, "3"), (originals, "5")):
+        dock = page[page.index('class="dockbar"') :]
+        assert "look-toggle" in dock and 'id="look-panel"' in dock
+        assert f'value="{default}"' in dock and 'data-gallery="Photos"' in dock
+        assert "look-toggle" not in page[: page.index('class="dockbar"')]
+    assert (
+        'data-view="originals"' in originals and 'data-view="thumbnails"' in thumbnails
+    )

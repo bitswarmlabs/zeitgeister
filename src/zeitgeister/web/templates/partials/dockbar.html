@@ -1,0 +1,9 @@
+<div class="dockbar" role="toolbar" aria-label="Appearance">
+  {% include "partials/look-panel.html" %}
+  <input type="range" class="size-slider" min="1" max="5" step="1" value="{{ 5 if tab == 'originals' else 3 }}"
+    data-gallery="{{ gallery.name }}" data-view="{{ tab }}" list="size-steps"
+    title="{{ 'Image size' if tab == 'originals' else 'Thumbnail size' }}" aria-label="{{ 'Image size' if tab == 'originals' else 'Thumbnail size' }}">
+  <datalist id="size-steps"><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option><option value="5"></option></datalist>
+</div>
+<script src="{{ url_for('static', filename='js/size.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/dockbar.js') }}" defer></script>

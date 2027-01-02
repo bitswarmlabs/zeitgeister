@@ -47,7 +47,6 @@
   {% if not empty and slideshow_url %}
   <a class="icon start-slideshow" href="{{ slideshow_url }}" title="Start slideshow" aria-label="Start slideshow">{{ icon('play') }}<span>Slideshow</span></a>
   {% endif %}
-  {% include "partials/look-panel.html" %}
   {% if locked %}
   <a class="rendered" href="{{ url_for('rendered', file=gallery.name ~ '/' ~ (subdir ~ '/' if subdir else '') ~ ('originals.html' if tab == 'originals' else '')) }}" target="_blank" rel="noopener">view rendered</a>
   {% endif %}

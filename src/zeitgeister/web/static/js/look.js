@@ -128,7 +128,7 @@
     const panel = document.getElementById("look-panel");
     const toggle = document.querySelector(".look-toggle");
     if (!panel || !toggle) return;
-    const bar = panel.closest(".viewbar");
+    const bar = panel.closest(".dockbar");
     const themeSelect = panel.querySelector('[data-look="theme"]');
     const presetSelect = panel.querySelector('[data-look="preset"]');
     const inputs = panel.querySelectorAll("[data-look-value]");
@@ -196,7 +196,7 @@
     function setOpen(open) {
       panel.hidden = !open;
       toggle.setAttribute("aria-expanded", String(open));
-      // viewbar.js keeps the bar fully shown while this is set.
+      // dockbar.js keeps the bar fully shown while this is set.
       if (bar) bar.classList.toggle("holding", open);
     }
     toggle.addEventListener("click", () => setOpen(panel.hidden));

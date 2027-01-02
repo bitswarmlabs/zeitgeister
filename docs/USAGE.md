@@ -97,7 +97,12 @@ Slideshow settings are described under [Slideshow Features](REQUIREMENTS.md#slid
 
 ## Themes and colour filters
 
-The **Look** button in the floating top toolbar opens a panel with a theme, a filter preset, and sliders for
+The lower-left toolbar also has a five-position **size slider**. On Thumbnails, position 3 is the default tile
+size and each step changes it by 5%. On Originals, position 5 (the default) is full width and position 1 shrinks
+images to 75%. The choice lasts for the browser session, per gallery and view. Both bottom bars (this one and the
+Top/Bottom bar on Originals) are white with black text in light themes and black with white text in dark themes.
+
+The **Look** button in the floating lower-left toolbar opens a panel with a theme, a filter preset, and sliders for
 grayscale, sepia, warmth (white balance), brightness, contrast, saturation, hue and invert, plus a colour
 overlay (tone, blend mode, strength). Everything runs in the browser with CSS and SVG filters; images are
 never processed by the server. Media is filtered, the toolbars are not. Changes preview live. **Save** keeps

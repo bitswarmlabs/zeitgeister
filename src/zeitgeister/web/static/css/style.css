@@ -1,6 +1,7 @@
 :root {
   color-scheme: light dark;
   --tile: 14rem;
+  --originals-max: 100%;
   --page-max: 84rem; /* widest the centre column gets */
   /* Viewport offset of the centre column's edge; floating bars align to it. */
   --column-left: max(1rem, calc((100vw - var(--page-max)) / 2));
@@ -11,6 +12,8 @@
   --star-on: #ffc107;
   --bar-bg: #000000b8;
   --bar-fg: #f2f2f2;
+  --dock-bg: #fff;
+  --dock-fg: #000;
   --font-body: "Avenir Next", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
   --font-title: "Avenir Next", "Helvetica Neue", "Segoe UI Light", "Segoe UI", system-ui, sans-serif;
 }
@@ -292,7 +295,7 @@ footer {
 .originals .frame {
   position: relative;
   display: inline-block;
-  max-width: 100%;
+  max-width: var(--originals-max);
 }
 
 .originals .frame > a {
@@ -645,6 +648,8 @@ dialog .actions {
     --panel-bg: #222228;
     --bar-bg: #ffffffb8;
     --bar-fg: #1a1a1a;
+    --dock-bg: #000;
+    --dock-fg: #fff;
   }
 }
 
@@ -793,7 +798,8 @@ dialog {
 
 /* Floating bars use the opposite of the page's colours: dark over light, light over dark. */
 .viewbar,
-.jumpbar {
+.jumpbar,
+.dockbar {
   /* Optical nudges for the text beside the icons; adjust here, not in the rules below. */
   --caption-shift: -3px;
   --slideshow-shift: 3px;
@@ -936,14 +942,48 @@ dialog {
   pointer-events: none;
 }
 
-.jumpbar:focus-within {
+.jumpbar:focus-within,
+.dockbar:focus-within {
   opacity: 1 !important;
   pointer-events: auto;
 }
 
+/* The bottom bars are plain white with black text in light themes, black with white in dark. */
+.jumpbar,
+.dockbar {
+  --bar-bg: var(--dock-bg);
+  --bar-fg: var(--dock-fg);
+}
+
+.dockbar {
+  position: fixed;
+  left: var(--column-left);
+  bottom: 1rem;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 2rem;
+  box-shadow: 0 4px 18px #0003;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dockbar .size-slider {
+  width: 7rem;
+  accent-color: currentColor;
+}
+
+.dockbar .look-toggle span {
+  transform: translateY(var(--slideshow-shift));
+}
+
 @media (hover: none) {
   .viewbar,
-  .jumpbar {
+  .jumpbar,
+  .dockbar {
     opacity: 1 !important;
     pointer-events: auto;
   }
