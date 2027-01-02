@@ -30,7 +30,7 @@ COPY --from=builder /app /app
 USER 10001:10001
 WORKDIR /data
 VOLUME ["/data"]
-EXPOSE 8080
+EXPOSE 8080 9113
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
     CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

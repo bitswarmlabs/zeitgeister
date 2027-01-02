@@ -40,7 +40,8 @@ The documentation describes the target application. Not all of it exists yet.
 | Ratings, flags, filtering and sorting | done |
 | Slideshow (Ken Burns, floating controls, per-gallery settings) | done |
 | Static rendering for offline browsing (`07-static-site`) | done (not yet checked in a browser) |
-| Theming, Prometheus | not started |
+| Prometheus metrics | done |
+| Theming | not started |
 
 Suggested next step: `07-video-posters` (poster frames and durations).
 

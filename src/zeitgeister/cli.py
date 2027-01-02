@@ -13,26 +13,49 @@ from zeitgeister.scanning import ScanService
 from zeitgeister.storage import MigrationError, SqliteStorage, Storage
 from zeitgeister.web import create_app
 from zeitgeister.web.logging import QuietProbeRequestHandler
+from zeitgeister.web.metrics import serve_metrics
+
+LOG_LEVELS = {
+    "DEBUG": logging.DEBUG,
+    "INFO": logging.INFO,
+    "WARNING": logging.WARNING,
+    "ERROR": logging.ERROR,
+    "FATAL": logging.CRITICAL,
+}
 
 
 @click.group()
 @click.option(
     "--config", "config_path", default="./config.yaml", type=click.Path(path_type=Path)
 )
+@click.option(
+    "--log-level",
+    type=click.Choice(LOG_LEVELS, case_sensitive=False),
+    default="INFO",
+    show_default=True,
+    help="How much to log.",
+)
 @click.pass_context
-def main(context: click.Context, config_path: Path) -> None:
-    _configure_logging()
+def main(context: click.Context, config_path: Path, log_level: str) -> None:
+    _configure_logging(LOG_LEVELS[log_level.upper()])
     context.ensure_object(dict)
     context.obj["config_path"] = config_path
 
 
-def _configure_logging() -> None:
-    # Only our own logger, so Werkzeug keeps its default access log.
+def _configure_logging(level: int) -> None:
+    # Only our own logger gets a handler, so Werkzeug keeps its default access log.
     logger = logging.getLogger("zeitgeister")
     handler = logging.StreamHandler()
     handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
     logger.handlers = [handler]
-    logger.setLevel(logging.INFO)
+    logger.setLevel(level)
+    logging.getLogger("werkzeug").setLevel(level)
+
+
+def _metrics_path(value: str) -> str:
+    if not value.startswith("/"):
+        raise click.BadParameter("must start with '/'")
+    return value
 
 
 def _load(context: click.Context) -> Config:
@@ -63,13 +86,44 @@ def _prepare_database(config: Config) -> None:
 
 
 @main.command()
+@click.option(
+    "--metrics-exposed",
+    is_flag=True,
+    help="Serve Prometheus metrics on their own port.",
+)
+@click.option(
+    "--metrics-path",
+    default="/metrics",
+    show_default=True,
+    callback=lambda _context, _param, value: _metrics_path(value),
+    help="URL path of the metrics.",
+)
+@click.option(
+    "--metrics-port",
+    type=click.IntRange(1, 65535),
+    default=9113,
+    show_default=True,
+    help="Port the metrics are served on.",
+)
 @click.pass_context
-def run(context: click.Context) -> None:
+def run(
+    context: click.Context, metrics_exposed: bool, metrics_path: str, metrics_port: int
+) -> None:
     config = _load(context)
+    if metrics_exposed and metrics_port == config.webserver.port:
+        raise click.UsageError("--metrics-port must differ from webserver.port")
     _prepare_database(config)
     storage = SqliteStorage(config.database_url)
     try:
-        create_app(config, storage).run(
+        app = create_app(config, storage)
+        if metrics_exposed:
+            serve_metrics(
+                app.extensions["zeitgeister_metrics"],
+                config.webserver.host,
+                metrics_port,
+                metrics_path,
+            )
+        app.run(
             host=config.webserver.host,
             port=config.webserver.port,
             request_handler=QuietProbeRequestHandler,

@@ -169,3 +169,36 @@ nodeSelector: {}
 tolerations: []
 
 affinity: {}
+
+# Prometheus metrics, served on their own port (not through the service's http port).
+# When enabled the container starts with --metrics-exposed --metrics-path --metrics-port,
+# and a separate "<release>-metrics" Service exposes the port.
+metrics:
+  enabled: false
+  port: 9113
+  path: /metrics
+  service:
+    type: ClusterIP
+    annotations: {}
+
+# Creates a prometheus-operator ServiceMonitor for the metrics Service. Needs metrics.enabled
+# and the ServiceMonitor CRD (monitoring.coreos.com/v1) in the cluster.
+serviceMonitor:
+  enabled: false
+  # Namespace to create it in; defaults to the release namespace.
+  namespace: ""
+  # Extra labels, e.g. `release: kube-prometheus-stack` for the operator's serviceMonitorSelector.
+  labels: {}
+  annotations: {}
+  interval: 30s
+  scrapeTimeout: 10s
+  honorLabels: false
+  # Target labels copied from the Service to the scraped metrics.
+  targetLabels: []
+  relabelings: []
+  metricRelabelings: []
+  # Most samples accepted per scrape; 0 means no limit.
+  sampleLimit: 0
+
+# Log level for the app: DEBUG, INFO, WARNING, ERROR or FATAL.
+logLevel: INFO

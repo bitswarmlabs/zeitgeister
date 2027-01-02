@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zeitgeister"
-version = "0.1.0+c532f12.dirty"
+version = "0.1.0+0a5ca2e.dirty"
 description = "A lightweight local image and video gallery maker"
 requires-python = ">=3.15"
 dependencies = [
@@ -16,6 +16,7 @@ dependencies = [
     "sqlalchemy>=2",
     "alembic>=1.13",
     "markdown-it-py>=3",
+    "prometheus-client>=0.20",
 ]
 
 [project.optional-dependencies]

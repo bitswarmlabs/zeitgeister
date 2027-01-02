@@ -5,6 +5,9 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
+from werkzeug.test import Client
+
+from zeitgeister.web.metrics import metrics_app
 
 
 def picture(path: Path, color: str = "red") -> None:
@@ -352,3 +355,18 @@ def test_originals_view_has_a_jump_bar_thumbnails_do_not(client, photos):
 
     assert 'class="jumpbar"' in client.get("/Photos/originals.html").text
     assert 'class="jumpbar"' not in client.get("/Photos/").text
+
+
+def test_metrics_are_served_only_at_their_path(client, photos):
+    picture(photos / "a.png")
+    client.get("/Photos/")
+    assert "zeitgeister_http" not in client.get("/metrics", follow_redirects=True).text
+    exposed = Client(metrics_app(client.application.extensions["zeitgeister_metrics"]))
+
+    response = exposed.get("/metrics")
+
+    assert response.status_code == 200
+    assert response.content_type.startswith("text/plain")
+    assert "zeitgeister_http_requests_total{endpoint=" in response.text
+    assert 'zeitgeister_gallery_media_files{gallery="Photos"} 1.0' in response.text
+    assert exposed.get("/").status_code == 404

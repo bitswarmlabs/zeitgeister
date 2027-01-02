@@ -6,7 +6,22 @@
 - `zeitgeister build` scans every gallery into the database (see [Media Scanning](ARCHITECTURE.md#media-scanning)).
 - `zeitgeister db upgrade|history|rollback` manages the database schema.
 
-Put `--config <file>` before the command to use a config file other than `./config.yaml`.
+Put `--config <file>` before the command to use a config file other than `./config.yaml`. `--log-level DEBUG|INFO|WARNING|ERROR|FATAL` (default `INFO`) also goes before the command.
+
+## Metrics
+
+`zeitgeister run --metrics-exposed [--metrics-path /metrics] [--metrics-port 9113]` serves Prometheus metrics from a
+separate listener on the web server's host. The port must differ from `webserver.port`; without `--metrics-exposed`
+nothing is served. Metrics: `zeitgeister_http_requests_total` (method, endpoint, status),
+`zeitgeister_http_request_duration_seconds` (method, endpoint) and `zeitgeister_gallery_media_files` (gallery).
+
+In the Helm chart, `metrics.enabled` (default `false`; `true` in `run/values-local.yaml`) adds those three arguments
+to the container from `metrics.port` and `metrics.path`, opens a `metrics` container port, and creates a
+`<release>-metrics` Service (`metrics.service.type`, `metrics.service.annotations`). `serviceMonitor.enabled`
+(default `false`, needs `metrics.enabled` and the prometheus-operator CRDs) also creates a `ServiceMonitor` with
+`serviceMonitor.namespace`, `labels` (for example `release: kube-prometheus-stack`), `annotations`, `interval`,
+`scrapeTimeout`, `honorLabels`, `targetLabels`, `relabelings`, `metricRelabelings` and `sampleLimit`. `logLevel`
+(default `INFO`) sets `--log-level`.
 
 ## Configuration
 

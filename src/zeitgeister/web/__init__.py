@@ -18,6 +18,7 @@ from zeitgeister.web.lock import register_lock_routes
 from zeitgeister.web.markdown import render_markdown, utc_minute
 from zeitgeister.web.marks import register_mark_routes
 from zeitgeister.web.media import media_blueprint
+from zeitgeister.web.metrics import register_metrics
 from zeitgeister.web.pages import directory_context, front_page_sections
 from zeitgeister.web.refresh import IndexRefresher
 from zeitgeister.web.slideshow import register_slideshow_routes
@@ -69,6 +70,7 @@ def create_app(
         is_locked=storage.is_static_locked,
     )
 
+    register_metrics(app, storage)
     refresher = IndexRefresher(storage, scans, thumbnails)
     app.extensions["zeitgeister_refresher"] = refresher
 

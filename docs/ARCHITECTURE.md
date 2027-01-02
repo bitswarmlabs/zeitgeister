@@ -35,7 +35,7 @@
 - `POST /_lock/<gallery>` (`locked=1|0`) - lock or unlock a gallery's static rendering
 - `GET /_static/<gallery>` - static rendering state of a gallery
 - `GET /_site/<path>` - the last rendered static site (directories serve `index.html`); a locked gallery's toolbar links to it as "view rendered"
-- `/prometheus` - Prometheus metrics endpoint
+- `/metrics` - Prometheus metrics, served on a separate port (default 9113, not the web port) only when `zeitgeister run --metrics-exposed` is given; see [Metrics](USAGE.md#metrics). The path is `--metrics-path`. Other paths on that port return 404
 - `/livez` - returns 200 while the server is running
 - `/readyz` - returns 200 while the server is running
 - `/healthz` - returns 200 while the server is running (used by the Docker healthcheck)

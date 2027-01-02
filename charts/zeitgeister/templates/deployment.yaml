@@ -46,10 +46,31 @@ spec:
           {{- end }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default (.Chart.AppVersion | replace "+" "_") }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- if .Values.logLevel }}
+          args:
+            - --log-level={{ .Values.logLevel }}
+            - run
+            {{- if .Values.metrics.enabled }}
+            - --metrics-exposed
+            - --metrics-path={{ .Values.metrics.path }}
+            - --metrics-port={{ .Values.metrics.port }}
+            {{- end }}
+          {{- else if .Values.metrics.enabled }}
+          args:
+            - run
+            - --metrics-exposed
+            - --metrics-path={{ .Values.metrics.path }}
+            - --metrics-port={{ .Values.metrics.port }}
+          {{- end }}
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}80
               protocol: TCP
+            {{- if .Values.metrics.enabled }}
+            - name: metrics
+              containerPort: {{ .Values.metrics.port }}
+              protocol: TCP
+            {{- end }}
           {{- with .Values.livenessProbe }}
           livenessProbe:
             {{- toYaml . | nindent 12 }}
