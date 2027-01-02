@@ -12,8 +12,8 @@
   function apply(position) {
     const style = document.documentElement.style;
     if (view === "originals") {
-      // Position 5 is the full width; position 1 is 75% of it.
-      style.setProperty("--originals-max", `${75 + (position - 1) * 6.25}%`);
+      // Position 5 is the full width; position 1 is 50% of it.
+      style.setProperty("--originals-max", `${50 + (position - 1) * 12.5}%`);
     } else {
       // Position 3 is the default size; each step is 5% either way.
       style.setProperty("--tile", `${14 * (1 + (position - 3) * 0.05)}rem`);
