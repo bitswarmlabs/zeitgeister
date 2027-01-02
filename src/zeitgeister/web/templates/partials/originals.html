@@ -3,7 +3,7 @@
 <ol class="originals">
   {% for item in page.items %}
   {% set name = item.path.rsplit('/', 1)[-1] %}
-  <li id="{{ item.path|dom_id('media') }}" class="{{ item.kind }}{{ ' first' if loop.first }}{{ ' last' if loop.last }} {{ 'odd' if loop.index is odd else 'even' }}">
+  <li id="{{ item.path|dom_id('media') }}" class="{{ item.kind }}{{ ' first' if loop.first }}{{ ' last' if loop.last }} {{ 'odd' if loop.index is odd else 'even' }}" data-path="{{ item.path }}">
     <div class="frame">
       <a href="{{ url_for('image', gallery=gallery.name, file=item.path) }}">
         {% if item.kind == 'video' %}

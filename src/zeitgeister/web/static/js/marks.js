@@ -42,9 +42,32 @@
     );
   }
 
+  // On the Originals view the slideshow starts at the image filling most of the viewport.
+  function mostVisibleOriginal() {
+    let best = null;
+    let area = 0;
+    for (const item of document.querySelectorAll("ol.originals > li[data-path]")) {
+      const box = item.getBoundingClientRect();
+      const visible = Math.min(box.bottom, innerHeight) - Math.max(box.top, 0);
+      if (visible > area) {
+        area = visible;
+        best = item.dataset.path;
+      }
+    }
+    return best;
+  }
+
   // A slideshow can run for a long time; remember the place until the reader comes back.
   document.addEventListener("click", (event) => {
-    if (event.target.closest("a.start-slideshow, a[href*='slideshow']")) keepPlace(24 * 3600000);
+    const link = event.target.closest("a.start-slideshow, a[href*='slideshow']");
+    if (!link) return;
+    keepPlace(24 * 3600000);
+    const path = mostVisibleOriginal();
+    if (path && link.classList.contains("start-slideshow")) {
+      const url = new URL(link.href, location.href);
+      url.searchParams.set("start", path);
+      link.href = url.href;
+    }
   });
 
   try {
