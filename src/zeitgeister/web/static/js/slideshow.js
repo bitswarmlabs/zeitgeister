@@ -248,6 +248,11 @@
   }
 
   function exit() {
+    if (window.parent !== window) {
+      // Shown in an overlay: the gallery closes it and keeps its place.
+      window.parent.postMessage({ zeitgeister: "close-slideshow" }, location.origin);
+      return;
+    }
     let target = body.dataset.back;
     try {
       const referrer = document.referrer && new URL(document.referrer);

@@ -57,6 +57,29 @@
     return best;
   }
 
+  // The slideshow plays in an overlay over the gallery, which stays loaded underneath.
+  function openSlideshow(url) {
+    const overlay = document.createElement("div");
+    overlay.className = "slideshow-overlay";
+    const frame = document.createElement("iframe");
+    frame.title = "Slideshow";
+    frame.allow = "fullscreen";
+    frame.allowFullscreen = true;
+    frame.src = url;
+    overlay.append(frame);
+    document.body.append(overlay);
+    document.body.classList.add("showing-slideshow");
+    frame.addEventListener("load", () => frame.contentWindow.focus());
+    const close = (event) => {
+      if (event.source !== frame.contentWindow || event.data?.zeitgeister !== "close-slideshow") return;
+      window.removeEventListener("message", close);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      overlay.remove();
+      document.body.classList.remove("showing-slideshow");
+    };
+    window.addEventListener("message", close);
+  }
+
   // A slideshow can run for a long time; remember the place until the reader comes back.
   document.addEventListener("click", (event) => {
     const link = event.target.closest("a.start-slideshow, a[href*='slideshow']");
@@ -67,6 +90,12 @@
       const url = new URL(link.href, location.href);
       url.searchParams.set("start", path);
       link.href = url.href;
+    }
+    const plain =
+      event.button === 0 && !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+    if (plain && link.classList.contains("start-slideshow")) {
+      event.preventDefault();
+      openSlideshow(link.href);
     }
   });
 

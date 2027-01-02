@@ -23,7 +23,7 @@
 - `/<gallery>/originals.html`, `/<gallery>/<subdir>/originals.html` - the Originals tab.  All of these URLs scan the directory, so `index.html`, `thumbnails.html` and `originals.html` can't be subdirectory names (nor can `slideshow.html`): such directories are skipped with a warning.
 - `/<gallery>/<image>` - view of one image or video, with rating/flag controls and a Slideshow button
 - `/<gallery>/<subdir>/<image>` - the same for a file in a subdirectory
-- `/<gallery>/slideshow.html`, `/<gallery>/<subdir>/slideshow.html` - the full-screen slideshow. Optional `start=<path>`, `shuffle=0|1` and `seed=<n>`. Like the other page names, `slideshow.html` can't be a file or subdirectory name.
+- `/<gallery>/slideshow.html`, `/<gallery>/<subdir>/slideshow.html` - the full-screen slideshow. Optional `start=<path>`, `shuffle=0|1` and `seed=<n>`. From a gallery's Slideshow button it opens in a full-viewport overlay (an iframe that is removed on exit, so the gallery keeps its scroll position; the Originals view starts at the most visible image). Like the other page names, `slideshow.html` can't be a file or subdirectory name.
 - `GET /_playlist/<gallery>?dir=<subdir>` - the slideshow's JSON playlist, with the same optional parameters
 - `POST /_cover/<gallery>/<path>` - make an image the cover of its directory
 - `POST /_rate/<gallery>/<path>` - set a file's rating (`rating` is 0–5; 0 clears it)
