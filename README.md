@@ -53,15 +53,20 @@ The documentation describes the target application. Not all of it exists yet.
 | Media cache for slow sources (`cache.enabled`) | done |
 | Breadcrumbs, pagination, `teaser`, `body`, `max_per_page` | done |
 | Image and video view, "Make Cover", floating toolbar (top, bottom, previous, next) | done |
-| Video poster frames | not started |
+| Lightbox (keyboard rating and flag, video controls, delete in place), custom video player bar | done (not yet checked in a browser) |
+| Keyboard shortcuts on Thumbnails and Originals, hide with Undo, delete from source | done (not yet checked in a browser) |
+| Covers per directory, per-gallery Look saved on the server, jump bar with home/up | done |
+| Video poster frames (`07-video-posters`) | not started |
 | Ratings, flags, filtering and sorting | done |
 | Slideshow (Ken Burns, floating controls, per-gallery settings) | done |
 | Static rendering for offline browsing (`07-static-site`) | done (not yet checked in a browser) |
 | Prometheus metrics | done |
 | Themes and viewport colour filters (`08-theming`), browser-side, kept in `localStorage` | done (not yet checked in a browser) |
 | User preferences stored on the server (`09-user-preferences`) | not started |
+| Production WSGI server, Waitress (`11-waitress`) | prompt written, not started |
 
-Suggested next step: `07-video-posters` (poster frames and durations).
+Suggested next steps: `11-waitress` (the `zeitgeister run` development-server warning), then `07-video-posters`
+(poster frames and durations).
 
 ## Roadmap
 
@@ -79,6 +84,15 @@ Planned, not started:
   (new and changed files uploaded, removed ones deleted), for example as a step after a static rebuild.
 - **Server-side user preferences** (`09-user-preferences`), which this builds on.
 - **Video poster frames and durations** (`07-video-posters`).
+- **Production WSGI server** (`11-waitress`): replace Flask's development server, with a request log and a
+  thread-safety review.
+- **Slideshow overlay reload:** ratings and flags changed in the slideshow overlay are not shown in the gallery
+  underneath until it is reloaded.
+- **Global default theme** setting, beside the per-gallery Look.
+- **Cache follow-ups:** show cache sync counts in the refresh UI, optionally re-copy changed source files (size
+  or mtime), and Prometheus counters for the cache.
+- **Browser check** of the recent UI work (lightbox, video controls, keyboard shortcuts, static export), which
+  has only been covered by tests and by the parts you have tried by hand.
 
 Known gaps in what exists:
 
