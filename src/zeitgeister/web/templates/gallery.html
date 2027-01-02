@@ -4,6 +4,7 @@
 {% block title %}{{ gallery.title }}{% if subdir %} / {{ subdir }}{% endif %} - {{ site_name }}{% endblock %}
 
 {% block content %}
+{% if not static_site %}{% include "partials/viewbar.html" %}{% endif %}
 {% include "partials/breadcrumb.html" %}
 <h1>{{ heading }}</h1>
 {% if not empty and slideshow_url %}<p><a class="start-slideshow" href="{{ slideshow_url }}">Start slideshow</a></p>{% endif %}
@@ -52,5 +53,5 @@
   {% endif %}
 </footer>
 {% endif %}
-{% include "partials/toolbar.html" %}
+{% if static_site %}{% include "partials/toolbar.html" %}{% endif %}
 {% endblock %}

@@ -90,12 +90,13 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
   "…" menu that appears when the pointer is over a thumbnail (always visible on touch screens): stars,
   Flag/Unflag, Hide/Show and, for images, "Make cover photo".
 - Hiding is stored by content hash and is the same for every user. Hidden files are left out of pages,
-  slideshows, the static site and the "N of M" count, unless the Filter dialog's "Show hidden" is on
+  slideshows, the static site and the "N of M" count, unless the toolbar's "Show hidden" is on
   (sticky like the other filter settings); they then appear dimmed with a "Show" menu item.
-- The toolbar's "Filter" button opens a dialog to filter by minimum rating, flagged status (any, only
-  flagged, hide flagged) and part of the filename (ignoring case), and to sort by filename, rating or
-  flagged, optionally descending. Ties are in filename order. The default shows everything by
-  filename. The dialog needs JavaScript.
+- The Thumbnails and Originals tabs have a toolbar along the top (sticky) to filter by minimum rating
+  and flagged status (any, only flagged, hide flagged), to sort by filename, rating or flagged,
+  optionally descending, and to show hidden files, with a "Reset" button and the lock/unlock icon.
+  Changes apply at once with JavaScript, or with "Apply" without. Ties are in filename order. The
+  default shows everything by filename. A filename search is stored but has no control yet.
 - Filter and sort settings are per gallery, stored in the database and apply to all its directories,
   both tabs, pagination and image-page previous/next. Subdirectory tiles are not filtered or
   re-sorted. While files are hidden the page shows "N of M shown" with a "Clear filter" button, which
@@ -122,8 +123,8 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
   directory, not the gallery, so the front page tile of a gallery and the subgallery tile of the same
   directory inside another gallery show the same cover. It is stored by content hash, so it survives
   renames and moves. If that image is gone, or none was chosen, the first image is used.
-- Gallery and image pages have a floating toolbar with "Top", "Bottom" and "Filter" (plus "Previous"
-  and "Next" on the image page). It appears when scrolling down and hides when scrolling up, stays
+- Image pages have a floating toolbar with "Top", "Bottom", "Filter", the lock icon, "Previous"
+  and "Next" (the static site's gallery pages keep "Top" and "Bottom"). It appears when scrolling down and hides when scrolling up, stays
   visible on pages too short to scroll, and needs JavaScript.
 - `teaser` and `body` are Markdown (CommonMark); raw HTML is escaped.
 - Only indexed files inside a gallery root are served. Originals support range requests and are

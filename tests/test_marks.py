@@ -194,7 +194,7 @@ def test_pages_follow_sticky_filter_and_sort(client, config_yaml, make_app):
         assert "2 of 4 shown" in page
         assert "Page 1 of" not in page
         assert "Clear filter" in page
-        assert 'aria-label="Filter (active)"' in page
+        assert "data-filtering" in page
         assert 'href="/Photos/trip/"' in page  # subdirectories aren't filtered
     assert "0 of 1 shown" in restarted.get("/Photos/trip/").text
 

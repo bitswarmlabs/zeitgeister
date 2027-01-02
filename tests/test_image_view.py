@@ -161,7 +161,7 @@ def test_image_page_content_and_navigation(client, photos):
 
     gallery = client.get("/Photos/").text
     assert 'href="/Photos/a.png"' in gallery
-    assert 'class="toolbar"' in gallery
+    assert 'class="viewbar"' in gallery
 
 
 def test_special_filenames_link_and_resolve(client, photos):

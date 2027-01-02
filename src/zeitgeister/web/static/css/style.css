@@ -515,3 +515,45 @@ dialog .actions {
   opacity: 0.7;
   font-size: 0.85em;
 }
+
+.viewbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  background: Canvas;
+  border-bottom: 1px solid #8884;
+}
+
+.viewbar form {
+  display: contents;
+}
+
+.viewbar fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.viewbar label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.viewbar .lock {
+  margin-left: auto;
+  font-size: 1.25rem;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
