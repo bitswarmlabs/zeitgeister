@@ -67,3 +67,8 @@ Known gaps in what exists:
 - CI builds and publishes the image without running tests or lint.
 - Stored dimensions ignore EXIF orientation, so the image view and Originals tab can show width and
   height swapped for rotated photos, and the layout can shift as they load on the Originals tab.
+
+
+## Copyright
+
+Copyright 2027 by Reuben Avery.  All rights reserved.  Licensed under the MIT license (see LICENSE.txt).
