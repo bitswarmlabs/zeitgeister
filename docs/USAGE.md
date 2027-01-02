@@ -203,4 +203,4 @@ On the Originals view the shortcuts act on the image nearest the middle of the w
 
 On the Thumbnails view `0`-`5`, `F` and `H` act on the thumbnail under the pointer, and `Q` / `A` page up / down.
 
-They are ignored while the lightbox or slideshow is open, or when a form control has focus.
+They are ignored while the slideshow is open, or when a form control has focus. The lightbox accepts only `0`-`5` and `F` (no hiding) for the image shown; the new rating and a flag icon appear briefly at its top right.

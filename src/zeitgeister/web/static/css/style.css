@@ -263,6 +263,12 @@ footer {
   margin-inline: auto;
 }
 
+.viewer .player {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
 .details {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -339,9 +345,15 @@ footer {
   height: auto;
 }
 
-.originals video {
+.originals li.video .frame {
   display: block;
   width: min(100%, 60rem);
+  margin-inline: auto;
+}
+
+.originals video {
+  display: block;
+  width: 100%;
   height: auto;
   background: #000;
 }
@@ -754,27 +766,31 @@ dialog {
   opacity: 1;
 }
 
-.lightbox .player {
+.player {
   position: relative;
   display: block;
 }
 
-.lightbox .player video {
+.player video {
   display: block;
-  max-width: 100vw;
-  max-height: calc(100vh - 3rem);
-  max-height: calc(100dvh - 3rem);
+  max-width: 100%;
   cursor: pointer;
 }
 
-.lightbox .player:fullscreen {
+.lightbox .player video {
+  max-width: 100vw;
+  max-height: calc(100vh - 3rem);
+  max-height: calc(100dvh - 3rem);
+}
+
+.player:fullscreen {
   display: grid;
   place-items: center;
   background: #000;
   max-height: none;
 }
 
-.lightbox .player:fullscreen video {
+.player:fullscreen video {
   max-width: 100vw;
   max-height: 100vh;
   width: 100%;
@@ -1216,4 +1232,42 @@ html.arrived body {
   html.arrived body {
     animation: none;
   }
+}
+
+/* Confirmation of a rating or flag change made from the keyboard in the lightbox. */
+.mark-hud {
+  position: absolute;
+  top: 1rem;
+  right: 4.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 2rem;
+  background: #000a;
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.mark-hud.shown {
+  opacity: 1;
+}
+
+.mark-hud .hud-stars {
+  color: var(--star-on);
+  letter-spacing: 0.1em;
+}
+
+.mark-hud .hud-flag {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: #ff6b61;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

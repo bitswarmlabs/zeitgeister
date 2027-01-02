@@ -171,7 +171,7 @@ def test_originals_rows_show_media_and_metadata(client, photos):
     assert "<dd>5 Bytes</dd>" in html
     assert "<dd>8 &times; 6</dd>" in html
     assert "<dd>1970-01-02 00:01 UTC</dd>" in html
-    assert "loop muted" in html and 'src="/_media/Photos/clip.mp4"' in html
+    assert "data-player muted" in html and 'src="/_media/Photos/clip.mp4"' in html
     assert 'class="name" href="/Photos/a%3C&amp;b.png"' in html
     # Only the file names lead to the viewer page; the media itself isn't a link.
     assert html.count('href="/Photos/a%3C&amp;b.png"') == 1

@@ -150,7 +150,7 @@ def test_image_page_content_and_navigation(client, photos):
     assert 'class="toolbar"' in first
 
     last = client.get("/Photos/clip.mp4").text
-    assert '<video controls preload="metadata" src="/_media/Photos/clip.mp4"' in last
+    assert '<video data-player preload="metadata" src="/_media/Photos/clip.mp4"' in last
     assert link(last, 'rel="next"') is None
     assert link(last, 'class="back"') == "/Photos/thumbnails.html?page=2"
     assert "Make Cover" not in last

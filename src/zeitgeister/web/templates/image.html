@@ -19,7 +19,7 @@
 <div class="viewer">
   {% set source = url_for('media.original', gallery=gallery.name, file=item.path) %}
   {% if item.kind == 'video' %}
-  <video controls preload="metadata" src="{{ source }}" aria-label="{{ heading }}"></video>
+  <video data-player preload="metadata" src="{{ source }}" aria-label="{{ heading }}"></video>
   {% else %}
   <img src="{{ source }}" alt="{{ heading }}">
   {% endif %}
@@ -48,5 +48,6 @@
 {% endif %}
 
 {% include "partials/toolbar.html" %}
+<script src="{{ url_for('static', filename='js/player.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/image.js') }}" defer></script>
 {% endblock %}

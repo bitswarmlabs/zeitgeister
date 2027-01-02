@@ -262,7 +262,15 @@
       return best;
     }
 
+    const openLightbox = () => document.querySelector("dialog.lightbox[open]");
+
     function subject() {
+      const lightbox = openLightbox();
+      if (lightbox) {
+        // The lightbox shows a copy of a tile's menu; the tile with the same key is the subject.
+        const key = lightbox.querySelector(".item-menu")?.dataset.key;
+        return [...list.children].find((item) => item.querySelector(".item-menu")?.dataset.key === key);
+      }
       if (thumbnails) return thumbnails.querySelector(":scope > li:hover");
       const all = items();
       return all[nearest(all)];
@@ -281,28 +289,66 @@
       scrollTo({ top, behavior: "smooth" });
     }
 
-    async function rateCurrent(number) {
+    // In the lightbox a change is confirmed in the top right: the stars, and a flag if flagged.
+    let hudTimer = 0;
+    function showFeedback(mark) {
+      const lightbox = openLightbox();
+      if (!lightbox) return;
+      let hud = lightbox.querySelector(".mark-hud");
+      if (!hud) {
+        hud = document.createElement("div");
+        hud.className = "mark-hud";
+        hud.setAttribute("role", "status");
+        lightbox.append(hud);
+      }
+      const stars = "★".repeat(mark.rating) + "☆".repeat(5 - mark.rating);
+      hud.innerHTML = `<span class="hud-stars" aria-label="${mark.rating} of 5 stars">${stars}</span>${
+        mark.flagged
+          ? '<svg class="hud-flag" viewBox="0 0 24 24" aria-label="Flagged"><path d="M5 21V4M5 4h12l-2.5 4.5L17 13H5"/></svg>'
+          : ""
+      }`;
+      hud.classList.add("shown");
+      clearTimeout(hudTimer);
+      hudTimer = setTimeout(() => hud.classList.remove("shown"), 2000);
+    }
+
+    async function markCurrent(form, name, value) {
       const item = subject();
-      const form = item?.querySelector(".item-menu form.stars");
-      if (!form) return;
+      if (!item || !form) return;
       try {
-        const mark = await sendMark(form, "rating", number);
+        const mark = await sendMark(form, name, value);
         item.querySelectorAll(".marks").forEach((copy) => apply(copy, mark));
         update(item.querySelector(".item-menu"), mark);
+        showFeedback(mark);
       } catch {
-        // Not saved (for example a locked gallery); the stars stay as they were.
+        // Not saved (for example a locked gallery); the marks stay as they were.
       }
+    }
+
+    function rateCurrent(number) {
+      markCurrent(subject()?.querySelector(".item-menu form.stars"), "rating", number);
+    }
+
+    function flagCurrent() {
+      const button = subject()?.querySelector(".item-menu .flag");
+      if (button && !button.disabled) markCurrent(button.form, button.name, button.value);
     }
 
     document.addEventListener("keydown", (event) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
-      if (event.target.closest("input, textarea, select, button, summary, a, [contenteditable]")) return;
-      if (document.querySelector("dialog[open], .slideshow-overlay")) return;
-      const item = subject();
+      if (document.querySelector(".slideshow-overlay")) return;
+      const lightbox = openLightbox();
+      // The lightbox has buttons and a seek slider that keep focus; only typing fields are off limits there.
+      const typing = lightbox
+        ? "textarea, select, input:not([type=range]), [contenteditable]"
+        : "input, textarea, select, button, summary, a, [contenteditable]";
+      if (event.target.closest(typing)) return;
+      if (!lightbox && document.querySelector("dialog[open]")) return;
       const key = event.key.toLowerCase();
       if (/^[0-5]$/.test(key)) rateCurrent(Number(key));
-      else if (key === "f") item?.querySelector(".item-menu .flag")?.click();
-      else if (key === "h") item?.querySelector(".item-menu form[data-hide] button")?.click();
+      else if (key === "f") flagCurrent();
+      else if (lightbox) return; // no hiding, scrolling or paging from the lightbox
+      else if (key === "h") subject()?.querySelector(".item-menu form[data-hide] button")?.click();
       else if (key === "q") step(-1);
       else if (key === "a") step(1);
       else return;
