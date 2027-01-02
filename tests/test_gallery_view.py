@@ -482,6 +482,20 @@ def test_thumbnail_hover_button_links_to_the_original(client, photos):
     assert f'id="{anchor[1]}"' in client.get("/Photos/originals.html").text
 
 
+def test_view_in_gallery_opens_the_originals_of_the_files_own_subgallery(
+    client, photos
+):
+    picture(photos / "a.png")
+    picture(photos / "trip/b.png", "blue")
+    page = client.get("/Photos/thumbnails.html").text
+    links = re.findall(r'open-original" href="([^"]+)"', page)
+    assert len(links) == 2
+    assert any(link.startswith("/Photos/originals.html#media-a-") for link in links)
+    assert any(
+        link.startswith("/Photos/trip/originals.html#media-b-") for link in links
+    )
+
+
 def test_look_is_saved_per_gallery_and_embedded_in_its_pages(client, photos):
     picture(photos / "a.png")
     assert '"saved":null' in client.get("/Photos/").text.replace(" ", "")

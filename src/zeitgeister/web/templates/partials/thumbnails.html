@@ -14,7 +14,7 @@
   ) %}
     {% if not static_site %}
     <div class="tile-actions">
-      <a class="open-original" href="{{ page_url(page.number, view='originals') }}#{{ item.path|dom_id('media') }}">View in gallery</a>
+      <a class="open-original" href="{{ original_url(item) }}#{{ item.path|dom_id('media') }}">View in gallery</a>
     </div>
     {% endif %}
     {% if not static_site %}{{ menu(gallery.name, item, marks.get(item.sha256, unmarked), here, covers.get(subdir) == item.sha256, covers.get(subdir) is not none, subdir) }}{% endif %}

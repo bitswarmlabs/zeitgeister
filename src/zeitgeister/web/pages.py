@@ -111,6 +111,21 @@ def directory_context(
     shown = ordered_files(files, marks, settings)
     page = paginate(shown, page_argument, current.max_per_page)
     view = "originals" if originals else ""
+
+    def original_url(item: MediaItem) -> str:
+        """Where the file appears in an Originals view: its own directory's when it sits in a subgallery."""
+        home = item.path.rpartition("/")[0]
+        if not current.recursive or home == subdir:
+            return directory_url(current, subdir, page.number, "originals")
+        prefix = f"{home}/" if home else ""
+        there = ordered_files(
+            [m for m in media if m.path.startswith(prefix)], marks, settings
+        )
+        number = 1
+        if current.max_per_page and item in there:
+            number = there.index(item) // current.max_per_page + 1
+        return directory_url(current, home, number, "originals")
+
     parts = subdir.split("/") if subdir else []
     return {
         "gallery": current,
@@ -135,6 +150,7 @@ def directory_context(
         "here": directory_url(current, subdir, page.number, view),
         "tab": "originals" if originals else "thumbnails",
         "tab_url": partial(directory_url, current, subdir, 1),
+        "original_url": original_url,
         "page_url": partial(directory_url, current, subdir, view=view),
         "slideshow_url": directory_url(current, subdir, 1, "slideshow"),
     }
