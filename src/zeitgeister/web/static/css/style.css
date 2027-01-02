@@ -34,7 +34,8 @@ main {
 }
 
 h1,
-h2 {
+h2,
+h3 {
   font-family: var(--font-title);
   font-weight: 200;
   line-height: 1.05;
@@ -64,6 +65,11 @@ h2 {
 
 .subgalleries {
   padding-top: 4em;
+}
+
+h3 {
+  margin: 0 0 1.3rem;
+  font-size: clamp(1.1rem, 2.2vw, 1.5rem);
 }
 
 .tile {

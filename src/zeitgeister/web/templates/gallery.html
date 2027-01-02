@@ -20,6 +20,7 @@
 
 {% if subgalleries %}
 <section id="subgalleries" class="subgalleries">
+<h3>More inside...</h3>
 <ol class="grid">
   {% for child in subgalleries %}
   {{ tile(url_for('subgallery', gallery=gallery.name, subdir=child.path), child.name, child.cover, count=child.count, id=child.path|dom_id('subgallery'), position=loop) }}

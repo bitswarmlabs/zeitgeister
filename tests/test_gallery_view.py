@@ -425,6 +425,7 @@ def test_subgalleries_are_their_own_section_the_bottom_button_can_target(
     picture(photos / "sub" / "b.png", "blue")
     page = client.get("/Photos/").text
     assert '<section id="subgalleries" class="subgalleries">' in page
+    assert "<h3>More inside...</h3>" in page
 
 
 def test_reindex_button_rescans_unless_the_gallery_is_locked(client, photos):
