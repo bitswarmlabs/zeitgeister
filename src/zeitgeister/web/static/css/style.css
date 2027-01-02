@@ -178,12 +178,12 @@ footer {
 .tabs {
   display: flex;
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 2em;
   border-bottom: 1px solid #8884;
 }
 
 .tabs a {
-  padding: 0.5rem 4em 0.5rem 2em;
+  padding: 0.5rem 4em 0.5rem 1em;
   color: var(--page-fg);
   text-decoration: none;
   border-bottom: 2px solid transparent;
