@@ -579,3 +579,40 @@ dialog .actions {
 .viewbar .rendered + .lock {
   margin-left: 0;
 }
+
+.jumpbar {
+  position: fixed;
+  right: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  background: #000c;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.jumpbar.near,
+.jumpbar:focus-within {
+  opacity: 1;
+}
+
+.jumpbar button {
+  cursor: pointer;
+}
+
+@media (hover: none) {
+  .jumpbar {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jumpbar {
+    transition: none;
+  }
+}

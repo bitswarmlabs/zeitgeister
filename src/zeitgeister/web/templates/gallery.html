@@ -53,5 +53,5 @@
   {% endif %}
 </footer>
 {% endif %}
-{% if static_site %}{% include "partials/toolbar.html" %}{% endif %}
+{% if static_site %}{% include "partials/toolbar.html" %}{% elif tab == "originals" %}{% include "partials/jumpbar.html" %}{% endif %}
 {% endblock %}

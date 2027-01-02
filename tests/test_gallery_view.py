@@ -344,3 +344,11 @@ def test_front_page_refreshes_galleries_in_the_background(
     assert "placeholder.svg" not in page
     thumbs = list((tmp_path / "data" / "thumbnails").rglob("*.webp"))
     assert thumbs
+
+
+def test_originals_view_has_a_jump_bar_thumbnails_do_not(client, photos):
+    picture(photos / "a.png")
+    client.get("/Photos/")
+
+    assert 'class="jumpbar"' in client.get("/Photos/originals.html").text
+    assert 'class="jumpbar"' not in client.get("/Photos/").text
