@@ -810,6 +810,7 @@ dialog {
 }
 
 .viewbar {
+  --bar-gap: 2.5rem;
   position: fixed;
   top: calc(0.75rem + 1em);
   left: var(--column-left);
@@ -818,7 +819,7 @@ dialog {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 2.5rem;
+  gap: 0.25rem var(--bar-gap);
   padding: 0.4rem 1.25rem;
   border-radius: 2rem;
   box-shadow: 0 4px 18px #0003;
@@ -924,6 +925,10 @@ dialog {
   font-size: 0.85rem;
 }
 
+.viewbar .reload {
+  margin-right: calc(0.4rem - var(--bar-gap));
+}
+
 .viewbar .static-status {
   font-size: 0.85rem;
 }
@@ -963,7 +968,8 @@ dialog {
 
 .dockbar {
   position: fixed;
-  left: var(--column-edge);
+  /* Back out the bar's padding so the Look icon lines up with the content's left edge. */
+  left: max(0px, calc(var(--column-edge) - 1rem - 1px));
   bottom: 1rem;
   z-index: 5;
   display: flex;
