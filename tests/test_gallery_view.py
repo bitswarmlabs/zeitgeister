@@ -456,6 +456,15 @@ def test_delete_from_source_removes_the_file_and_asks_first(client, photos):
     assert "/Photos/a.png" not in client.get("/Photos/").text
 
 
+def test_thumbnail_hover_buttons_open_the_lightbox_and_the_original(client, photos):
+    picture(photos / "a.png")
+    page = client.get("/Photos/thumbnails.html").text
+    assert 'class="open-lightbox"' in page
+    anchor = re.search(r'open-original" href="/Photos/originals.html#([^"]+)"', page)
+    assert anchor and anchor[1] in page
+    assert f'id="{anchor[1]}"' in client.get("/Photos/originals.html").text
+
+
 def test_look_is_saved_per_gallery_and_embedded_in_its_pages(client, photos):
     picture(photos / "a.png")
     assert '"saved":null' in client.get("/Photos/").text.replace(" ", "")

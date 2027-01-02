@@ -86,6 +86,56 @@ h3 {
   text-decoration: none;
 }
 
+.tile-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* Sit at the bottom of the square image, above the filename label. */
+  aspect-ratio: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0.4rem;
+  box-sizing: border-box;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.tile .tile-actions > * {
+  pointer-events: none;
+  padding: 0.2rem 0.6rem;
+  border: 0;
+  border-radius: 1rem;
+  background: #0008;
+  color: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tile:hover .tile-actions,
+.tile-actions:focus-within {
+  opacity: 1;
+}
+
+.tile:hover .tile-actions > *,
+.tile-actions:focus-within > * {
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .tile-actions {
+    opacity: 1;
+  }
+
+  .tile .tile-actions > * {
+    pointer-events: auto;
+  }
+}
+
 .thumb {
   display: block;
   width: 100%;

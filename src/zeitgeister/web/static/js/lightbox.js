@@ -85,6 +85,14 @@
     dialog.showModal();
   });
 
+  grid.addEventListener("click", (event) => {
+    const button = event.target.closest(".tile-actions .open-lightbox");
+    const link = button?.closest(".tile").querySelector(":scope > a[data-full]");
+    if (!link) return;
+    show(links.indexOf(link));
+    dialog.showModal();
+  });
+
   previous.addEventListener("click", () => step(-1));
   next.addEventListener("click", () => step(1));
   dialog.querySelector(".close").addEventListener("click", () => dialog.close());
