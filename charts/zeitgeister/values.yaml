@@ -17,7 +17,7 @@ config:
 # `dir` is deleted. `dir` is rendered into config.yaml as `cache:` and mounted from `volume`.
 cache:
   enabled: false
-  dir: /cache
+  dir: /data/cache
   # Any Kubernetes volume source; an emptyDir is lost when the pod goes. For a long-lived cache use e.g.
   # A volume set here stays mounted when caching is disabled, so the disabled cache can be emptied.
   # volume:
