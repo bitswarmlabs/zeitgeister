@@ -813,7 +813,8 @@ dialog {
   --bar-gap: 2.5rem;
   position: fixed;
   top: calc(0.75rem + 1em);
-  left: var(--column-left);
+  /* Back out the left padding so the first label lines up with the content's left edge. */
+  left: max(0px, calc(var(--column-edge) - 1.25rem));
   right: var(--column-left);
   z-index: 10;
   display: flex;
