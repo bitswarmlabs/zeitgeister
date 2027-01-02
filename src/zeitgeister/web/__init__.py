@@ -29,7 +29,11 @@ from zeitgeister.web.image import register_image_routes
 from zeitgeister.web.lock import register_lock_routes
 from zeitgeister.web.look import THEME_NAME, LookSettings, theme_urls, themes_dir
 from zeitgeister.web.markdown import dom_id, render_markdown, utc_minute
-from zeitgeister.web.marks import _respond, register_mark_routes
+from zeitgeister.web.marks import (
+    _respond,
+    register_mark_routes,
+    reject_if_locked,
+)
 from zeitgeister.web.media import media_blueprint
 from zeitgeister.web.metrics import register_metrics
 from zeitgeister.web.pages import directory_context, front_page_sections
@@ -163,6 +167,28 @@ def create_app(
         report = scans.scan(current)
         storage.ensure_covers(gallery)
         return _respond({"changed": report.changed}, f"/{gallery}/")
+
+    @app.post("/_delete/<gallery>/<path:file>")
+    def delete(gallery: str, file: str) -> Response:
+        reject_cross_site()
+        current = active_galleries().get(gallery)
+        if current is None:
+            abort(404)
+        reject_if_locked(storage, gallery)
+        item = storage.find_media(gallery, file)
+        if item is None:
+            abort(404)
+        root = current.path.resolve()
+        target = (root / item.path).resolve()
+        if not target.is_relative_to(root) or not target.is_file():
+            abort(404)
+        target.unlink()
+        for other in active_galleries().values():
+            if target.is_relative_to(other.path.resolve()):
+                scans.scan(other)
+                storage.ensure_covers(other.name)
+        fallback = url_for("gallery", gallery=gallery)
+        return _respond({"deleted": item.path}, fallback)
 
     @app.get("/healthz")
     @app.get("/livez")

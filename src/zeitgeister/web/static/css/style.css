@@ -467,6 +467,24 @@ footer {
   background: #8883;
 }
 
+.item-menu .menu .danger {
+  color: #d32f2f;
+}
+
+.originals .item-menu {
+  right: auto;
+  left: 0.5rem;
+}
+
+.originals .item-menu .menu {
+  right: auto;
+  left: 0;
+}
+
+.originals li:hover .item-menu {
+  opacity: 1;
+}
+
 .item-menu .menu .flag,
 .item-menu .menu .flag[aria-pressed="true"] {
   opacity: 1;

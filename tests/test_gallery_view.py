@@ -439,6 +439,23 @@ def test_reindex_button_rescans_unless_the_gallery_is_locked(client, photos):
     assert client.post("/_reindex/nope").status_code == 404
 
 
+def test_delete_from_source_removes_the_file_and_asks_first(client, photos):
+    picture(photos / "a.png")
+    picture(photos / "b.png", "blue")
+    for view in ("thumbnails", "originals"):
+        page = client.get(f"/Photos/{view}.html").text
+        assert 'class="danger"' in page and "/_delete/Photos/a.png" in page
+        assert "Permanently delete this image" in page
+    assert "already has a cover photo" in client.get("/Photos/").text
+
+    headers = {"Accept": "application/json"}
+    assert client.post("/_delete/Photos/nope.png", headers=headers).status_code == 404
+    result = client.post("/_delete/Photos/a.png", headers=headers)
+    assert result.status_code == 200 and not (photos / "a.png").exists()
+    assert (photos / "b.png").exists()
+    assert "/Photos/a.png" not in client.get("/Photos/").text
+
+
 def test_look_is_saved_per_gallery_and_embedded_in_its_pages(client, photos):
     picture(photos / "a.png")
     assert '"saved":null' in client.get("/Photos/").text.replace(" ", "")

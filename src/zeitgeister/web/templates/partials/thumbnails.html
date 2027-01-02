@@ -12,7 +12,7 @@
     id=item.path|dom_id("media"),
     position=loop,
   ) %}
-    {% if not static_site %}{{ menu(gallery.name, item, marks.get(item.sha256, unmarked), here, covers.get(item.path.rpartition('/')[0]) == item.sha256) }}{% endif %}
+    {% if not static_site %}{{ menu(gallery.name, item, marks.get(item.sha256, unmarked), here, covers.get(item.path.rpartition('/')[0]) == item.sha256, covers.get(item.path.rpartition('/')[0]) is not none) }}{% endif %}
   {% endcall %}
   {% endfor %}
 </ol>

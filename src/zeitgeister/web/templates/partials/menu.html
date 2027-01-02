@@ -1,4 +1,4 @@
-{% macro menu(gallery, item, mark, here, is_cover=false) %}
+{% macro menu(gallery, item, mark, here, is_cover=false, has_cover=false) %}
 {% set locked = is_locked(gallery) %}
 <div class="marks item-menu" data-key="{{ item.path }}" data-flagged="{{ 'true' if mark.flagged else 'false' }}" data-hidden="{{ 'true' if mark.hidden else 'false' }}">
   <details class="more">
@@ -19,11 +19,15 @@
         <button type="submit" name="hidden" value="{{ 0 if mark.hidden else 1 }}"{% if locked %} disabled{% endif %}>{{ 'Show' if mark.hidden else 'Hide' }}</button>
       </form>
       {% if item.kind == 'image' %}
-      <form method="post" action="{{ url_for('uncover' if is_cover else 'cover', gallery=gallery, file=item.path) }}">
+      <form method="post" action="{{ url_for('uncover' if is_cover else 'cover', gallery=gallery, file=item.path) }}"{% if has_cover and not is_cover %} data-confirm="This directory already has a cover photo. Replace it with this image?"{% endif %}>
         <input type="hidden" name="next" value="{{ here }}">
         <button type="submit"{% if locked %} disabled{% endif %}>{{ 'Remove cover photo' if is_cover else 'Make cover photo' }}</button>
       </form>
       {% endif %}
+      <form method="post" action="{{ url_for('delete', gallery=gallery, file=item.path) }}" data-confirm="Permanently delete this {{ item.kind }} from the source directory? This cannot be undone.">
+        <input type="hidden" name="next" value="{{ here }}">
+        <button type="submit" class="danger"{% if locked %} disabled{% endif %}>Delete from source</button>
+      </form>
     </div>
   </details>
 </div>

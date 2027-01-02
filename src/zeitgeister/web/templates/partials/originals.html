@@ -1,4 +1,5 @@
 {% from "partials/marks.html" import marks as mark_controls %}
+{% from "partials/menu.html" import menu %}
 <ol class="originals">
   {% for item in page.items %}
   {% set name = item.path.rsplit('/', 1)[-1] %}
@@ -12,6 +13,7 @@
         <img loading="lazy" alt="{{ name }}" src="{{ url_for('media.original', gallery=gallery.name, file=item.path) }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %}>
         {% endif %}
       </a>
+      {% if not static_site %}{{ menu(gallery.name, item, marks.get(item.sha256, unmarked), here, covers.get(item.path.rpartition('/')[0]) == item.sha256, covers.get(item.path.rpartition('/')[0]) is not none) }}{% endif %}
       {% if not static_site %}<div class="rating-overlay">{{ mark_controls(gallery.name, item.path, marks.get(item.sha256, unmarked), here) }}</div>{% endif %}
     </div>
     <div class="caption">

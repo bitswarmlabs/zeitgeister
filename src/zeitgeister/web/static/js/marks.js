@@ -37,6 +37,19 @@
     });
   });
 
+  // Forms marked data-confirm need an OK before they are sent.
+  document.addEventListener(
+    "submit",
+    (event) => {
+      const message = event.target.closest("form[data-confirm]")?.dataset.confirm;
+      if (message && !window.confirm(message)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    },
+    true,
+  );
+
   document.addEventListener("submit", async (event) => {
     const form = event.target.closest("form[data-mark]");
     const button = event.submitter;
