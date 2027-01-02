@@ -100,7 +100,7 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
   screens; needs JavaScript. Left to right, two labelled sections: **Show** has a flag toggle (only flagged), an
   eye toggle (show hidden files), and the minimum-rating selector (an "All" reset and five small stars, solid
   up to the chosen rating); **Sort by** has icons for Date added, Date modified, Star rating and Alphabetically,
-  then an ascending/descending toggle. At the right are Reset, the slideshow (play) button, and the lock/unlock
+  then an ascending/descending toggle, then a "Reset" button (funnel-with-slash icon) that appears only while a filter, sort or direction has been chosen. At the right are the slideshow (play) button, and the lock/unlock
   icon, which has a "view rendered" link beside it (new window) while the gallery is locked. Each is a plain form
   button, so it works without JavaScript. Ties are in filename order. The default shows everything by filename.
   "Date added" is when the file was first indexed (a move keeps it). A filename search is stored but has no control yet.

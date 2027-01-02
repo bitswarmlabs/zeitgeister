@@ -8,7 +8,7 @@
   'show_hidden': 1 if settings.show_hidden else 0,
 } %}
 {# One button per choice: a form carrying every setting, with the changed ones replaced. #}
-{% macro choice(changes, glyph, label, on=false, action='apply', text=false, small=false) %}
+{% macro choice(changes, glyph, label, on=false, action='apply', text=false, small=false, caption='') %}
 {% set values = {} %}
 {% set _ = values.update(current) %}
 {% set _ = values.update(changes) %}
@@ -16,7 +16,7 @@
   <input type="hidden" name="next" value="{{ here }}">
   <input type="hidden" name="name_contains" value="{{ settings.name_contains }}">
   {% for key, value in values.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
-  <button type="submit" name="action" value="{{ action }}" class="icon{{ ' on' if on }}{{ ' small' if small }}{{ ' text' if text }}" title="{{ label }}" aria-label="{{ label }}" aria-pressed="{{ 'true' if on else 'false' }}"{% if locked %} disabled{% endif %}>{{ glyph }}</button>
+  <button type="submit" name="action" value="{{ action }}" class="icon{{ ' on' if on }}{{ ' small' if small }}{{ ' text' if text }}" title="{{ label }}" aria-label="{{ label }}" aria-pressed="{{ 'true' if on else 'false' }}"{% if locked %} disabled{% endif %}>{{ glyph }}{% if caption %}<span>{{ caption }}</span>{% endif %}</button>
 </form>
 {% endmacro %}
 <div class="viewbar" role="toolbar"{% if settings.filtering %} data-filtering{% endif %} aria-label="Filter and sort">
@@ -40,8 +40,10 @@
     <span class="gap"></span>
     {{ choice({'descending': 0 if settings.descending else 1}, icon('down' if settings.descending else 'up'), 'Descending: switch to ascending' if settings.descending else 'Ascending: switch to descending') }}
   </span>
+  {% if settings.filtering or settings.sort != 'name' or settings.descending %}
+  {{ choice({}, icon('clear'), 'Reset filter and sort', false, 'reset', caption='Reset') }}
+  {% endif %}
   <span class="spacer"></span>
-  {{ choice({}, icon('reset'), 'Reset filter and sort', false, 'reset') }}
   {% if not empty and slideshow_url %}
   <a class="icon start-slideshow" href="{{ slideshow_url }}" title="Start slideshow" aria-label="Start slideshow">{{ icon('play') }}<span>Slideshow</span></a>
   {% endif %}

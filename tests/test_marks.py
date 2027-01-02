@@ -163,6 +163,14 @@ def test_date_sorts_are_sticky_choices(client):
         assert f'aria-label="{label}" aria-pressed="true"' in page
 
 
+def test_reset_button_only_appears_when_something_is_chosen(client):
+    assert "Reset filter and sort" not in client.get("/Photos/").text
+    client.post("/_view/Photos", data={"sort": "rating"})
+    assert "Reset filter and sort" in client.get("/Photos/").text
+    client.post("/_view/Photos", data={"action": "reset"})
+    assert "Reset filter and sort" not in client.get("/Photos/").text
+
+
 def test_write_endpoints(client, storage):
     rated = client.post("/_rate/Photos/a.png", data={"rating": "3"}, headers=JSON)
     assert rated.json == {"rating": 3, "flagged": False, "hidden": False}
