@@ -175,6 +175,13 @@
       sync();
     });
 
+    // Back to the last saved look (session choice, else the gallery's, else the defaults).
+    panel.querySelector('[data-look="cancel"]').addEventListener("click", () => {
+      change(load());
+      permanent.checked = Boolean(config.saved);
+      sync();
+      setOpen(false);
+    });
     panel.querySelector('[data-look="save"]').addEventListener("click", async () => {
       const forever = permanent.checked && Boolean(config.saveUrl);
       try {
