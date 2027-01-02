@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from flask import Flask, abort, render_template, request
+from flask import Flask, Response, abort, jsonify, render_template, request
 
 from zeitgeister.config import Config
 from zeitgeister.models import Gallery, ScanScope
@@ -19,6 +19,7 @@ from zeitgeister.web.markdown import render_markdown, utc_minute
 from zeitgeister.web.marks import register_mark_routes
 from zeitgeister.web.media import media_blueprint
 from zeitgeister.web.pages import directory_context, front_page_sections
+from zeitgeister.web.refresh import IndexRefresher
 from zeitgeister.web.slideshow import register_slideshow_routes
 
 
@@ -39,6 +40,7 @@ def create_app(
     storage: Storage,
     *,
     fetch: Callable[[str], bytes] | None = None,
+    background_refresh: bool = True,
 ) -> Flask:
     # Imported here: the static site imports this package's page helpers.
     from zeitgeister.static_site.exporter import StaticSiteBuilder
@@ -67,6 +69,9 @@ def create_app(
         is_locked=storage.is_static_locked,
     )
 
+    refresher = IndexRefresher(storage, scans, thumbnails)
+    app.extensions["zeitgeister_refresher"] = refresher
+
     def active_galleries() -> dict[str, Gallery]:
         # Titles, Markdown and paging are only in the config, not in storage.
         active = {gallery.name for gallery in storage.list_galleries()}
@@ -76,8 +81,19 @@ def create_app(
     @app.get("/index.html")
     @app.get("/")
     def index() -> str:
-        sections = front_page_sections(storage, active_galleries())
-        return render_template("index.html", sections=sections)
+        galleries = active_galleries()
+        if background_refresh:
+            refresher.schedule(galleries.values())
+        sections = front_page_sections(storage, galleries)
+        return render_template(
+            "index.html", sections=sections, refreshing=background_refresh
+        )
+
+    @app.get("/_refresh")
+    def refresh_state() -> Response:
+        response = jsonify(refresher.state())
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.get("/healthz")
     @app.get("/livez")

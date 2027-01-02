@@ -17,4 +17,7 @@
 {% else %}
 <p>No galleries configured.</p>
 {% endfor %}
+{% if refreshing and not static_site %}
+<script src="{{ url_for('static', filename='js/refresh.js') }}" data-url="{{ url_for('refresh_state') }}" defer></script>
+{% endif %}
 {% endblock %}

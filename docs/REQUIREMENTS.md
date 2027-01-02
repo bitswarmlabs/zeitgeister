@@ -77,7 +77,9 @@ Each image should be displayed full size with css setting a `max-width: 100%`, w
   and one without `sections` is in the default section), each listing its galleries with cover, title, item count (the files the gallery page lists, hidden ones excluded) and `teaser`. The cover is the image chosen
   with "Make cover photo". A directory without a usable cover (none chosen, the chosen image deleted,
   or "Remove cover photo" used) gets a random image from beneath it, stored so it stays put; a gallery
-  shows a placeholder until it has been opened or `zeitgeister build` has run. Thumbnails fill their
+  shows a placeholder only until the first refresh finishes. Loading the front page rescans every gallery
+  on a background thread and generates the cover thumbnails; the page reloads itself once if anything
+  changed (counts, covers), at most every 30 seconds. Thumbnails fill their
   square tile, cropping wide or tall images around the centre (tall ones favour the top).
 - A gallery page shows a breadcrumb, the `body` (root page only), the files, then a Subgalleries
   section. For a `recursive` gallery the files are all media in the directory and below; otherwise only

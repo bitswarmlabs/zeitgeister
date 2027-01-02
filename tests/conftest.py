@@ -10,13 +10,13 @@ def make_app():
     """Build the app for a config file, with a migrated and synced database."""
     opened = []
 
-    def make(config_path):
+    def make(config_path, background_refresh=False):
         config = load_config(config_path)
         storage = SqliteStorage(config.database_url)
         opened.append(storage)
         storage.migrate()
         storage.sync_galleries(config.galleries, config.effective_sections)
-        return create_app(config, storage)
+        return create_app(config, storage, background_refresh=background_refresh)
 
     yield make
     for storage in opened:

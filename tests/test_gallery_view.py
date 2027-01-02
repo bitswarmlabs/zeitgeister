@@ -1,5 +1,6 @@
 import os
 import re
+import time
 from pathlib import Path
 
 import pytest
@@ -318,3 +319,28 @@ def test_subgallery_tiles_show_item_counts(client, photos):
     html = client.get("/Photos/").text
 
     assert 'class="label">trip <span class="count">(2)</span>' in html
+
+
+def test_front_page_refreshes_galleries_in_the_background(
+    tmp_path, config_yaml, make_app, photos
+):
+    picture(photos / "a.png")
+    picture(photos / "trip/b.png")
+    app = make_app(config_yaml, background_refresh=True)
+    client = app.test_client()
+
+    first = client.get("/").text  # not scanned yet: schedules the refresh
+    assert "placeholder.svg" in first
+
+    deadline = time.monotonic() + 20
+    while (state := client.get("/_refresh").get_json())["running"]:
+        assert time.monotonic() < deadline
+        time.sleep(0.05)
+
+    assert state == {"running": False, "changed": True}
+    assert client.get("/_refresh").get_json() == {"running": False, "changed": False}
+    page = client.get("/").text
+    assert '<span class="count">(2)</span>' in page
+    assert "placeholder.svg" not in page
+    thumbs = list((tmp_path / "data" / "thumbnails").rglob("*.webp"))
+    assert thumbs
