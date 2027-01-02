@@ -32,6 +32,12 @@
 
   // Close an open item menu when clicking elsewhere.
   document.addEventListener("click", (event) => {
+    // Choosing an item closes its menu; the timeout lets the click finish first.
+    const chosen = event.target.closest(".item-menu .menu button");
+    if (chosen) {
+      const details = chosen.closest("details");
+      setTimeout(() => (details.open = false));
+    }
     document.querySelectorAll(".item-menu details[open]").forEach((menu) => {
       if (!menu.contains(event.target)) menu.open = false;
     });
