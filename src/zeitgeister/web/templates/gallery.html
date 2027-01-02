@@ -3,6 +3,10 @@
 
 {% block title %}{{ gallery.title }}{% if subdir %} / {{ subdir }}{% endif %} - {{ site_name }}{% endblock %}
 
+{% block head %}{% if not static_site and tab == 'originals' %}
+<script src="{{ url_for('static', filename='js/arrive.js') }}"></script>
+{% endif %}{% endblock %}
+
 {% block content %}
 {% if not static_site %}{% include "partials/viewbar.html" %}{% endif %}
 {% include "partials/breadcrumb.html" %}

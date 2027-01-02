@@ -1082,3 +1082,24 @@ li.hiding.fading {
 body.showing-slideshow {
   overflow: hidden;
 }
+
+/* Arriving at an image by anchor: stay blank until arrive.js has positioned the page, then fade in. */
+html.arriving body {
+  opacity: 0;
+}
+
+html.arrived body {
+  animation: arrive 0.35s ease-out;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.arrived body {
+    animation: none;
+  }
+}
